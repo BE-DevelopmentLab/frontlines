@@ -1,4 +1,4 @@
-# Frontlines: design reference (v9)
+# Frontlines: design reference (v12)
 
 This document records every rule and number currently in `frontlines.html`. Distances are in metres, times in seconds and damage in hit points (HP).
 
@@ -68,24 +68,24 @@ The original specification came from the designer. Everything marked *(default)*
 | Cost | **25 per 9-soldier squad** | **40** | **100** | **150** |
 | HP | 10 each | 25 | 25 | 35 |
 | Speed | 4 m/s | 1.5 m/s | 2 m/s | 10 m/s (2.5× infantry) |
-| Range | 300 m | 500 m | 100–750 m | 300 m |
-| Reload | 6 s (rifle) | 6 s | 12 s | 10 s |
+| Range | 300 m | 500 m | 150–1000 m | 400 m |
+| Reload | 6 s (rifle) | 6 s | 12 s | 8 s |
 | Set-up after moving | — | 6 s | 5 s | — |
-| Ammunition | 40 rounds (AR: 150) | 30 | 16 | 24 |
+| Ammunition | 40 rounds (AR: 250) | 30 | 16 | 24 |
 | 2D symbol | circle (AR: dark centre) | diamond with barrel | square | triangle |
 
 ### Infantry rifle (original spec)
 
-- **Accuracy:** 100% up to 50 m, 80% at 100 m, 60% at 250 m, 25% at 300 m. Interpolated linearly between those points.
+- **Accuracy:** 90% point blank, 80% at 50 m, 55% at 100 m, 25% at 200 m, 10% at 300 m. Interpolated linearly between those points.
 - **Damage:** 100% to infantry (10 HP, a kill); 25% to artillery and AT gun crews (6.25 HP); 0% to tanks.
 - **Firing while moving:** hit chance × 0.5.
 
 ### Automatic rifleman (2 per squad)
 
-- Fires a 3-round burst every 5 s.
-- Each round has 45% of a rifle's accuracy and the same damage.
+- Fires a 5-round burst every 5 s.
+- Each round has 25% of a rifle's accuracy and the same damage.
 - Suppresses the target (+0.3) and everyone within 9 m of it (+0.12).
-- Carries 150 rounds and resupplies 3× faster.
+- Carries 250 rounds and resupplies 3× faster.
 
 ### Hand grenades (2 per soldier)
 
@@ -101,7 +101,7 @@ The original specification came from the designer. Everything marked *(default)*
 
 ### AT grenades (grenadiers, 3 each)
 
-- **Throw:** up to 25 m. Flight time 1.2 s; scatter 1 m + 6% of the distance.
+- **Throw:** up to 20 m. Flight time 1.2 s; scatter 1 m + 6% of the distance.
 - **Moving targets:** the thrower leads a moving tank by 60–120% of its travel.
 - **Hit:** must land within 4 m of the tank. A hit does 12 damage, so **3 hits kill a tank**. It also does 5 damage within 3 m.
 
@@ -116,12 +116,16 @@ The original specification came from the designer. Everything marked *(default)*
 
 - **Blast damage** (share of the target's max HP):
 
-  | Distance from impact | Infantry | Tanks, artillery, AT guns |
-  |---|---|---|
-  | 0–10 m | 100% | 75% |
-  | 11–20 m | 75% | 50% |
-  | 21–35 m | 50% | 25% |
-  | 36–40 m | 20% | 0% |
+  | Distance from impact | Infantry | Artillery, AT guns | Tanks |
+  |---|---|---|---|
+  | 0–6 m | 100% | 75% | 60% |
+  | 7–10 m | 100% | 75% | 25% |
+  | 11–12 m | 75% | 50% | 25% |
+  | 13–20 m | 75% | 50% | 0% |
+  | 21–35 m | 50% | 25% | 0% |
+  | 36–40 m | 20% | 0% | 0% |
+
+  Only a near-direct hit hurts a tank.
 
 - **Scatter:** σ = 5 m + 3% of range *(default)*.
 - **Flight time:** 1.5 s + distance / 250.
@@ -129,16 +133,19 @@ The original specification came from the designer. Everything marked *(default)*
 
 ### Tank (original spec)
 
-- **Accuracy:** 90% up to 150 m, 85% at 200 m, 75% at 300 m. Firing while moving × 0.75.
-- **Damage:** 10 within a 5 m radius, none beyond 6 m. Also 10 to other tanks *(default)*.
+- **Range:** 400 m, beyond its own 300 m sight, so it needs another unit to spot for the last 100 m.
+- **Accuracy:** 90% up close, 80% at 200 m, 60% at 300 m, 40% at 400 m. Firing while moving × 0.4 (no stabilisers).
+- **Halting to fire:** AI tanks stop for 3 s to take each shot instead of firing on the move.
+- **Against tanks:** armour-piercing, 12 damage on a hit (within 5 m), so **3 hits kill a tank**.
+- **High explosive** (everything else): 10 damage × 100% within 5 m, 50% to 10 m, 20% to 15 m, reduced by cover.
 - **Obstacles:** rounds detonate on trees and buildings they strike.
 
 ### AT gun (PaK 40 style)
 
-- **Accuracy:** 90% up close, 85% at 200 m, 70% at 350 m, 50% at 500 m. × 0.8 against a moving tank.
+- **Accuracy:** 90% up close, 85% at 200 m, 70% at 350 m, 50% at 500 m. × 0.7 against a moving tank.
 - **First hit on a tank:** 18 damage and **wrecked tracks (half speed)**. **The second hit kills.**
 - **Target priority:** tanks first.
-- **Against infantry:** fires HE at 80% accuracy, doing 10 damage within 5 m.
+- **Against infantry:** fires HE at 80% accuracy, with the same falloff as the tank's HE (10 damage within 5 m, 50% to 10 m, 20% to 15 m).
 - **3D model:** rubber-tyred wheels with rims in the nation's dark colour, axle, cradle with recoil cylinders, a spaced V-shaped shield in the nation colour with bevelled top and lower apron, a tapered barrel with a double-baffle muzzle brake, and a sight. Emplaced, the trails spread apart with spades dug in; moving, they close together with a towing eye. The barrel recoils about 0.5 m for half a second when it fires.
 
 ---
