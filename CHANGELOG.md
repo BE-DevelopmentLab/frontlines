@@ -1,5 +1,8 @@
 # Changelog
 
+## v20.3: Recorded machine guns
+- **Automatic rifles and tank MGs** now play real burst recordings (3 takes each, one an MG42 for the tanks), all CC0 from freesound.org. Every gun sound in the game is now recorded; explosions, grenades, the armour clang and smoke are still synthesised.
+
 ## v20.2: Recorded rifle shots
 - **Rifles** now use 5 real recordings (Mauser 98k, Lee-Enfield, two M1 Garands and one other rifle), picked at random each shot. All are CC0 from freesound.org. Automatic rifles and tank MGs keep the synthesised sound.
 
