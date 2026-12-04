@@ -1,4 +1,4 @@
-# Frontlines: design reference (v17)
+# Frontlines: design reference (v21)
 
 This document records every rule and number currently in `frontlines.html`. Distances are in metres, times in seconds and damage in hit points (HP).
 
@@ -27,7 +27,8 @@ The original specification came from the designer. Everything marked *(default)*
 |---|---|---|
 | Road | +15% speed; route-finding prefers roads | Open |
 | Woods | Infantry 85%, tanks 65%, artillery / AT guns 60% | Sight passes about 40 m into woods (4 tree samples). Each 5 m of woods along a shot has a 25% chance to stop a rifle round or set off a tank round. |
-| Building | Impassable; infantry can occupy | Blocks sight and rounds |
+| Building | Impassable; infantry can occupy | Blocks sight and rounds. Tanks and artillery can wreck it (§4a) |
+| Rubble *(v21)* | Infantry 80%, vehicles 50% | Open; cover like a trench |
 | Stream (fordable) | Infantry 35%, vehicles 25% | Open |
 | River, 20 m or wider | Infantry 35% (wading); **vehicles blocked except at bridges and fords** | Open |
 | Ford (on a river) | Infantry 35%, vehicles 25%; no bridge, the river bed is raised to about 0.7 m under the surface | Open |
@@ -43,7 +44,7 @@ The original specification came from the designer. Everything marked *(default)*
 
 - **Vision cast:** each unit casts rays every ~14 m of arc, out to its sight range, sampling every 10 m.
 - **What blocks sight:** terrain (horizon test), buildings, 4 or more tree samples, or smoke.
-  - A unit inside a building ignores its own walls and sees from 4 m higher.
+  - A unit inside a building ignores its own walls (for sight and for its own shots) and sees from 4 m higher, plus 3.2 m for each floor above the first up to the 4th floor *(v21)*. A damaged building gives half the extra floor height.
 - **Fog of war:** shown on a 20 m grid. Fog returns as soon as no unit sees an area.
 - **Spotted enemy works:** enemy trenches and forts stay drawn once spotted.
 - **Firing:** needs the shooter's nation to see the target, plus a clear terrain and building line from the shooter.
@@ -54,7 +55,7 @@ The original specification came from the designer. Everything marked *(default)*
 
 | Unit | Sight | Eye height |
 |---|---|---|
-| Infantry | 300 m | 1.8 m (+4 m in a building) |
+| Infantry | 300 m | 1.8 m (+4 m in a building, +3.2 m per upper floor) |
 | Tank | 300 m | 3 m |
 | Artillery | 250 m | 2.5 m |
 | AT gun | 250 m | 1.2 m |
@@ -140,6 +141,7 @@ The original specification came from the designer. Everything marked *(default)*
 - **Turret:** traverses at 40°/s *(v17, default)* and fires only once it is on target; the hull no longer swings to the target when firing.
 - **High explosive** (everything else): 10 damage × 100% within 5 m, 50% to 10 m, 20% to 15 m, reduced by cover.
 - **Obstacles:** rounds detonate on trees and buildings they strike.
+- **Machine guns** *(v18, all numbers default; not modelled)*: a coaxial and a bow MG fire on their own, alongside the main gun, at infantry and gun crews only (never at tanks). One 8-round burst every 3 s out to 300 m; each round has 30% of a rifleman's accuracy at that range (× 0.5 on the move) and does 10 damage to a soldier, 6.25 to a gun crew (halved by an AT gun's shield from the front). They cover 46° either side of the turret or the hull front, so they keep firing while the main gun is busy or reloading. 600 rounds carried. A focus-fire order on a soldier or gun is followed by the MGs too. In a staged test (20 runs each) a squad assaulting a parked tank from 150 m destroyed it 55% of the time without MGs and 15% with them, and lost 8.8 of 9 men instead of 6.3.
 
 ### AT gun (PaK 40 style)
 
@@ -162,15 +164,35 @@ The original specification came from the designer. Everything marked *(default)*
 - **Crew losses:** crews thin out as the gun takes damage. With n crew, crewman i (counting from 0) stays while HP is above i/(n+0.5) of maximum: an AT gun loses its ammo bearer below about 57% and its loader below about 29%; the gunner stays until the gun is destroyed.
 - **Detail at a distance:** small parts (pouches, straps, hands, wheel bolts, track cleats and similar) are drawn only when the camera is closer than 600 m.
 
+### Explosions and battle effects *(v19, cosmetic only)*
+
+Effects are particles that move on game time, so pausing freezes them and every game speed looks the same. They show in both 3D and 2D, are not hidden by fog of war (you see smoke rising over the hill), and play the same for AI and player fire because they come from the shell impacts themselves.
+
+| Effect | What you see |
+|---|---|
+| **Artillery (105 mm)** | White-hot flash that lights the ground and nearby units for 0.3 s; a rolling fireball (about 12 m) that cools from yellow to dark red in under a second; a column of earth thrown 15–25 m up that falls back over 2–3 s; about 26 dirt clods arcing out to 15–30 m and landing; a ring of dust racing out along the ground; sparks; then grey-brown smoke up to about 24 m across that drifts downwind for 6–10 s. Leaves a crater with a scorch ring. |
+| **Tank HE / AT gun HE** | Flash, a 7 m fireball, a smaller earth spray, about 10 clods and grey smoke for 4–6 s. |
+| **Hand grenade / AT grenade miss** | Short flash, small burst of flame, a puff of dirt and a few clods, light smoke for 3–4 s. |
+| **Round striking armour** | A shower of about 20 sparks, a small flash and a puff of black smoke. |
+| **Tank destroyed** | Secondary explosion with a fireball, flying black debris and sparks, then the wreck **burns**: flames for the first 45% of 26–40 s and a column of black smoke the whole time, thinning as it dies down. |
+| **Gun destroyed** | Larger HE burst with black smoke. |
+| **Big guns firing** | Tank, AT gun and artillery shots throw a tongue of flame and a puff of grey propellant smoke; artillery also kicks up a ring of dust. Shown only where you can see the gun. |
+
+- **Wind:** each battle picks a random wind of 0.8–2.2 m/s; smoke drifts with it.
+- **Snow maps** (Ardennes): the earth thrown up is pale grey-white instead of brown.
+- **Load:** up to 6,000 particles; above 3,000 new bursts use 60% of the particles, above 4,500 35%. A 40-shell barrage is about 2,300 particles.
+- **Far zoom:** in 3D, particles grow with the square root of the unit scale-up, so blasts stay readable when units are drawn larger.
+
 ---
 
 ## 4. Cover and fortifications
 
 | Position | Rifle / AR hit chance | Blast damage | Who can use it |
 |---|---|---|---|
-| Building | × 0.25 | × 0.35 | Infantry only; 2–6 positions per building |
+| Building | × 0.25 (damaged × 0.35) | × 0.35 (damaged × 0.50) | Infantry only; 2–12 positions at the windows (§4a) |
+| Rubble *(v21)* | × 0.50 | × 0.50 | Infantry, artillery, AT guns; 2–6 positions per wrecked building, 4 per wrecked fort |
 | Fort | × 0.30 | × 0.30 | Infantry, artillery, AT guns; 7 positions |
-| Trench | × 0.50 | × 0.50 | Infantry, artillery, AT guns; a position every 8 m |
+| Trench | × 0.50 (× 0.9 from its flank, §5d) | × 0.50 | Infantry, artillery, AT guns; a position every 8 m |
 
 Tanks never get cover.
 
@@ -181,6 +203,50 @@ Tanks never get cover.
 **3D models:**
 - Trench: a dug floor with sandbagged inner faces and earth outer banks.
 - Fort: a hexagonal concrete wall with a sandbag course, an opening toward the owner's HQ, and a pennant.
+
+### 4a. Towns, buildings and destruction *(v21, all numbers default)*
+
+**Towns.** Gettysburg, St-Lô (Normandy) and Bastogne (Ardennes) have a built-up core, and each random map gets one town at a road junction away from the HQs. Brandywine (1777) stays rural.
+- **Street grid:** 36 m blocks between 24 m streets, laid on the 20 m route grid so every street stays open. Core radius: Gettysburg 150 m, St-Lô 160 m, Bastogne 170 m, random 120–170 m. Blocks thin out past 70% of the radius.
+- **Country roads** stop at 80% of the radius and the streets take over. Where one still crosses a block, the lots within 10.5 m of it stay empty.
+- **Town square:** the block nearest the centre is a paved square with the church on one of the next blocks.
+- **Blocks:** mostly two terraces of townhouses facing the streets (3–4 lots each side, 2–3 floors, 3–4 in the core), with a yard open on at least one side. In the core, 45% are pairs of 4–5 floor apartment blocks (34 × 15 m); at the edge, 30% are a 2-floor factory (34 × 28 m, chimney).
+- **Around towns and in villages:** houses of 1–2 floors (2–3 near a town) and barns (16–25 × 9–13 m, 1 tall floor, 22% of village lots). No farm fields within 50 m of a town.
+
+**Building types**
+
+| Type | Floors | Wall height | Roof | Material × |
+|---|---|---|---|---|
+| House | 1–3 | 3.2 m per floor | Gable, 3 m | 1.0 |
+| Barn | 1 | 6.5 m | Gable, 4 m | 0.7 |
+| Townhouse | 2–4 | 3.2 m per floor | Low gable, 2.2 m | 1.1 |
+| Apartment block | 4–5 | 3.2 m per floor | Flat | 1.2 |
+| Factory | 2 | 7.9 m | Flat, 12 m chimney | 1.0 |
+| Church | 2 | 9 m nave | Gable, 5 m; 7 m square tower to 22 m with an 8 m spire | 1.3 |
+| HQ | 2 | 6.4 m | Gable, 2.5 m | 1.4 |
+
+**Firing positions:** round(footprint m² / 28 × (1 + 0.5 per floor above the first, up to the 4th)), 2–12, spaced round the walls 2.2 m inside them (soldiers at the windows).
+
+**Hit points:** 30 + footprint m² × (0.45 + 0.2 × floors) × material. Examples: 12 × 9 m one-floor house 100; 3-floor townhouse about 200; 5-floor apartment block about 900; fort 400.
+
+**Damage** (building points):
+- Artillery shell: 100 within 4 m of a wall; 50 fading to 0 out to 15 m.
+- Tank HE round: 35 where it bursts (a round aimed at a building bursts on the first wall it meets).
+- AT gun round: 15.
+- Rifles, automatic rifles, grenades and AT grenades: none.
+
+**Damaged** (below half HP): walls are scorched and broken, the roof is gone, men inside take hits × 0.35 and blasts × 0.5, and upper-floor sight drops by half.
+
+**Collapse** (0 HP): each man inside is put out of action half the time (the usual wound-or-kill roll), the rest lose 40% of their health and are fully suppressed. Survivors drop into the rubble positions. The ground becomes rubble: open to sight and movement, cover × 0.5, slow going. A wrecked fort leaves rubble the same way and half its garrison is caught by the collapse.
+
+**Who shells buildings:**
+- **Tanks** fire HE into a building the enemy is known to hold when no target in the open is in sight. Known means an occupant is seen, or fired in the last 6 s from a building in view. A building is a big target: hit chance × 1.3. A tank needs a clear line to some part of the building (no hill, other house or smoke in the way). AI tanks halt to fire.
+- **Artillery** with no fire mission weighs a held building as 1.5 per man inside against its usual cluster score, and shells the building when it scores higher.
+- **Your orders:** right-click a building the enemy holds with tanks or artillery selected. Tanks keep shelling it until it is rubble or you give them another order; artillery gets a fire mission on it. Squads in the same selection still attack it (§5d). The log says when a tank has no clear shot from where it stands.
+
+**Reading a building:** the tooltip shows its type, floors and how intact it is. In 3D the walls show windows on every floor; a damaged building loses its roof and its walls are broken off; rubble is a heap with stubs of wall.
+
+**Data for other systems:** each building has `id`, `kind`, `floors`, `hp`, `maxHp`, `state` (`intact`, `damaged`, `rubble`), `dead`, `doors` (points 2 m outside each wall, the street side first) and `top` (3D roof height).
 
 ---
 
@@ -210,6 +276,7 @@ Each soldier has suppression from 0 to 1. It decays 0.1 per second (faster with 
 |---|---|
 | Rifle shot at the soldier | +0.2 on a hit, +0.12 on a miss (halved in cover) |
 | Automatic rifle burst | +0.3 to the target, +0.12 within 9 m |
+| Tank MG burst | +0.3 to the target, +0.12 within 9 m |
 | Artillery | up to +0.6 within 60 m |
 | Tank round | up to +0.35 within 20 m |
 | Hand grenade | up to +0.45 within 15 m |
@@ -290,12 +357,56 @@ Each soldier has suppression from 0 to 1. It decays 0.1 per second (faster with 
 
 | Stance | Behaviour |
 |---|---|
-| Normal | Bounds in contact, returns fire, smoke when pinned |
+| Normal | Bounds in contact, returns fire, smoke when pinned; attacks and flanks resistance in its way that it can take on (§5d) |
 | Move fast | No bounding, +5% speed, pinned only above 0.85 |
 | Hold fire (ambush) | Silent until an enemy is within 100 m or the squad takes fire, then everyone fires at once |
 | Assault | +12% speed, grenades out to 35 m, pinned only above 0.85 |
 
 ---
+
+### 5c. Sound *(v18, all numbers default)*
+
+- **Recorded clips** *(v20.1)*: the moving tank, tank cannon, AT gun, artillery firing and incoming shell whistle use real recordings, embedded in the HTML as small mono MP3s (about 260 KB), so the game is still one file. A random take is picked each time with ±6% pitch, and the whistle is timed to end on impact. All are CC0 (public domain) from freesound.org:
+  - Moving tank: "t26_moving_01" by greatmganga (T-26, 329800), looped.
+  - Tank cannon: "Tank Shots" by qubodup (239135, US Government footage) and "Tank fire Mixed" by GaryQ (127845).
+  - AT gun: "6 Pdr gun" by AdamHarvester (702455).
+  - Artillery firing: "Artillery Gunfire" by qubodup (239137) and "69th Field Artillery Gun" by InMotionAudio (702245).
+  - Incoming shell: "Incoming mortar 1–3" by Zagge28 (241840, 241839, 241838).
+- **Procedural:** every other sound is synthesised with Web Audio from noise and oscillators, and the synthesised versions stand in for the clips if they can't be decoded. Audio starts with the first click or key press (browsers block it before that).
+- **Sounds:** rifle crack; automatic rifle bursts (5 rounds, ~9 a second); tank MG bursts (8 rounds, ~13 a second); tank cannon (crack, boom and rumble); AT gun (sharper crack); artillery firing (deep boom); an incoming shell whistle ending on impact; artillery impact (big blast with falling debris); tank and AT HE impacts; hand and AT grenades; a metallic clang when AP, AT-gun or AT-grenade hits strike a tank; a tank brewing up when destroyed (blast with secondary cook-off bangs); the pop and hiss of smoke; and an engine and track sound for tanks that only plays while they move (no idle sound).
+- **Where you hear from:** the ground at the centre of the view, raised by the camera's height, so zooming in brings the fight closer. Loudness is ref / (ref + distance), where ref is how far the sound carries: rifle 220 m, automatic rifle 260 m, tank MG 280 m, smoke 200 m, grenade 350 m, AP clang 400 m, shell whistle 420 m, HE impact 450 m, AT gun 550 m, tank cannon 600 m, tank brewing up 800 m, artillery firing and impact 900 m, engines 180 m. Far sounds lose their treble, and sounds pan left or right by where they are on screen.
+- **Limits:** at most 2 to 4 starts of each sound per 0.12 s and 48 playing at once, so big fights stay readable.
+- **Controls:** a speaker button (or **N**) mutes, and a slider sets the volume. Both are remembered between visits.
+
+### 5d. Battle drills *(v20, all numbers default)*
+
+Taken from the US Army Ranger Handbook's battle drills: react to contact, squad attack, enter and clear a building, and react to indirect fire. You give the order; the squad works out how.
+
+**Squad attack (base of fire and flank).**
+- **Ordering it:** with squads selected, right-click an enemy soldier, AT gun or artillery piece, or a building enemy soldiers hold. Tanks are still focus-fire targets. Individually selected soldiers and vehicles still focus fire.
+- **One squad:** the squad goes to ground for 3 s and returns fire. Fire team A stays as the **base of fire** (reloads ×0.75 while doing it); the squad leader takes fire team B round the flank. With fewer than 5 able men the whole squad flanks.
+- **Several squads:** the squad nearest the objective is the base of fire; the others flank, alternating sides (the first takes the better side, the second the other). The base of fire holds until the flankers finish, or the objective has been quiet for 15 s.
+- **Closing in:** a squad more than ~210 m away first moves up: the base of fire to 140 m from the objective, the flankers to 180 m.
+- **Flank point:** 110 m to the side of the objective and 30 m back toward the attacker. The side is chosen for the better covered and concealed route (woods count 1, buildings 0.7, deep water −2), fewer enemies near the flank point, and higher ground.
+- **Covered route:** the maneuver element detours through a waypoint in woods or behind buildings when one makes the route better covered. It throws smoke between itself and the enemy as it sets off, and moves 12% faster (rushes).
+- **Pinned:** if the maneuver element's average suppression goes above 0.6 it goes to ground (and throws smoke if it can), and carries on once it drops below 0.3.
+- **Assault:** at the flank point (or after 70 s) the maneuver element switches to Assault stance (grenades out to 35 m) and closes on the objective; on a building it goes for the door nearest to it. In the open it keeps closing on the nearest enemy left within 60 m.
+- **Done:** when no able enemy is left within 40 m of the objective, the squad consolidates there: into the building if there is one, otherwise into cover. The attack is broken off after 160 s, or if the whole maneuver element is down.
+- **Enfilade:** rifle and automatic-rifle fire from within 35° of a trench's own line sweeps along it: the trench only gives × 0.9 instead of × 0.5. This is what flanking a trench buys you.
+
+**Enter and clear a building.** Grenades go in first (the existing grenade rules). Then the assault element fights at the doors and windows: every second, each attacker within 7 m of the walls takes on a random defender. He hits with 35% × (1 + defender's suppression); if he misses, the defender hits back with 30% × (1 − half his suppression). Each exchange adds 0.25 suppression to the defender. A hit is the usual 10 damage (so wounding rules apply). When no able defender is left inside, the squad moves in and takes the firing positions. If the building is destroyed meanwhile, the squad takes the rubble instead.
+
+**React to contact (automatic).** A squad moving in Normal stance attacks by itself, as a one-squad attack, when:
+- it sees an enemy soldier or gun within 220 m (320 m if it is already under fire) that is ahead of it, between it and where it was sent;
+- the enemy's strength within 60 m of that soldier is no more than its able men (soldier 1, soldier dug in or in a building 2, gun 2, any tank rules it out; roughly the doctrine of not attacking a prepared position without odds);
+- it is steady (not shaken or broken), has 4 or more able men, and hasn't started a drill in the last 45 s.
+After the position is taken it carries on to where it was sent. If the enemy is too strong it keeps bounding and the log asks for another squad to flank. Move fast, Hold fire and Assault stances never stop for this.
+
+**React to indirect fire.** Two artillery shells landing within 40 m of a squad's men in 15 s make a halted squad move 100 m out of the impact area at Move fast, sideways or back (never toward the enemy), then return to its stance. Squads with half or more of their men in trenches or forts stay down instead. At most once per 40 s. AI defenders wait 45 s before going back to their positions.
+
+**Labels:** CONTACT, BASE OF FIRE, FLANKING, ASSAULTING, CLEARING, ATTACKING (closing in). Your maneuver element's route shows as an orange dashed line to its flank point and the objective.
+
+**AI use:** AI attack squads run the same automatic react-to-contact drill. In addition, every 25 s during an assault, when its attack squads meet an enemy soldier or gun within 260 m, the AI groups up to 3 nearby steady attack squads: the nearest is the base of fire and the rest flank, and afterwards they carry on to their target HQ.
 
 ## 6. Supply
 
@@ -311,6 +422,7 @@ Each soldier has suppression from 0 to 1. It decays 0.1 per second (faster with 
   | Rifle rounds | 0.4 |
   | Automatic rifle rounds | 1.2 |
   | Tank rounds | 0.15 |
+  | Tank MG rounds | 4 |
   | Artillery shells | 0.08 |
   | AT rounds | 0.1 |
   | Grenades, AT grenades, smoke | 1 per ~50 s |
@@ -321,7 +433,9 @@ Each soldier has suppression from 0 to 1. It decays 0.1 per second (faster with 
 
 ## 7. Route finding
 
-- **Method:** A* on a 20 m grid, with costs from roads, woods (by unit type), slope and water. Buildings are blocked; deep water is blocked for vehicles.
+- **Method:** A* on a 20 m grid, with costs from roads, woods (by unit type), slope, rubble and water. A cell with buildings on half of it is blocked unless a road runs through it; deep water is blocked for vehicles.
+- **Short moves** *(v21)*: a move under 140 m goes straight unless a house is in the way, in which case it is routed too.
+- **Snags** *(v21)*: a unit that makes no progress toward its next point for 2 s steps 8–15 m to one side (alternating sides) and carries on.
 - **Smoothing:** a straight leg is accepted whenever it costs no more than 4% over the grid route.
 - **Orders:**
   - Right-click uses the best route.
@@ -356,7 +470,8 @@ Each soldier has suppression from 0 to 1. It decays 0.1 per second (faster with 
   - It pulls back to resupply when ammo falls below 25%.
   - It commits its reserves when its attack group is at least 1.3× the defenders' strength near the target HQ.
   - It regroups and promotes reserves when its attack group falls below 30%.
-- **Tanks:** wait for the infantry and respond to intruders near its HQs.
+- **Tanks:** wait for the infantry and respond to intruders near its HQs. They shell buildings the enemy holds (§4a).
+- **Artillery:** shells held buildings when they outweigh the best cluster in the open (§4a).
 - **Defence:** defenders rally to whichever HQ is threatened. After capturing an HQ, it leaves 2 squads to hold it.
 - **Stances:** Move fast while gathering, Normal while advancing, Assault with smoke within 240 m of the target HQ.
 
@@ -368,10 +483,10 @@ The historical maps were laid out by hand from the real geography and compressed
 
 | Map | Key features | HQs (North / South / Rebels) |
 |---|---|---|
-| Random | Procedural hills, woods, villages, usually a river | Fixed default positions |
-| Gettysburg 1863 | Town hub of 10 roads, Seminary Ridge, Cemetery Hill / Ridge, Culp's Hill, Round Tops, Rock Creek | Cemetery Hill / Seminary Ridge / Oak Hill |
-| Normandy bocage 1944 | Hedgerow field grid, St-Lô, Vire river with bridges, Hill 192 | Hill 192 / St-Lô / west of the Vire |
-| Ardennes 1944 (snow) | Bastogne with spoke roads, pine forests, frozen streams, satellite villages | Bastogne / southwest / northeast |
+| Random | Procedural hills, woods, villages, one town *(v21)*, usually a river | Fixed default positions |
+| Gettysburg 1863 | Town (150 m street grid, v21) at the hub of 10 roads, Seminary Ridge, Cemetery Hill / Ridge, Culp's Hill, Round Tops, Rock Creek | Cemetery Hill / Seminary Ridge / Oak Hill |
+| Normandy bocage 1944 | Hedgerow field grid, St-Lô (160 m street grid, v21), Vire river with bridges, Hill 192 | Hill 192 / St-Lô / west of the Vire |
+| Ardennes 1944 (snow) | Bastogne (170 m street grid, v21) with spoke roads, pine forests, frozen streams, satellite villages | Bastogne / southwest / northeast |
 | Brandywine 1777 | Brandywine Creek (28–30 m, too deep for vehicles) with its West and East Branches meeting at the forks; 7 fords: Trimble's, Jefferis', Buffington's, Jones's, Brinton's, Chadds Ford, Pyle's; Osborne's Hill, Birmingham Hill and Meeting House, Dilworth, Chadds Ford hamlet; Great Nottingham Road, Street Road, Birmingham Road, Creek Road; rolling wooded farmland | The forks (Howe's flank march) / Kennett road, west bank (Knyphausen) / between Birmingham Hill and Dilworth, east bank (Washington) |
 
 **Landscape detail:**
@@ -381,7 +496,7 @@ The historical maps were laid out by hand from the real geography and compressed
 - Ground colour noise.
 - Wet banks along water.
 - Bridges where roads cross water, except at fords: shallow, paler water with a gravel bar, and no bridge.
-- Craters from impacts: scorch ring, rim, pit and debris.
+- Craters from impacts: scorch ring, rim, pit and debris. Explosion effects: see section 3, *Explosions and battle effects*.
 
 ---
 
@@ -391,9 +506,8 @@ The historical maps were laid out by hand from the real geography and compressed
   - Woods on the historical maps look blob-shaped.
   - Water edges are blocky.
   - Craters look soft up close in 3D (the ground image is 2 m per pixel).
-- **Not done:** no save / load, no multiplayer, and no sound.
+- **Not done:** no save / load, no multiplayer.
 - **Suggested next steps:**
-  - Fire-and-maneuver flanking AI.
   - Machine-gun teams.
   - Difficulty levels.
   - An after-action replay.
