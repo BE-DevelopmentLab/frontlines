@@ -1,4 +1,4 @@
-# Frontlines: design reference (v17)
+# Frontlines: design reference (v18)
 
 This document records every rule and number currently in `frontlines.html`. Distances are in metres, times in seconds and damage in hit points (HP).
 
@@ -140,6 +140,7 @@ The original specification came from the designer. Everything marked *(default)*
 - **Turret:** traverses at 40°/s *(v17, default)* and fires only once it is on target; the hull no longer swings to the target when firing.
 - **High explosive** (everything else): 10 damage × 100% within 5 m, 50% to 10 m, 20% to 15 m, reduced by cover.
 - **Obstacles:** rounds detonate on trees and buildings they strike.
+- **Machine guns** *(v18, all numbers default; not modelled)*: a coaxial and a bow MG fire on their own, alongside the main gun, at infantry and gun crews only (never at tanks). One 8-round burst every 3 s out to 300 m; each round has 30% of a rifleman's accuracy at that range (× 0.5 on the move) and does 10 damage to a soldier, 6.25 to a gun crew (halved by an AT gun's shield from the front). They cover 46° either side of the turret or the hull front, so they keep firing while the main gun is busy or reloading. 600 rounds carried. A focus-fire order on a soldier or gun is followed by the MGs too. In a staged test (20 runs each) a squad assaulting a parked tank from 150 m destroyed it 55% of the time without MGs and 15% with them, and lost 8.8 of 9 men instead of 6.3.
 
 ### AT gun (PaK 40 style)
 
@@ -210,6 +211,7 @@ Each soldier has suppression from 0 to 1. It decays 0.1 per second (faster with 
 |---|---|
 | Rifle shot at the soldier | +0.2 on a hit, +0.12 on a miss (halved in cover) |
 | Automatic rifle burst | +0.3 to the target, +0.12 within 9 m |
+| Tank MG burst | +0.3 to the target, +0.12 within 9 m |
 | Artillery | up to +0.6 within 60 m |
 | Tank round | up to +0.35 within 20 m |
 | Hand grenade | up to +0.45 within 15 m |
@@ -297,6 +299,14 @@ Each soldier has suppression from 0 to 1. It decays 0.1 per second (faster with 
 
 ---
 
+### 5c. Sound *(v18, all numbers default)*
+
+- **Procedural:** every sound is synthesised with Web Audio from noise and oscillators, so the game is still one file with nothing to download. Audio starts with the first click or key press (browsers block it before that).
+- **Sounds:** rifle crack; automatic rifle bursts (5 rounds, ~9 a second); tank MG bursts (8 rounds, ~13 a second); tank cannon (crack, boom and rumble); AT gun (sharper crack); artillery firing (deep boom); an incoming shell whistle in the last 1.3 s before impact; artillery impact (big blast with falling debris); tank and AT HE impacts; hand and AT grenades; a metallic clang when AP, AT-gun or AT-grenade hits strike a tank; a tank brewing up when destroyed (blast with secondary cook-off bangs); the pop and hiss of smoke; and a continuous engine and track sound for tanks (louder and higher, with track clatter, when they move; a low idle when still).
+- **Where you hear from:** the ground at the centre of the view, raised by the camera's height, so zooming in brings the fight closer. Loudness is ref / (ref + distance), where ref is how far the sound carries: rifle 220 m, automatic rifle 260 m, tank MG 280 m, smoke 200 m, grenade 350 m, AP clang 400 m, shell whistle 420 m, HE impact 450 m, AT gun 550 m, tank cannon 600 m, tank brewing up 800 m, artillery firing and impact 900 m, engines 180 m. Far sounds lose their treble, and sounds pan left or right by where they are on screen.
+- **Limits:** at most 2 to 4 starts of each sound per 0.12 s and 48 playing at once, so big fights stay readable.
+- **Controls:** a speaker button (or **N**) mutes, and a slider sets the volume. Both are remembered between visits.
+
 ## 6. Supply
 
 - **Sources:** supply starts at every HQ you hold and spreads through your territory cells.
@@ -311,6 +321,7 @@ Each soldier has suppression from 0 to 1. It decays 0.1 per second (faster with 
   | Rifle rounds | 0.4 |
   | Automatic rifle rounds | 1.2 |
   | Tank rounds | 0.15 |
+  | Tank MG rounds | 4 |
   | Artillery shells | 0.08 |
   | AT rounds | 0.1 |
   | Grenades, AT grenades, smoke | 1 per ~50 s |
@@ -391,7 +402,7 @@ The historical maps were laid out by hand from the real geography and compressed
   - Woods on the historical maps look blob-shaped.
   - Water edges are blocky.
   - Craters look soft up close in 3D (the ground image is 2 m per pixel).
-- **Not done:** no save / load, no multiplayer, and no sound.
+- **Not done:** no save / load, no multiplayer.
 - **Suggested next steps:**
   - Fire-and-maneuver flanking AI.
   - Machine-gun teams.
