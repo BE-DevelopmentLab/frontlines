@@ -1,4 +1,4 @@
-# Frontlines: design reference (v18)
+# Frontlines: design reference (v19)
 
 This document records every rule and number currently in `frontlines.html`. Distances are in metres, times in seconds and damage in hit points (HP).
 
@@ -162,6 +162,25 @@ The original specification came from the designer. Everything marked *(default)*
 - **Artillery crew:** four soldiers: gunner at the sight, loader with a shell, ammo bearer kneeling by the crates and a spotter standing off to the side with binoculars. They duck when the gun fires and push it when it moves.
 - **Crew losses:** crews thin out as the gun takes damage. With n crew, crewman i (counting from 0) stays while HP is above i/(n+0.5) of maximum: an AT gun loses its ammo bearer below about 57% and its loader below about 29%; the gunner stays until the gun is destroyed.
 - **Detail at a distance:** small parts (pouches, straps, hands, wheel bolts, track cleats and similar) are drawn only when the camera is closer than 600 m.
+
+### Explosions and battle effects *(v19, cosmetic only)*
+
+Effects are particles that move on game time, so pausing freezes them and every game speed looks the same. They show in both 3D and 2D, are not hidden by fog of war (you see smoke rising over the hill), and play the same for AI and player fire because they come from the shell impacts themselves.
+
+| Effect | What you see |
+|---|---|
+| **Artillery (105 mm)** | White-hot flash that lights the ground and nearby units for 0.3 s; a rolling fireball (about 12 m) that cools from yellow to dark red in under a second; a column of earth thrown 15–25 m up that falls back over 2–3 s; about 26 dirt clods arcing out to 15–30 m and landing; a ring of dust racing out along the ground; sparks; then grey-brown smoke up to about 24 m across that drifts downwind for 6–10 s. Leaves a crater with a scorch ring. |
+| **Tank HE / AT gun HE** | Flash, a 7 m fireball, a smaller earth spray, about 10 clods and grey smoke for 4–6 s. |
+| **Hand grenade / AT grenade miss** | Short flash, small burst of flame, a puff of dirt and a few clods, light smoke for 3–4 s. |
+| **Round striking armour** | A shower of about 20 sparks, a small flash and a puff of black smoke. |
+| **Tank destroyed** | Secondary explosion with a fireball, flying black debris and sparks, then the wreck **burns**: flames for the first 45% of 26–40 s and a column of black smoke the whole time, thinning as it dies down. |
+| **Gun destroyed** | Larger HE burst with black smoke. |
+| **Big guns firing** | Tank, AT gun and artillery shots throw a tongue of flame and a puff of grey propellant smoke; artillery also kicks up a ring of dust. Shown only where you can see the gun. |
+
+- **Wind:** each battle picks a random wind of 0.8–2.2 m/s; smoke drifts with it.
+- **Snow maps** (Ardennes): the earth thrown up is pale grey-white instead of brown.
+- **Load:** up to 6,000 particles; above 3,000 new bursts use 60% of the particles, above 4,500 35%. A 40-shell barrage is about 2,300 particles.
+- **Far zoom:** in 3D, particles grow with the square root of the unit scale-up, so blasts stay readable when units are drawn larger.
 
 ---
 
@@ -392,7 +411,7 @@ The historical maps were laid out by hand from the real geography and compressed
 - Ground colour noise.
 - Wet banks along water.
 - Bridges where roads cross water, except at fords: shallow, paler water with a gravel bar, and no bridge.
-- Craters from impacts: scorch ring, rim, pit and debris.
+- Craters from impacts: scorch ring, rim, pit and debris. Explosion effects: see section 3, *Explosions and battle effects*.
 
 ---
 

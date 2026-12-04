@@ -1,5 +1,12 @@
 # Changelog
 
+## v19: Real explosions
+- **Explosions** replace the old yellow circles in 3D and 2D: a flash that lights up the ground, a fireball that cools from yellow to dark red, earth and dirt clods thrown up and falling back, a dust ring along the ground, sparks, and smoke that drifts with the wind. Each weapon has its own look: 105 mm artillery, tank and AT gun HE, grenades, and sparks when a round strikes armour.
+- **Burning wrecks:** a destroyed tank blows up and then burns, with a column of black smoke for 26–40 s. Destroyed guns go up in black smoke.
+- **Muzzle blasts:** tanks, AT guns and artillery throw flame and grey smoke when they fire; artillery kicks up dust.
+- **Wind:** each battle has a random light wind that carries the smoke.
+- Snow maps throw up white earth. AI and player fire use the same effects.
+
 ## v18: Sound and tank machine guns
 - **Sound:** every unit now has its own sounds, synthesised in the browser (no sound files): rifles, automatic rifles, tank MGs, tank cannon, AT guns, artillery firing, incoming shell whistles, impacts and grenades, a clang when a round hits armour, tanks brewing up, smoke, and tank engines and tracks. You hear the fight from the centre of the view: zoom in to get closer, far sounds are duller, and sounds pan by screen position.
 - **Sound controls:** speaker button or **N** to mute, slider for volume; both are remembered.

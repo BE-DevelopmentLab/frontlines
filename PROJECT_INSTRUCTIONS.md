@@ -33,5 +33,6 @@ Frontlines is a real-time tactics game: three nations (North, South, Rebels) fig
 | Squads | `mkSquad`, `squadTick` (formations, bounding, pinning, ambush), `arrive` / `spreadToCover`, `squadMove`, `popSmoke` |
 | AI | `setupAI`, `aiThink` (stages at river crossings via `crossingOn`), `aiBonus`, `aiHoldHQ` |
 | Rendering | 2D: `render2D`, `drawGround`. 3D: `init3D`, `makeModels`, `build3DWorld`, `build3DStructs`, `update3DUnits`, `render3D` |
+| Explosions & effects | `boomFx`, `muzzleFx`, `fxTick` (spawns particles, burning wrecks), `partAt`, `drawParts2D`, `init3DParts`, `update3DParts` |
 | UI | `renderPanel`, `command`, `queueWaypoint`, `askQuit` |
 | Test hooks | `__G()`, `__map()`, `__step`, `__cam3`, `__astar`, `__cmd`, `__queue` |
