@@ -1,5 +1,9 @@
 # Changelog
 
+## v20.1: Recorded sounds
+- **Real recordings** for the moving tank (a WWII T-26), tank cannon, AT gun (a 6-pounder), artillery firing and the incoming shell whistle, all CC0 from freesound.org and built into the file. The whistle now ends exactly on impact.
+- **No idle sound:** tanks are silent unless they are moving.
+
 ## v20: Battle drills: flanking, clearing buildings, smarter squads
 - **Squad attack:** right-click an enemy soldier or gun (or a building enemies hold) with squads selected. One squad splits: fire team A is the base of fire, the leader takes team B round the better-covered flank under smoke, then assaults. Several squads: the nearest fixes the enemy, the rest flank from alternating sides.
 - **Enter and clear:** grenades in, then a close-quarters fight at the doors and windows; the squad then moves into the building.
