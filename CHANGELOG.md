@@ -1,5 +1,9 @@
 # Changelog
 
+## v18.1: Tank sound reworked
+- **Tank engines and tracks** rebuilt: an uneven, growling exhaust note and fast, irregular track clinks replace the old rhythmic sound that sounded like a train.
+- **No idle sound:** tanks are silent unless they are moving.
+
 ## v18: Sound and tank machine guns
 - **Sound:** every unit now has its own sounds, synthesised in the browser (no sound files): rifles, automatic rifles, tank MGs, tank cannon, AT guns, artillery firing, incoming shell whistles, impacts and grenades, a clang when a round hits armour, tanks brewing up, smoke, and tank engines and tracks. You hear the fight from the centre of the view: zoom in to get closer, far sounds are duller, and sounds pan by screen position.
 - **Sound controls:** speaker button or **N** to mute, slider for volume; both are remembered.
