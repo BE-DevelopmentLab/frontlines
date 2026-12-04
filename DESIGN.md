@@ -1,0 +1,315 @@
+# Frontlines: design reference (v9)
+
+This document records every rule and number currently in `frontlines.html`. Distances are in metres, times in seconds and damage in hit points (HP).
+
+The original specification came from the designer. Everything marked *(default)* was chosen during the build to fill a gap, and can be changed freely.
+
+---
+
+## 1. Battlefield
+
+- **Board:** 3,000 × 2,100 m, north at the top.
+- **Elevation:** 0–140 m. Relief is true scale (1×) in 3D.
+- **Territory:** 100 m cells. Each nation starts with the region closest to its HQ.
+- **Capturing ground:**
+  - A cell flips after 6 s with only one nation's units inside it.
+  - An HQ cell takes 20 s.
+  - Progress decays when the cell is contested or empty.
+- **HQs stay on the map.** Whoever holds an HQ draws supply from it and must defend it.
+- **Elimination:** a nation is eliminated when it holds no HQs. Its remaining units surrender. The captor gets all its land, trenches and forts, plus a **500-point bounty**.
+  - The player spends the bounty during an automatic pause. Reinforcements arrive at the player's HQ.
+- **Defeat:** you lose immediately if your last unit dies.
+- **Win:** be the last nation standing.
+
+### Terrain effects
+
+| Terrain | Movement | Sight / fire |
+|---|---|---|
+| Road | +15% speed; route-finding prefers roads | Open |
+| Woods | Infantry 85%, tanks 65%, artillery / AT guns 60% | Sight passes about 40 m into woods (4 tree samples). Each 5 m of woods along a shot has a 25% chance to stop a rifle round or set off a tank round. |
+| Building | Impassable; infantry can occupy | Blocks sight and rounds |
+| Stream (fordable) | Infantry 35%, vehicles 25% | Open |
+| River, 20 m or wider | Infantry 35% (wading); **vehicles blocked except at bridges** | Open |
+| Frozen stream | 80% | Open |
+| Slope | Speed × clamp(1 − 2.5 × gradient, 0.55, 1.15) | Hills block line of sight |
+| Trench (tanks only) | Tanks crossing slow to 60% | — |
+
+**Height advantage:** hit chance × (1 + Δheight / 100), capped at ±15%.
+
+---
+
+## 2. Line of sight and fog of war
+
+- **Vision cast:** each unit casts rays every ~14 m of arc, out to its sight range, sampling every 10 m.
+- **What blocks sight:** terrain (horizon test), buildings, 4 or more tree samples, or smoke.
+  - A unit inside a building ignores its own walls and sees from 4 m higher.
+- **Fog of war:** shown on a 20 m grid. Fog returns as soon as no unit sees an area.
+- **Spotted enemy works:** enemy trenches and forts stay drawn once spotted.
+- **Firing:** needs the shooter's nation to see the target, plus a clear terrain and building line from the shooter.
+- **Artillery:** fires only at targets some friendly unit can see, unless given a fire mission on a ground point.
+- **AT gun concealment:** enemies spot an AT gun only within 220 m, or for 8 s after it fires.
+
+### Sight ranges (default)
+
+| Unit | Sight | Eye height |
+|---|---|---|
+| Infantry | 300 m | 1.8 m (+4 m in a building) |
+| Tank | 300 m | 3 m |
+| Artillery | 250 m | 2.5 m |
+| AT gun | 250 m | 1.2 m |
+
+---
+
+## 3. Units
+
+| | Infantry squad | AT gun | Artillery | Tank |
+|---|---|---|---|---|
+| Cost | **25 per 9-soldier squad** | **40** | **100** | **150** |
+| HP | 10 each | 25 | 25 | 35 |
+| Speed | 4 m/s | 1.5 m/s | 2 m/s | 10 m/s (2.5× infantry) |
+| Range | 300 m | 500 m | 100–750 m | 300 m |
+| Reload | 6 s (rifle) | 6 s | 12 s | 10 s |
+| Set-up after moving | — | 6 s | 5 s | — |
+| Ammunition | 40 rounds (AR: 150) | 30 | 16 | 24 |
+| 2D symbol | circle (AR: dark centre) | diamond with barrel | square | triangle |
+
+### Infantry rifle (original spec)
+
+- **Accuracy:** 100% up to 50 m, 80% at 100 m, 60% at 250 m, 25% at 300 m. Interpolated linearly between those points.
+- **Damage:** 100% to infantry (10 HP, a kill); 25% to artillery and AT gun crews (6.25 HP); 0% to tanks.
+- **Firing while moving:** hit chance × 0.5.
+
+### Automatic rifleman (2 per squad)
+
+- Fires a 3-round burst every 5 s.
+- Each round has 45% of a rifle's accuracy and the same damage.
+- Suppresses the target (+0.3) and everyone within 9 m of it (+0.12).
+- Carries 150 rounds and resupplies 3× faster.
+
+### Hand grenades (2 per soldier)
+
+- **Throw range:** 8–30 m (35 m in Assault stance). Lands 2.5 s after the throw.
+- **Scatter:** 1.5 m + 8% of the throw distance.
+- **Damage to infantry:** 100% within 3 m, 60% to 6 m, 25% to 10 m.
+- **Other targets:** artillery and AT crews take half; tanks take nothing.
+- **Cover:** trench and fort cover does not reduce grenade damage. A soldier inside a building takes 30% unless the grenade lands inside the same building.
+- **When used:**
+  - Thrown at targets in cover or in groups.
+  - Against targets in the open, the rifle is used instead about half the time.
+  - Never thrown when a friendly soldier is within 8 m of the target.
+
+### AT grenades (grenadiers, 3 each)
+
+- **Throw:** up to 25 m. Flight time 1.2 s; scatter 1 m + 6% of the distance.
+- **Moving targets:** the thrower leads a moving tank by 60–120% of its travel.
+- **Hit:** must land within 4 m of the tank. A hit does 12 damage, so **3 hits kill a tank**. It also does 5 damage within 3 m.
+
+### Smoke
+
+- **Carried:** the squad leader has 2, each team leader has 1.
+- **Cloud:** 16 m radius, lasts 45 s, thrown 25 m toward the nearest known enemy.
+- **Effect:** blocks sight and aimed fire.
+- **Use:** manual with K. Automatic when a squad is pinned (20 s cooldown) and when the AI starts an assault.
+
+### Artillery (original spec plus defaults)
+
+- **Blast damage** (share of the target's max HP):
+
+  | Distance from impact | Infantry | Tanks, artillery, AT guns |
+  |---|---|---|
+  | 0–10 m | 100% | 75% |
+  | 11–20 m | 75% | 50% |
+  | 21–35 m | 50% | 25% |
+  | 36–40 m | 20% | 0% |
+
+- **Scatter:** σ = 5 m + 3% of range *(default)*.
+- **Flight time:** 1.5 s + distance / 250.
+- **Targeting:** automatically aims at the densest visible enemy cluster (tanks weigh 3, artillery 2.5, infantry 1), or at a fire-mission point.
+
+### Tank (original spec)
+
+- **Accuracy:** 90% up to 150 m, 85% at 200 m, 75% at 300 m. Firing while moving × 0.75.
+- **Damage:** 10 within a 5 m radius, none beyond 6 m. Also 10 to other tanks *(default)*.
+- **Obstacles:** rounds detonate on trees and buildings they strike.
+
+### AT gun (PaK 40 style)
+
+- **Accuracy:** 90% up close, 85% at 200 m, 70% at 350 m, 50% at 500 m. × 0.8 against a moving tank.
+- **First hit on a tank:** 18 damage and **wrecked tracks (half speed)**. **The second hit kills.**
+- **Target priority:** tanks first.
+- **Against infantry:** fires HE at 80% accuracy, doing 10 damage within 5 m.
+
+---
+
+## 4. Cover and fortifications
+
+| Position | Rifle / AR hit chance | Blast damage | Who can use it |
+|---|---|---|---|
+| Building | × 0.25 | × 0.35 | Infantry only; 2–6 positions per building |
+| Fort | × 0.30 | × 0.30 | Infantry, artillery, AT guns; 7 positions |
+| Trench | × 0.50 | × 0.50 | Infantry, artillery, AT guns; a position every 8 m |
+
+Tanks never get cover.
+
+**Building limits:** 800 m of trench and 3 forts per player, inside your own territory, off water and buildings.
+
+**Size:** trenches are 12 m wide; forts have a 14 m radius.
+
+**3D models:**
+- Trench: a dug floor with sandbagged inner faces and earth outer banks.
+- Fort: a hexagonal concrete wall with a sandbag course, an opening toward the owner's HQ, and a pennant.
+
+---
+
+## 5. Squads
+
+- **Make-up:** squad leader (◆), then fire team A and fire team B. Each fire team has a team leader, automatic rifleman, grenadier and rifleman. If the leader dies, the next soldier leads.
+- **Formations:**
+  - **Double column on roads:** rows 7 m apart, files 6 m apart.
+  - **Single file in woods:** 6 m apart.
+  - **Wedge in the open:** two fire-team wedges either side of the leader, about 7 m spacing.
+  - The formation changes only after 1.5 s on the new ground.
+- **Pace:** the leader walks at 90% speed; followers catch up at up to 1.3×.
+- **Spreading out on arrival:** each soldier picks a spot within about 66 m, at least 12 m from his squadmates, in a line facing the threat.
+  - Preferred: free trench, fort or building positions, then forest edges facing the enemy, then high ground, then craters.
+  - Roads count against a spot, and spots next to other squads are left free.
+- **Individual control:** a soldier ordered on his own goes exactly where sent and doesn't spread. A squad-level order puts him back in formation.
+- **Contact:** an enemy seen within 320 m of the leader.
+- **Bounding overwatch** (Normal stance, in contact): on an 11 s cycle, one fire team holds and fires while the other moves for 6 s, then the whole squad halts for 5 s. The teams alternate.
+
+### Suppression
+
+Each soldier has suppression from 0 to 1. It decays 0.1 per second.
+
+**Sources:**
+
+| Source | Suppression added |
+|---|---|
+| Rifle shot at the soldier | +0.2 on a hit, +0.12 on a miss (halved in cover) |
+| Automatic rifle burst | +0.3 to the target, +0.12 within 9 m |
+| Artillery | up to +0.6 within 60 m |
+| Tank round | up to +0.35 within 20 m |
+| Hand grenade | up to +0.45 within 15 m |
+| AT grenade | up to +0.4 within 12 m |
+| AT gun HE | up to +0.3 within 15 m |
+
+**Effects:**
+- Accuracy × (1 − 0.5 × suppression)
+- Reload time × (1 + 0.8 × suppression)
+- Speed × (1 − 0.35 × suppression)
+
+**Pinned:**
+- A moving squad is pinned when its average suppression goes above 0.55 (0.85 in Fast or Assault stance).
+- A pinned squad stops and throws smoke.
+- It carries on with its orders when suppression drops below 0.3.
+
+### Stances
+
+| Stance | Behaviour |
+|---|---|
+| Normal | Bounds in contact, returns fire, smoke when pinned |
+| Move fast | No bounding, +5% speed, pinned only above 0.85 |
+| Hold fire (ambush) | Silent until an enemy is within 100 m or the squad takes fire, then everyone fires at once |
+| Assault | +12% speed, grenades out to 35 m, pinned only above 0.85 |
+
+---
+
+## 6. Supply
+
+- **Sources:** supply starts at every HQ you hold and spreads through your territory cells.
+- **Reach:**
+  - Moving into a cell costs 1, or 0.5 if the cell has a road.
+  - Full supply up to a cost of 7. It then fades to 15% at a cost of 14.
+- **Front edge:** cells one step outside your land get 50% of the neighbouring supply.
+- **Resupply rates** per second at full supply (scaled by the supply level):
+
+  | Item | Rate |
+  |---|---|
+  | Rifle rounds | 0.4 |
+  | Automatic rifle rounds | 1.2 |
+  | Tank rounds | 0.15 |
+  | Artillery shells | 0.08 |
+  | AT rounds | 0.1 |
+  | Grenades, AT grenades, smoke | 1 per ~50 s |
+
+- **Cut off:** units outside supply can't reload.
+
+---
+
+## 7. Route finding
+
+- **Method:** A* on a 20 m grid, with costs from roads, woods (by unit type), slope and water. Buildings are blocked; deep water is blocked for vehicles.
+- **Smoothing:** a straight leg is accepted whenever it costs no more than 4% over the grid route.
+- **Orders:**
+  - Right-click uses the best route.
+  - Alt + right-click moves in a straight line.
+  - Shift + click waypoints are joined by straight legs.
+
+---
+
+## 8. AI
+
+- **Army mixes** (about 1,000 points each):
+
+  | Mix | Artillery | Tanks | AT guns | Squads |
+  |---|---|---|---|---|
+  | Balanced | 2 | 2 | 2 | 16 |
+  | Armored Fist | 1 | 4 | 1 | 10 |
+  | Big Guns | 4 | 1 | 2 | 14 |
+  | Infantry Heavy | 1 | 1 | 3 | 25 |
+  | Siege | 5 | 2 | 1 | 6 |
+  | Anti-Armor | 2 | 1 | 6 | 16 |
+
+  The pick is weighted by terrain: hilly ground favours artillery; wooded ground favours infantry and disfavours armour.
+- **Setup:**
+  - A trench line 260 m out from its HQ toward the enemy, with 2 forts plus a fort at the HQ.
+  - 40% of its squads man the trench, and its AT guns are placed behind it.
+- **Choosing a target:** the score favours HQs with weak defenders, nearby HQs, and an enemy's last HQ (to win the bounty).
+- **Attack cycle:**
+  - It gathers at a staging point and attacks 25–70 s into the battle, once its attack group has 60% or more of its ammo.
+  - It pulls back to resupply when ammo falls below 25%.
+  - It commits its reserves when its attack group is at least 1.3× the defenders' strength near the target HQ.
+  - It regroups and promotes reserves when its attack group falls below 30%.
+- **Tanks:** wait for the infantry and respond to intruders near its HQs.
+- **Defence:** defenders rally to whichever HQ is threatened. After capturing an HQ, it leaves 2 squads to hold it.
+- **Stances:** Move fast while gathering, Normal while advancing, Assault with smoke within 240 m of the target HQ.
+
+---
+
+## 9. Maps
+
+The historical maps were laid out by hand from the real geography and compressed onto the 3 km board. They are not surveyed elevation data.
+
+| Map | Key features | HQs (North / South / Rebels) |
+|---|---|---|
+| Random | Procedural hills, woods, villages, usually a river | Fixed default positions |
+| Gettysburg 1863 | Town hub of 10 roads, Seminary Ridge, Cemetery Hill / Ridge, Culp's Hill, Round Tops, Rock Creek | Cemetery Hill / Seminary Ridge / Oak Hill |
+| Normandy bocage 1944 | Hedgerow field grid, St-Lô, Vire river with bridges, Hill 192 | Hill 192 / St-Lô / west of the Vire |
+| Ardennes 1944 (snow) | Bastogne with spoke roads, pine forests, frozen streams, satellite villages | Bastogne / southwest / northeast |
+| Kursk, Prokhorovka 1943 | Wheat steppe, Psel river and flood plain, gullies, railway embankment, Hill 252.2 | North of the Psel / Prokhorovka / southwest |
+
+**Landscape detail:**
+- Crop fields with furrows.
+- Conifers, broadleaf trees and hedges.
+- Rocks on steep slopes.
+- Ground colour noise.
+- Wet banks along water.
+- Bridges where roads cross water.
+- Craters from impacts: scorch ring, rim, pit and debris.
+
+---
+
+## 10. Known gaps and ideas not built yet
+
+- **Rough edges:**
+  - Woods on the historical maps look blob-shaped.
+  - Water edges are blocky.
+  - Craters look soft up close in 3D (the ground image is 2 m per pixel).
+- **Not done:** no save / load, no multiplayer, and no sound.
+- **Suggested next steps:**
+  - Fire-and-maneuver flanking AI.
+  - Machine-gun teams.
+  - Morale and falling back.
+  - Medics and casualty care.
+  - Difficulty levels.
+  - An after-action replay.

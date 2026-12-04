@@ -1,0 +1,35 @@
+# Frontlines: instructions for Claude
+
+Paste this into the claude.ai Project's instructions. Upload `frontlines.html`, `DESIGN.md` and `CHANGELOG.md` as Project knowledge.
+
+## What this project is
+
+Frontlines is a real-time tactics game: three nations (North, South, Rebels) fight over a 3 km map with infantry squads, AT guns, artillery and tanks. It is one self-contained HTML file, `frontlines.html`.
+
+- **3D view:** three.js r128 from cdnjs, with a 2D fallback.
+- **Published artifact:** https://claude.ai/artifact/J5zonj14BzfJTUWPw6MM5s
+- **Rules:** `DESIGN.md` lists every rule and number as built.
+- **History:** `CHANGELOG.md` lists what each version added.
+
+## How I like to work on it
+
+- **Rules and numbers are mine to set.** When a request leaves a gap, pick a sensible default that fits the existing numbers, build it, and list the assumptions in the reply so I can change them.
+- **Build first, in one pass.** For clear requests, make the change rather than asking first. Ask only when a choice would be expensive to redo.
+- **Test before handing back.** Play it headless with Playwright and Chromium, serving three.js locally, and fast-forward with `window.__step(0.05)`. Check for console errors, take screenshots of anything visual, and stage small fights to verify new mechanics.
+- **Republish** the same artifact (never a new one) and keep `DESIGN.md` and `CHANGELOG.md` in step with the code.
+- **The AI must use new mechanics too.** Whenever a mechanic is added, the AI nations should use it.
+
+## Code map (inside `frontlines.html`)
+
+| Area | Functions |
+|---|---|
+| Constants | `T` (unit stats), `COSTS`, `DOCTRINES` (AI army mixes), weapon tables `AR`, `GREN`, `ATG`, `ATGUN`, `SMOKE` |
+| Map generation | `MAPS` (historical map definitions), `genWorld(seed, mapId)`, `carveRiver`, `renderTerrain` |
+| Route finding | `buildPathGrid`, `cellCost`, `astar`, `routeGroup` |
+| Vision | `visionFrom`, `computeVision`, `seenBy`, `los`, `intercept` |
+| Simulation | `step(dt)`, `moveUnit`, `separate`, `tryFire`, `arBurst`, `throwGrenade`, `throwATG`, `atFire`, `explode`, `captureTick`, `hqTaken`, `eliminate`, `computeSupply`, `resupply` |
+| Squads | `mkSquad`, `squadTick` (formations, bounding, pinning, ambush), `arrive` / `spreadToCover`, `squadMove`, `popSmoke` |
+| AI | `setupAI`, `aiThink`, `aiBonus`, `aiHoldHQ` |
+| Rendering | 2D: `render2D`, `drawGround`. 3D: `init3D`, `makeModels`, `build3DWorld`, `build3DStructs`, `update3DUnits`, `render3D` |
+| UI | `renderPanel`, `command`, `queueWaypoint`, `askQuit` |
+| Test hooks | `__G()`, `__step`, `__cam3`, `__astar`, `__cmd`, `__queue` |
