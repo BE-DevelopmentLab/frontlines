@@ -190,7 +190,7 @@ Effects are particles that move on game time, so pausing freezes them and every 
 |---|---|---|---|
 | Building | × 0.25 | × 0.35 | Infantry only; 2–6 positions per building |
 | Fort | × 0.30 | × 0.30 | Infantry, artillery, AT guns; 7 positions |
-| Trench | × 0.50 | × 0.50 | Infantry, artillery, AT guns; a position every 8 m |
+| Trench | × 0.50 (× 0.9 from its flank, §5d) | × 0.50 | Infantry, artillery, AT guns; a position every 8 m |
 
 Tanks never get cover.
 
@@ -311,7 +311,7 @@ Each soldier has suppression from 0 to 1. It decays 0.1 per second (faster with 
 
 | Stance | Behaviour |
 |---|---|
-| Normal | Bounds in contact, returns fire, smoke when pinned |
+| Normal | Bounds in contact, returns fire, smoke when pinned; attacks and flanks resistance in its way that it can take on (§5d) |
 | Move fast | No bounding, +5% speed, pinned only above 0.85 |
 | Hold fire (ambush) | Silent until an enemy is within 100 m or the squad takes fire, then everyone fires at once |
 | Assault | +12% speed, grenades out to 35 m, pinned only above 0.85 |
@@ -325,6 +325,36 @@ Each soldier has suppression from 0 to 1. It decays 0.1 per second (faster with 
 - **Where you hear from:** the ground at the centre of the view, raised by the camera's height, so zooming in brings the fight closer. Loudness is ref / (ref + distance), where ref is how far the sound carries: rifle 220 m, automatic rifle 260 m, tank MG 280 m, smoke 200 m, grenade 350 m, AP clang 400 m, shell whistle 420 m, HE impact 450 m, AT gun 550 m, tank cannon 600 m, tank brewing up 800 m, artillery firing and impact 900 m, engines 180 m. Far sounds lose their treble, and sounds pan left or right by where they are on screen.
 - **Limits:** at most 2 to 4 starts of each sound per 0.12 s and 48 playing at once, so big fights stay readable.
 - **Controls:** a speaker button (or **N**) mutes, and a slider sets the volume. Both are remembered between visits.
+
+### 5d. Battle drills *(v20, all numbers default)*
+
+Taken from the US Army Ranger Handbook's battle drills: react to contact, squad attack, enter and clear a building, and react to indirect fire. You give the order; the squad works out how.
+
+**Squad attack (base of fire and flank).**
+- **Ordering it:** with squads selected, right-click an enemy soldier, AT gun or artillery piece, or a building enemy soldiers hold. Tanks are still focus-fire targets. Individually selected soldiers and vehicles still focus fire.
+- **One squad:** the squad goes to ground for 3 s and returns fire. Fire team A stays as the **base of fire** (reloads ×0.75 while doing it); the squad leader takes fire team B round the flank. With fewer than 5 able men the whole squad flanks.
+- **Several squads:** the squad nearest the objective is the base of fire; the others flank, alternating sides (the first takes the better side, the second the other). The base of fire holds until the flankers finish, or the objective has been quiet for 15 s.
+- **Closing in:** a squad more than ~210 m away first moves up: the base of fire to 140 m from the objective, the flankers to 180 m.
+- **Flank point:** 110 m to the side of the objective and 30 m back toward the attacker. The side is chosen for the better covered and concealed route (woods count 1, buildings 0.7, deep water −2), fewer enemies near the flank point, and higher ground.
+- **Covered route:** the maneuver element detours through a waypoint in woods or behind buildings when one makes the route better covered. It throws smoke between itself and the enemy as it sets off, and moves 12% faster (rushes).
+- **Pinned:** if the maneuver element's average suppression goes above 0.6 it goes to ground (and throws smoke if it can), and carries on once it drops below 0.3.
+- **Assault:** at the flank point (or after 70 s) the maneuver element switches to Assault stance (grenades out to 35 m) and closes on the objective; on a building it goes for the door nearest to it. In the open it keeps closing on the nearest enemy left within 60 m.
+- **Done:** when no able enemy is left within 40 m of the objective, the squad consolidates there: into the building if there is one, otherwise into cover. The attack is broken off after 160 s, or if the whole maneuver element is down.
+- **Enfilade:** rifle and automatic-rifle fire from within 35° of a trench's own line sweeps along it: the trench only gives × 0.9 instead of × 0.5. This is what flanking a trench buys you.
+
+**Enter and clear a building.** Grenades go in first (the existing grenade rules). Then the assault element fights at the doors and windows: every second, each attacker within 7 m of the walls takes on a random defender. He hits with 35% × (1 + defender's suppression); if he misses, the defender hits back with 30% × (1 − half his suppression). Each exchange adds 0.25 suppression to the defender. A hit is the usual 10 damage (so wounding rules apply). When no able defender is left inside, the squad moves in and takes the firing positions. If the building is destroyed meanwhile, the squad takes the rubble instead.
+
+**React to contact (automatic).** A squad moving in Normal stance attacks by itself, as a one-squad attack, when:
+- it sees an enemy soldier or gun within 220 m (320 m if it is already under fire) that is ahead of it, between it and where it was sent;
+- the enemy's strength within 60 m of that soldier is no more than its able men (soldier 1, soldier dug in or in a building 2, gun 2, any tank rules it out; roughly the doctrine of not attacking a prepared position without odds);
+- it is steady (not shaken or broken), has 4 or more able men, and hasn't started a drill in the last 45 s.
+After the position is taken it carries on to where it was sent. If the enemy is too strong it keeps bounding and the log asks for another squad to flank. Move fast, Hold fire and Assault stances never stop for this.
+
+**React to indirect fire.** Two artillery shells landing within 40 m of a squad's men in 15 s make a halted squad move 100 m out of the impact area at Move fast, sideways or back (never toward the enemy), then return to its stance. Squads with half or more of their men in trenches or forts stay down instead. At most once per 40 s. AI defenders wait 45 s before going back to their positions.
+
+**Labels:** CONTACT, BASE OF FIRE, FLANKING, ASSAULTING, CLEARING, ATTACKING (closing in). Your maneuver element's route shows as an orange dashed line to its flank point and the objective.
+
+**AI use:** AI attack squads run the same automatic react-to-contact drill. In addition, every 25 s during an assault, when its attack squads meet an enemy soldier or gun within 260 m, the AI groups up to 3 nearby steady attack squads: the nearest is the base of fire and the rest flank, and afterwards they carry on to their target HQ.
 
 ## 6. Supply
 
@@ -423,7 +453,6 @@ The historical maps were laid out by hand from the real geography and compressed
   - Craters look soft up close in 3D (the ground image is 2 m per pixel).
 - **Not done:** no save / load, no multiplayer.
 - **Suggested next steps:**
-  - Fire-and-maneuver flanking AI.
   - Machine-gun teams.
   - Difficulty levels.
   - An after-action replay.
