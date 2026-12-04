@@ -1,5 +1,12 @@
 # Changelog
 
+## v13: Casualty care, morale and experience
+- **Wounded:** 40% of infantrymen who go down are wounded, not killed. They lie down (red cross), are carried behind the squad, and bleed out after 2 minutes unless squadmates stabilise them once out of contact.
+- **Healing:** out of contact in the green supply zone, the wounded return to duty after 45 s and light wounds heal.
+- **Morale:** 5 of 9 out of action makes a squad shaken (less accurate, pinned sooner, may fall back 250 m at the next contact). 7 out makes it broken: it pulls back to its HQ and ignores orders until it arrives.
+- **Merging:** squads of 2 or fewer can merge into another squad (M). Kills are averaged by head count.
+- **Experience:** squads earn ranks from kills (Blooded 2, Veteran 5, Elite 9, Legendary 14). Each rank gives better accuracy, use of cover, suppression recovery, pin resistance and healing; Veterans and up stay hidden when still and silent. Rank shows as chevrons.
+- **AI:** heals before attacking, pulls back broken squads and rebuilds or garrisons with them, merges remnants into squads of similar experience, and pulls shaken veteran squads out to save them.
 ## v12: Weapon rebalance
 - **Rifles:** accuracy 90% point blank, 80% at 50 m, 55% at 100 m, 25% at 200 m, 10% at 300 m (was 100/80/60/25% at 50/100/250/300 m). Open firefights at 250 m now last about 40 s instead of 15.
 - **Automatic rifle:** 5-round bursts every 5 s at 25% of rifle accuracy, 250 rounds (was 3 rounds at 45%, 150 rounds). More suppression, similar lethality.

@@ -1,4 +1,4 @@
-# Frontlines: design reference (v12)
+# Frontlines: design reference (v13)
 
 This document records every rule and number currently in `frontlines.html`. Distances are in metres, times in seconds and damage in hit points (HP).
 
@@ -188,7 +188,7 @@ Tanks never get cover.
 
 ### Suppression
 
-Each soldier has suppression from 0 to 1. It decays 0.1 per second.
+Each soldier has suppression from 0 to 1. It decays 0.1 per second (faster with squad experience, see §5a).
 
 **Sources:**
 
@@ -208,9 +208,53 @@ Each soldier has suppression from 0 to 1. It decays 0.1 per second.
 - Speed × (1 − 0.35 × suppression)
 
 **Pinned:**
-- A moving squad is pinned when its average suppression goes above 0.55 (0.85 in Fast or Assault stance).
+- A moving squad is pinned when its average suppression goes above 0.55 (0.85 in Fast or Assault stance), plus the rank's pin bonus, minus 0.15 when shaken or broken.
 - A pinned squad stops and throws smoke.
 - It carries on with its orders when suppression drops below 0.3.
+
+### 5a. Casualty care, morale and experience *(v13, all numbers default)*
+
+**Wounded.** When an infantryman in a squad drops to 0 HP, he is wounded instead of killed 40% of the time.
+- A wounded man lies where he fell, can't shoot, doesn't count for capturing ground, and isn't picked as a rifle or grenade target (blasts still hit him). Any further hit kills him.
+- He is carried along behind the squad at 60% of its pace. When the squad stops, he is brought to within 20 m of a squadmate.
+- **Bleeding out:** untreated, he dies after 120 s.
+- **Stabilising (buddy aid):** once the squad has been out of contact for 10 s (no enemy seen within 320 m, nobody hit in 3 s or suppressed above 0.15), a squadmate within 20 m stabilises him in 8 s. He no longer bleeds out. This works anywhere.
+- **Healing:** only while out of contact **and** with the squad leader in the green (full) supply zone. A wounded man returns to duty at half HP after 45 s of care. Soldiers with partial HP regain 0.2 HP/s.
+- **Squad wiped:** if no one in a squad is left standing, the nearest friendly squad within 300 m takes in its wounded. If there is none, they are left behind and bleed out.
+- Kills credit goes to the shooter when the man goes down, wounded or dead. The nation's kill tally counts deaths only.
+
+**Morale.** Counts men out of action (dead or wounded) against a full squad of 9. Healed men and merges restore it.
+
+| State | Men out | Effects |
+|---|---|---|
+| Steady | 0–4 | none |
+| Shaken | 5–6 | accuracy ×0.85, pinned 0.15 sooner, and on each new contact may fall back 250 m (away from the enemy, toward its HQ). Chance by rank below |
+| Broken | 7+ | pulls back to its HQ on its own in Move fast stance (if more than 250 m away), and ignores move orders until it arrives. Also has the shaken penalties |
+
+**Merging.** A squad with 2 or fewer men standing can merge into another squad of its nation, if the result has no more than 9 men standing.
+- Player: select it and press **M** (or the Merge button). It joins another selected squad if one has room, else the nearest squad with room within 600 m. It walks over and merges within 35 m. A broken squad can merge while retreating.
+- Experience combines as a head-count-weighted average of kills (wounded included). Example: 2 men from a 20-kill squad join 5 men of a 2-kill squad → 7.1 kills (Veteran).
+
+**Experience.** Squads gain kills: an enemy soldier put out of action = 1, an AT gun or artillery piece = 2, a tank = 3. Only infantry squads gain experience. The rank shows as gold chevrons next to the squad leader's ◆. Thresholds are set for the v12 rebalance, where most kills come from artillery and tanks: in 25-minute AI test games the best squad reached 4 to 8 kills.
+
+| Rank | Kills | Accuracy | Hits that land when still | Concealment (still and silent) | Suppression recovery | Pin threshold | Healing speed | Shaken fall-back chance |
+|---|---|---|---|---|---|---|---|---|
+| Green | 0 | ×1.00 | 100% | none | ×1.00 | +0 | ×1.00 | 50% |
+| Blooded | 2 | ×1.08 | 95% | none | ×1.15 | +0.05 | ×1.15 | 45% |
+| Veteran | 5 | ×1.16 | 90% | seen only within 250 m | ×1.3 | +0.10 | ×1.3 | 35% |
+| Elite | 9 | ×1.25 | 85% | within 210 m | ×1.5 | +0.15 | ×1.5 | 25% |
+| Legendary | 14 | ×1.35 | 80% | within 170 m | ×1.7 | +0.20 | ×1.75 | 15% |
+
+- **Accuracy** multiplies the hit chance of rifles and automatic rifles.
+- **Hits that land when still:** while a soldier is not moving, this share of hits on him still land. The rest are near misses (they still suppress).
+- **Concealment:** Veteran and up can't be seen beyond this range while not moving and not having fired in the last 5 s.
+- **Better cover:** when a squad stops, it searches 8 m wider per rank for cover and weights woods, forest edges and high ground 15% more per rank.
+
+**AI use.**
+- Heals: the AI waits up to 30 s longer before launching an assault while any of its attack squads in the green zone are treating wounded.
+- Retreats: broken squads pull back as for the player and are set aside. Once healed with 5 or more men they rejoin the attack; with 3–4 men they garrison the HQ.
+- Merges: every squad with 2 or fewer men merges. It prefers the nearby squad with the closest kill count, so veterans stay together.
+- Values veterans: a Veteran or better attack squad that becomes shaken is pulled back to the HQ to recover instead of being thrown back in.
 
 ### Stances
 
@@ -319,7 +363,5 @@ The historical maps were laid out by hand from the real geography and compressed
 - **Suggested next steps:**
   - Fire-and-maneuver flanking AI.
   - Machine-gun teams.
-  - Morale and falling back.
-  - Medics and casualty care.
   - Difficulty levels.
   - An after-action replay.
