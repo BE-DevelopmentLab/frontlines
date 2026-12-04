@@ -1,5 +1,13 @@
 # Changelog
 
+## v21: Towns and destructible buildings
+- **Towns:** Gettysburg, St-Lô and Bastogne now have a built-up core on a street grid, with a town square and church; random maps get one town. Brandywine stays rural.
+- **Taller, varied buildings:** terraced townhouses of 2–4 floors, 4–5 floor apartment blocks, factories with chimneys, a church with a tower and spire, and barns in the countryside. In 3D the walls show windows on every floor.
+- **Upper floors:** men in a building see further the higher it is (+3.2 m of eye height per floor), and big buildings hold up to 12 men at the windows.
+- **Destruction:** artillery, tank HE and AT gun rounds wear buildings and forts down. Below half strength a building is damaged (roof gone, walls broken, less protection); at zero it collapses on the men inside and leaves rubble that still gives cover.
+- **Shelling buildings:** tanks shell buildings the enemy is firing from, artillery weighs held buildings against targets in the open, and you can right-click an enemy-held building with tanks or artillery to shell it until it falls. The AI does all of this too.
+- **Movement in town:** short moves route round houses in the way, and units that snag on a corner sidestep.
+
 ## v20.3: Recorded machine guns
 - **Automatic rifles and tank MGs** now play real burst recordings (3 takes each, one an MG42 for the tanks), all CC0 from freesound.org. Every gun sound in the game is now recorded; explosions, grenades, the armour clang and smoke are still synthesised.
 

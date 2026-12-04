@@ -1,4 +1,4 @@
-# Frontlines: design reference (v20.3)
+# Frontlines: design reference (v21)
 
 This document records every rule and number currently in `frontlines.html`. Distances are in metres, times in seconds and damage in hit points (HP).
 
@@ -27,7 +27,8 @@ The original specification came from the designer. Everything marked *(default)*
 |---|---|---|
 | Road | +15% speed; route-finding prefers roads | Open |
 | Woods | Infantry 85%, tanks 65%, artillery / AT guns 60% | Sight passes about 40 m into woods (4 tree samples). Each 5 m of woods along a shot has a 25% chance to stop a rifle round or set off a tank round. |
-| Building | Impassable; infantry can occupy | Blocks sight and rounds |
+| Building | Impassable; infantry can occupy | Blocks sight and rounds. Tanks and artillery can wreck it (§4a) |
+| Rubble *(v21)* | Infantry 80%, vehicles 50% | Open; cover like a trench |
 | Stream (fordable) | Infantry 35%, vehicles 25% | Open |
 | River, 20 m or wider | Infantry 35% (wading); **vehicles blocked except at bridges and fords** | Open |
 | Ford (on a river) | Infantry 35%, vehicles 25%; no bridge, the river bed is raised to about 0.7 m under the surface | Open |
@@ -43,7 +44,7 @@ The original specification came from the designer. Everything marked *(default)*
 
 - **Vision cast:** each unit casts rays every ~14 m of arc, out to its sight range, sampling every 10 m.
 - **What blocks sight:** terrain (horizon test), buildings, 4 or more tree samples, or smoke.
-  - A unit inside a building ignores its own walls and sees from 4 m higher.
+  - A unit inside a building ignores its own walls (for sight and for its own shots) and sees from 4 m higher, plus 3.2 m for each floor above the first up to the 4th floor *(v21)*. A damaged building gives half the extra floor height.
 - **Fog of war:** shown on a 20 m grid. Fog returns as soon as no unit sees an area.
 - **Spotted enemy works:** enemy trenches and forts stay drawn once spotted.
 - **Firing:** needs the shooter's nation to see the target, plus a clear terrain and building line from the shooter.
@@ -54,7 +55,7 @@ The original specification came from the designer. Everything marked *(default)*
 
 | Unit | Sight | Eye height |
 |---|---|---|
-| Infantry | 300 m | 1.8 m (+4 m in a building) |
+| Infantry | 300 m | 1.8 m (+4 m in a building, +3.2 m per upper floor) |
 | Tank | 300 m | 3 m |
 | Artillery | 250 m | 2.5 m |
 | AT gun | 250 m | 1.2 m |
@@ -188,7 +189,8 @@ Effects are particles that move on game time, so pausing freezes them and every 
 
 | Position | Rifle / AR hit chance | Blast damage | Who can use it |
 |---|---|---|---|
-| Building | × 0.25 | × 0.35 | Infantry only; 2–6 positions per building |
+| Building | × 0.25 (damaged × 0.35) | × 0.35 (damaged × 0.50) | Infantry only; 2–12 positions at the windows (§4a) |
+| Rubble *(v21)* | × 0.50 | × 0.50 | Infantry, artillery, AT guns; 2–6 positions per wrecked building, 4 per wrecked fort |
 | Fort | × 0.30 | × 0.30 | Infantry, artillery, AT guns; 7 positions |
 | Trench | × 0.50 (× 0.9 from its flank, §5d) | × 0.50 | Infantry, artillery, AT guns; a position every 8 m |
 
@@ -201,6 +203,50 @@ Tanks never get cover.
 **3D models:**
 - Trench: a dug floor with sandbagged inner faces and earth outer banks.
 - Fort: a hexagonal concrete wall with a sandbag course, an opening toward the owner's HQ, and a pennant.
+
+### 4a. Towns, buildings and destruction *(v21, all numbers default)*
+
+**Towns.** Gettysburg, St-Lô (Normandy) and Bastogne (Ardennes) have a built-up core, and each random map gets one town at a road junction away from the HQs. Brandywine (1777) stays rural.
+- **Street grid:** 36 m blocks between 24 m streets, laid on the 20 m route grid so every street stays open. Core radius: Gettysburg 150 m, St-Lô 160 m, Bastogne 170 m, random 120–170 m. Blocks thin out past 70% of the radius.
+- **Country roads** stop at 80% of the radius and the streets take over. Where one still crosses a block, the lots within 10.5 m of it stay empty.
+- **Town square:** the block nearest the centre is a paved square with the church on one of the next blocks.
+- **Blocks:** mostly two terraces of townhouses facing the streets (3–4 lots each side, 2–3 floors, 3–4 in the core), with a yard open on at least one side. In the core, 45% are pairs of 4–5 floor apartment blocks (34 × 15 m); at the edge, 30% are a 2-floor factory (34 × 28 m, chimney).
+- **Around towns and in villages:** houses of 1–2 floors (2–3 near a town) and barns (16–25 × 9–13 m, 1 tall floor, 22% of village lots). No farm fields within 50 m of a town.
+
+**Building types**
+
+| Type | Floors | Wall height | Roof | Material × |
+|---|---|---|---|---|
+| House | 1–3 | 3.2 m per floor | Gable, 3 m | 1.0 |
+| Barn | 1 | 6.5 m | Gable, 4 m | 0.7 |
+| Townhouse | 2–4 | 3.2 m per floor | Low gable, 2.2 m | 1.1 |
+| Apartment block | 4–5 | 3.2 m per floor | Flat | 1.2 |
+| Factory | 2 | 7.9 m | Flat, 12 m chimney | 1.0 |
+| Church | 2 | 9 m nave | Gable, 5 m; 7 m square tower to 22 m with an 8 m spire | 1.3 |
+| HQ | 2 | 6.4 m | Gable, 2.5 m | 1.4 |
+
+**Firing positions:** round(footprint m² / 28 × (1 + 0.5 per floor above the first, up to the 4th)), 2–12, spaced round the walls 2.2 m inside them (soldiers at the windows).
+
+**Hit points:** 30 + footprint m² × (0.45 + 0.2 × floors) × material. Examples: 12 × 9 m one-floor house 100; 3-floor townhouse about 200; 5-floor apartment block about 900; fort 400.
+
+**Damage** (building points):
+- Artillery shell: 100 within 4 m of a wall; 50 fading to 0 out to 15 m.
+- Tank HE round: 35 where it bursts (a round aimed at a building bursts on the first wall it meets).
+- AT gun round: 15.
+- Rifles, automatic rifles, grenades and AT grenades: none.
+
+**Damaged** (below half HP): walls are scorched and broken, the roof is gone, men inside take hits × 0.35 and blasts × 0.5, and upper-floor sight drops by half.
+
+**Collapse** (0 HP): each man inside is put out of action half the time (the usual wound-or-kill roll), the rest lose 40% of their health and are fully suppressed. Survivors drop into the rubble positions. The ground becomes rubble: open to sight and movement, cover × 0.5, slow going. A wrecked fort leaves rubble the same way and half its garrison is caught by the collapse.
+
+**Who shells buildings:**
+- **Tanks** fire HE into a building the enemy is known to hold when no target in the open is in sight. Known means an occupant is seen, or fired in the last 6 s from a building in view. A building is a big target: hit chance × 1.3. A tank needs a clear line to some part of the building (no hill, other house or smoke in the way). AI tanks halt to fire.
+- **Artillery** with no fire mission weighs a held building as 1.5 per man inside against its usual cluster score, and shells the building when it scores higher.
+- **Your orders:** right-click a building the enemy holds with tanks or artillery selected. Tanks keep shelling it until it is rubble or you give them another order; artillery gets a fire mission on it. Squads in the same selection still attack it (§5d). The log says when a tank has no clear shot from where it stands.
+
+**Reading a building:** the tooltip shows its type, floors and how intact it is. In 3D the walls show windows on every floor; a damaged building loses its roof and its walls are broken off; rubble is a heap with stubs of wall.
+
+**Data for other systems:** each building has `id`, `kind`, `floors`, `hp`, `maxHp`, `state` (`intact`, `damaged`, `rubble`), `dead`, `doors` (points 2 m outside each wall, the street side first) and `top` (3D roof height).
 
 ---
 
@@ -390,7 +436,9 @@ After the position is taken it carries on to where it was sent. If the enemy is 
 
 ## 7. Route finding
 
-- **Method:** A* on a 20 m grid, with costs from roads, woods (by unit type), slope and water. Buildings are blocked; deep water is blocked for vehicles.
+- **Method:** A* on a 20 m grid, with costs from roads, woods (by unit type), slope, rubble and water. A cell with buildings on half of it is blocked unless a road runs through it; deep water is blocked for vehicles.
+- **Short moves** *(v21)*: a move under 140 m goes straight unless a house is in the way, in which case it is routed too.
+- **Snags** *(v21)*: a unit that makes no progress toward its next point for 2 s steps 8–15 m to one side (alternating sides) and carries on.
 - **Smoothing:** a straight leg is accepted whenever it costs no more than 4% over the grid route.
 - **Orders:**
   - Right-click uses the best route.
@@ -425,7 +473,8 @@ After the position is taken it carries on to where it was sent. If the enemy is 
   - It pulls back to resupply when ammo falls below 25%.
   - It commits its reserves when its attack group is at least 1.3× the defenders' strength near the target HQ.
   - It regroups and promotes reserves when its attack group falls below 30%.
-- **Tanks:** wait for the infantry and respond to intruders near its HQs.
+- **Tanks:** wait for the infantry and respond to intruders near its HQs. They shell buildings the enemy holds (§4a).
+- **Artillery:** shells held buildings when they outweigh the best cluster in the open (§4a).
 - **Defence:** defenders rally to whichever HQ is threatened. After capturing an HQ, it leaves 2 squads to hold it.
 - **Stances:** Move fast while gathering, Normal while advancing, Assault with smoke within 240 m of the target HQ.
 
@@ -437,10 +486,10 @@ The historical maps were laid out by hand from the real geography and compressed
 
 | Map | Key features | HQs (North / South / Rebels) |
 |---|---|---|
-| Random | Procedural hills, woods, villages, usually a river | Fixed default positions |
-| Gettysburg 1863 | Town hub of 10 roads, Seminary Ridge, Cemetery Hill / Ridge, Culp's Hill, Round Tops, Rock Creek | Cemetery Hill / Seminary Ridge / Oak Hill |
-| Normandy bocage 1944 | Hedgerow field grid, St-Lô, Vire river with bridges, Hill 192 | Hill 192 / St-Lô / west of the Vire |
-| Ardennes 1944 (snow) | Bastogne with spoke roads, pine forests, frozen streams, satellite villages | Bastogne / southwest / northeast |
+| Random | Procedural hills, woods, villages, one town *(v21)*, usually a river | Fixed default positions |
+| Gettysburg 1863 | Town (150 m street grid, v21) at the hub of 10 roads, Seminary Ridge, Cemetery Hill / Ridge, Culp's Hill, Round Tops, Rock Creek | Cemetery Hill / Seminary Ridge / Oak Hill |
+| Normandy bocage 1944 | Hedgerow field grid, St-Lô (160 m street grid, v21), Vire river with bridges, Hill 192 | Hill 192 / St-Lô / west of the Vire |
+| Ardennes 1944 (snow) | Bastogne (170 m street grid, v21) with spoke roads, pine forests, frozen streams, satellite villages | Bastogne / southwest / northeast |
 | Brandywine 1777 | Brandywine Creek (28–30 m, too deep for vehicles) with its West and East Branches meeting at the forks; 7 fords: Trimble's, Jefferis', Buffington's, Jones's, Brinton's, Chadds Ford, Pyle's; Osborne's Hill, Birmingham Hill and Meeting House, Dilworth, Chadds Ford hamlet; Great Nottingham Road, Street Road, Birmingham Road, Creek Road; rolling wooded farmland | The forks (Howe's flank march) / Kennett road, west bank (Knyphausen) / between Birmingham Hill and Dilworth, east bank (Washington) |
 
 **Landscape detail:**
