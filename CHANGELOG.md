@@ -1,5 +1,14 @@
 # Changelog
 
+## v17: Facing orders
+- **Right-click and drag** with units selected: they move to where you pressed and face the way you dragged. An arrow, the frontage and each unit's spot show while dragging. A plain right-click works as before.
+- **Line abreast:** the selection lines up across the facing (squads 40 m apart, tanks 20 m, guns 18 m).
+- **Squads** take cover spread across the ordered front and face it.
+- **Turning takes time:** tank hulls 46°/s, turrets 40°/s, AT guns 29°/s, soldiers 230°/s. AT guns fire within ±30° of where they point, idle soldiers within ±60°, and tanks once the turret is on target.
+- **Tank armour by angle:** × 0.75 from the front, × 1.5 from the rear. AT gun shields halve small-arms damage from the front.
+- **AI** units holding a position face the nearest enemy, or the HQ they are going for. Tanks with no orders turn their front to enemy armour.
+- **2D view** shows tank turrets; the 3D turret follows the simulated traverse.
+
 ## v15: Detailed, animated AT guns and artillery
 - **AT gun crew (3D):** three jointed soldiers serve the gun: the gunner crouches at the sight, the loader swings a shell into the breech during the reload and the ammo bearer kneels by the crates. They duck when it fires and push the gun when it moves. The wheels turn with distance.
 - **Artillery (3D):** rebuilt as a detailed 105 mm howitzer with spoked wheels, double shield, recuperator and split trails with spades. The barrel elevates with range (15° to 60°), recoils and flashes.

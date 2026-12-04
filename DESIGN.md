@@ -1,4 +1,4 @@
-# Frontlines: design reference (v13)
+# Frontlines: design reference (v17)
 
 This document records every rule and number currently in `frontlines.html`. Distances are in metres, times in seconds and damage in hit points (HP).
 
@@ -136,14 +136,16 @@ The original specification came from the designer. Everything marked *(default)*
 - **Range:** 400 m, beyond its own 300 m sight, so it needs another unit to spot for the last 100 m.
 - **Accuracy:** 90% up close, 80% at 200 m, 60% at 300 m, 40% at 400 m. Firing while moving × 0.4 (no stabilisers).
 - **Halting to fire:** AI tanks stop for 3 s to take each shot instead of firing on the move.
-- **Against tanks:** armour-piercing, 12 damage on a hit (within 5 m), so **3 hits kill a tank**.
+- **Against tanks:** armour-piercing, 12 damage on a hit (within 5 m), so **3 hits kill a tank** from the side; the target's facing changes this (see 5c: 4 hits from the front, 2 from the rear).
+- **Turret:** traverses at 40°/s *(v17, default)* and fires only once it is on target; the hull no longer swings to the target when firing.
 - **High explosive** (everything else): 10 damage × 100% within 5 m, 50% to 10 m, 20% to 15 m, reduced by cover.
 - **Obstacles:** rounds detonate on trees and buildings they strike.
 
 ### AT gun (PaK 40 style)
 
 - **Accuracy:** 90% up close, 85% at 200 m, 70% at 350 m, 50% at 500 m. × 0.7 against a moving tank.
-- **First hit on a tank:** 18 damage and **wrecked tracks (half speed)**. **The second hit kills.**
+- **First hit on a tank:** 18 damage and **wrecked tracks (half speed)**. **The second hit kills** from the side or rear; against front armour each hit does 13.5, so it takes 3 *(v17)*.
+- **Traverse:** fires within 30° either side of where the gun points; outside that the crew swings the trail round at about 29°/s before firing *(v17, default)*. Its shield halves small-arms damage from within 45° of the way it points.
 - **Target priority:** tanks first.
 - **Against infantry:** fires HE at 80% accuracy, with the same falloff as the tank's HE (10 damage within 5 m, 50% to 10 m, 20% to 15 m).
 - **3D model:** rubber-tyred wheels with rims in the nation's dark colour, axle, cradle with recoil cylinders, a spaced V-shaped shield in the nation colour with bevelled top and lower apron, a tapered barrel with a double-baffle muzzle brake, and a sight. Emplaced, the trails spread apart with spades dug in; moving, they close together with a towing eye. The barrel recoils about 0.5 m for half a second when it fires.
@@ -268,6 +270,18 @@ Each soldier has suppression from 0 to 1. It decays 0.1 per second (faster with 
 - Merges: every squad with 2 or fewer men merges. It prefers the nearby squad with the closest kill count, so veterans stay together.
 - Values veterans: a Veteran or better attack squad that becomes shaken is pulled back to the HQ to recover instead of being thrown back in.
 
+### 5c. Facing *(v17, all numbers default)*
+
+- **Order:** with units selected, hold the right mouse button on the destination and drag the way they should face, then release. An arrow, the frontage line and a tick for each unit's spot show while dragging. A drag shorter than 14 screen pixels is an ordinary right-click (move, or focus fire on an enemy). Works in the build phase too, where units are placed at once already facing.
+- **Layout:** the selection forms a line across the facing, centred on the click, in the left-to-right order the units stand now: squads 40 m apart, tanks 20 m, AT guns and artillery 18 m, single soldiers 8 m.
+- **Squads:** on arrival each soldier takes cover spread across the ordered front (the facing replaces the nearest-threat direction that is used otherwise) and turns to face it.
+- **Turning speed:** soldiers 230°/s, tank hull 46°/s (half with wrecked tracks), tank turret 40°/s, AT gun 29°/s, artillery 20°/s.
+- **Firing arcs:** an idle soldier fires within 60° of where he faces; outside it he turns first (about half a second at worst). Moving soldiers fire in any direction. AT gun ±30°. A tank's turret must be within 3° of the target. Artillery fires in any direction.
+- **Tank armour:** hits from within 45° of the hull's front × 0.75, from the side × 1, from within 45° of the rear × 1.5. AP: 4 hits kill from the front, 3 from the side, 2 from the rear. AT gun: 3, 2, 2. AT grenades: 4, 3, 2.
+- **AT gun shield:** small-arms hits from within 45° of the way the gun points do half damage.
+- **Holding a facing:** a unit returns to its ordered facing when it has no target. An ordinary move order clears the facing. Tanks with no ordered facing turn their front to the nearest seen enemy tank or AT gun within 600 m.
+- **Not changed:** sight is still all round (no vision arcs), and the hold-fire ambush still springs at 100 m or when fired on.
+
 ### Stances
 
 | Stance | Behaviour |
@@ -313,6 +327,8 @@ Each soldier has suppression from 0 to 1. It decays 0.1 per second (faster with 
 ---
 
 ## 8. AI
+
+- **Facing** *(v17)*: every 2 s, AI units holding a position (idle squads, AT guns, tanks) face the nearest enemy they can see within 700 m, else the HQ they are attacking or the nearest enemy HQ. Tanks face enemy armour first.
 
 - **Army mixes** (about 1,000 points each):
 
