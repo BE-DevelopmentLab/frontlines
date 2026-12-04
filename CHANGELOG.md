@@ -8,6 +8,12 @@
 - **Shelling buildings:** tanks shell buildings the enemy is firing from, artillery weighs held buildings against targets in the open, and you can right-click an enemy-held building with tanks or artillery to shell it until it falls. The AI does all of this too.
 - **Movement in town:** short moves route round houses in the way, and units that snag on a corner sidestep.
 
+## v20.3: Recorded machine guns
+- **Automatic rifles and tank MGs** now play real burst recordings (3 takes each, one an MG42 for the tanks), all CC0 from freesound.org. Every gun sound in the game is now recorded; explosions, grenades, the armour clang and smoke are still synthesised.
+
+## v20.2: Recorded rifle shots
+- **Rifles** now use 5 real recordings (Mauser 98k, Lee-Enfield, two M1 Garands and one other rifle), picked at random each shot. All are CC0 from freesound.org. Automatic rifles and tank MGs keep the synthesised sound.
+
 ## v20.1: Recorded sounds
 - **Real recordings** for the moving tank (a WWII T-26), tank cannon, AT gun (a 6-pounder), artillery firing and the incoming shell whistle, all CC0 from freesound.org and built into the file. The whistle now ends exactly on impact.
 - **No idle sound:** tanks are silent unless they are moving.
