@@ -1,7 +1,7 @@
 # Changelog
 
-## v18.1: Tank sound reworked
-- **Tank engines and tracks** rebuilt: an uneven, growling exhaust note and fast, irregular track clinks replace the old rhythmic sound that sounded like a train.
+## v18.1: Recorded sounds
+- **Real recordings** for the moving tank (a WWII T-26), tank cannon, AT gun (a 6-pounder), artillery firing and the incoming shell whistle, all CC0 from freesound.org and built into the file. The whistle now ends exactly on impact.
 - **No idle sound:** tanks are silent unless they are moving.
 
 ## v18: Sound and tank machine guns
