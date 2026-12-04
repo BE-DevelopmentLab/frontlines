@@ -1,5 +1,8 @@
 # Changelog
 
+## v22: HQ sight zone
+- **No fog round your HQ:** each nation always sees everything within 700 m of each HQ it holds, even with no troops there, and including hidden AT guns and still veterans. Only the holder sees it; take an enemy HQ and its zone becomes yours. AI nations get the same.
+
 ## v21: Towns and destructible buildings
 - **Towns:** Gettysburg, St-Lô and Bastogne now have a built-up core on a street grid, with a town square and church; random maps get one town. Brandywine stays rural.
 - **Taller, varied buildings:** terraced townhouses of 2–4 floors, 4–5 floor apartment blocks, factories with chimneys, a church with a tower and spire, and barns in the countryside. In 3D the walls show windows on every floor.

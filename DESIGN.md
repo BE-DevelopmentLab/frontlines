@@ -46,6 +46,7 @@ The original specification came from the designer. Everything marked *(default)*
 - **What blocks sight:** terrain (horizon test), buildings, 4 or more tree samples, or smoke.
   - A unit inside a building ignores its own walls (for sight and for its own shots) and sees from 4 m higher, plus 3.2 m for each floor above the first up to the 4th floor *(v21)*. A damaged building gives half the extra floor height.
 - **Fog of war:** shown on a 20 m grid. Fog returns as soon as no unit sees an area.
+- **HQ zone** *(v22)*: every HQ reveals everything within 700 m of it to the nation that holds it, troops or not. Nothing in the zone is hidden from the holder: hills, woods and buildings don't block it, and hidden AT guns and still veterans are seen too. Other nations get nothing from it. A captured HQ's zone passes to the captor. The AI's sight uses the same rule.
 - **Spotted enemy works:** enemy trenches and forts stay drawn once spotted.
 - **Firing:** needs the shooter's nation to see the target, plus a clear terrain and building line from the shooter.
 - **Artillery:** fires only at targets some friendly unit can see, unless given a fire mission on a ground point.
