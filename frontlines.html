@@ -171,6 +171,7 @@ const ATG={range:20,fly:1.2,hit:4,dmg:12};
 // Low silhouette: enemies only spot it within 220 m unless it fired in the last 8 s.
 const ATGUN={dmg:18,movMul:.7,acc:[[0,.9],[200,.85],[350,.7],[500,.5]],spot:220,reveal:8};
 const SMOKE={r:16,life:45,throw:25};
+const HQVIS=700; // every HQ reveals this radius to whoever holds it: no fog there, troops or not
 const INF_ACC=[[0,.9],[50,.8],[100,.55],[200,.25],[300,.1]];
 const TANK_ACC=[[0,.9],[200,.8],[300,.6],[400,.4]];
 // Tank: moving fire x0.4 (no stabilisers). AP vs tanks: 12 damage on a hit (3 kill). HE vs everything else: 75 mm falloff, shared with the AT gun's HE.
@@ -664,12 +665,17 @@ function visionFrom(x,y,type,b){
    const fi=fIdx(px,py);if(BLD[fi]&&!(b&&insideBld(b,px,py,4)))break;if(TREE[fi]&&++trees>=4)break;
    const s=(g-eye)/d;if(s>maxS)maxS=s;}}
  return[...cells];}
+function hqVisCells(h){const p=NAT[h].hq;if(p.vc&&p.vcx===p.x&&p.vcy===p.y)return p.vc;const out=[],r=HQVIS;
+ for(let y=Math.max(0,Math.floor((p.y-r)/VR));y<=Math.min(VY-1,Math.floor((p.y+r)/VR));y++)for(let x=Math.max(0,Math.floor((p.x-r)/VR));x<=Math.min(VX-1,Math.floor((p.x+r)/VR));x++)
+  if(((x+.5)*VR-p.x)**2+((y+.5)*VR-p.y)**2<=r*r)out.push(x+y*VX);p.vc=out;p.vcx=p.x;p.vcy=p.y;return out;}
+const inHqVis=(n,e)=>{for(let h=0;h<3;h++)if(G.hqOwner[h]===n){const p=NAT[h].hq;if(Math.abs(e.x-p.x)<HQVIS&&Math.abs(e.y-p.y)<HQVIS&&dist(e,p)<HQVIS)return true;}return false;};
 function computeVision(n){const v=G.vis[n];v.fill(0);
+ if(G.alive[n]!==false)for(let h=0;h<3;h++)if(G.hqOwner[h]===n)for(const c of hqVisCells(h))v[c]=1;
  for(const u of G.units){if(u.nation!==n)continue;if(u.squad&&u.squad.mode==='move'&&!u.indiv){const i=u.squad.members.indexOf(u);if(i!==0&&i!==1&&i!==5)continue;}const b=inBld(u),key=Math.round(u.x/4)+Math.round(u.y/4)*1000+(b?7e6:0);
   if(key!==u.vkey||!u.vcells){u.vkey=key;u.vcells=visionFrom(u.x,u.y,u.type,b);}for(const c of u.vcells)v[c]=1;}}
 function atSpotted(n,e){if(G.time-e.firedT<ATGUN.reveal)return true;if(G.time-e.spotC[n]<.5)return e.spotR[n];e.spotC[n]=G.time;
  let r=false;for(const u of G.units)if(u.nation===n&&Math.abs(u.x-e.x)<ATGUN.spot&&Math.abs(u.y-e.y)<ATGUN.spot&&dist(u,e)<ATGUN.spot){r=true;break;}e.spotR[n]=r;return r;}
-const seenBy=(n,e)=>G.vis[n][vIdx(e.x,e.y)]===1&&(e.type!=='at'||e.nation===n||atSpotted(n,e))&&(!e.squad||e.squad.rank<2||e.nation===n||infSpotted(n,e));
+const seenBy=(n,e)=>G.vis[n][vIdx(e.x,e.y)]===1&&(e.nation===n||inHqVis(n,e)||((e.type!=='at'||atSpotted(n,e))&&(!e.squad||e.squad.rank<2||infSpotted(n,e))));
 function infSpotted(n,e){if(e.moving||G.time-(e.shotT||-99)<5)return true;if(G.time-e.spotC[n]<.5)return e.spotR[n];e.spotC[n]=G.time; // veterans lying still and silent are only seen up close
  const R=RANKS[e.squad.rank].conceal;let r=false;for(const u of G.units)if(u.nation===n&&Math.abs(u.x-e.x)<R&&Math.abs(u.y-e.y)<R&&dist(u,e)<R){r=true;break;}e.spotR[n]=r;return r;}
 function inSmoke(x,y){for(const c of G.smoke)if(Math.abs(x-c.x)<c.r&&Math.abs(y-c.y)<c.r&&(x-c.x)**2+(y-c.y)**2<c.r*c.r)return true;return false;}
