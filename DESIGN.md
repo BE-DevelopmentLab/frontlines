@@ -138,6 +138,7 @@ The original specification came from the designer. Everything marked *(default)*
 - **First hit on a tank:** 18 damage and **wrecked tracks (half speed)**. **The second hit kills.**
 - **Target priority:** tanks first.
 - **Against infantry:** fires HE at 80% accuracy, doing 10 damage within 5 m.
+- **3D model:** rubber-tyred wheels with rims in the nation's dark colour, axle, cradle with recoil cylinders, a spaced V-shaped shield in the nation colour with bevelled top and lower apron, a tapered barrel with a double-baffle muzzle brake, and a sight. Emplaced, the trails spread apart with spades dug in; moving, they close together with a towing eye. The barrel recoils about 0.5 m for half a second when it fires.
 
 ---
 

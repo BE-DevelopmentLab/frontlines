@@ -1,5 +1,10 @@
 # Changelog
 
+## v10: Detailed AT gun model
+- **AT gun (3D):** rebuilt from about 3 times as many parts: tyred wheels with painted rims, spaced V-shield with a bevelled top and apron, recoil cylinders, tapered barrel and muzzle brake, sight.
+- **Trails:** now splay correctly (spread toward the rear) with spades when emplaced, and close together with a towing eye while moving.
+- **Recoil:** the barrel kicks back when the gun fires.
+
 ## v9: Maps and landscape
 - **Quit:** a Quit button with an in-game confirmation returns you to the menu.
 - **Maps:** Random, Gettysburg 1863, Normandy bocage 1944, Ardennes 1944 (snow) and Kursk / Prokhorovka 1943.
