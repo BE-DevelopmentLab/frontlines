@@ -1028,8 +1028,8 @@ const toWorld2=(sx,sy)=>({x:cam.x+sx/cam.s,y:cam.y+sy/cam.s});
 const MSCALE={inf:1.7,tank:1.15,at:1.4,art:1.4};
 function makeModels(){
  const box=new THREE.BoxGeometry(1,1,1),cyl=new THREE.CylinderGeometry(1,1,1,12),sph=new THREE.SphereGeometry(1,10,8),hemi=new THREE.SphereGeometry(1,10,6,0,Math.PI*2,0,Math.PI/2);
- const o=new THREE.Object3D(),P=(geo,col,p,r,s,when)=>{o.position.set(p[0],p[1],p[2]);o.rotation.set(r[0],r[1],r[2]);o.scale.set(s[0],s[1],s[2]);o.updateMatrix();return{geo,col,m:o.matrix.clone(),when};};
- const Z=[0,0,0],H=Math.PI/2,deployed=u=>!(u.moving||u.deployT<T.art.deploy);
+ const tcyl=new THREE.CylinderGeometry(.72,1,1,12),o=new THREE.Object3D(),P=(geo,col,p,r,s,when,rec)=>{o.position.set(p[0],p[1],p[2]);o.rotation.set(r[0],r[1],r[2]);o.scale.set(s[0],s[1],s[2]);o.updateMatrix();return{geo,col,m:o.matrix.clone(),when,rec};};
+ const Z=[0,0,0],H=Math.PI/2,deployed=u=>!(u.moving||u.deployT<T[u.type].deploy);
  return{
   inf:[ // rifleman: legs, tunic in nation colour, pack, head, helmet, rifle (automatic riflemen get a heavier gun on a bipod)
    P(box,'dark',[0,.45,0],Z,[.3,.9,.4]),P(box,'nat',[0,1.2,0],Z,[.3,.64,.5]),P(box,'#3d3a2e',[-.21,1.24,0],Z,[.16,.46,.4]),
@@ -1042,11 +1042,25 @@ function makeModels(){
    P(cyl,'#3a3a33',[0,.5,-2.03],[H,0,0],[.42,.08,.42]),P(cyl,'#3a3a33',[0,.5,2.03],[H,0,0],[.42,.08,.42]),
    P(cyl,'nat2',[-.3,2.08,0],Z,[1.5,.9,1.5]),P(box,'nat2',[1.15,2.05,0],Z,[.5,.65,1.0]),
    P(cyl,'#2f2f29',[3.2,2.08,0],[0,0,-H],[.13,3.8,.13]),P(box,'#2f2f29',[5.15,2.08,0],Z,[.36,.28,.28])],
-  at:[ // PaK 40 style: wheels, split trails, cradle, nation-coloured shield, long barrel with muzzle brake
-   P(cyl,'#222',[0,.45,-.88],[H,0,0],[.45,.16,.45]),P(cyl,'#222',[0,.45,.88],[H,0,0],[.45,.16,.45]),
-   P(box,'dark',[-1.45,.32,-.55],[0,.38,0],[2.6,.13,.13]),P(box,'dark',[-1.45,.32,.55],[0,-.38,0],[2.6,.13,.13]),
-   P(box,'#3a3a32',[.1,.75,0],Z,[.9,.32,.45]),P(box,'nat',[.32,.98,0],[0,0,-.12],[.1,1.05,2.0]),
-   P(cyl,'#3a3a32',[2.0,.92,0],[0,0,-H],[.08,3.4,.08]),P(box,'#3a3a32',[3.75,.92,0],Z,[.32,.2,.24])],
+  at:[ // PaK 40 style, detailed: tyred wheels with painted rims, axle, cradle, recoil cylinders, spaced V-shield with bevelled top and apron,
+       // tapered barrel with muzzle brake (barrel group recoils on firing), sight; trails spread with spades when emplaced, closed with lunette when towed
+   P(cyl,'#24241f',[0,.45,-.92],[H,0,0],[.45,.2,.45]),P(cyl,'#24241f',[0,.45,.92],[H,0,0],[.45,.2,.45]),
+   P(cyl,'dark',[0,.45,-.93],[H,0,0],[.3,.22,.3]),P(cyl,'dark',[0,.45,.93],[H,0,0],[.3,.22,.3]),
+   P(cyl,'#4a4a42',[0,.45,-1.03],[H,0,0],[.1,.06,.1]),P(cyl,'#4a4a42',[0,.45,1.03],[H,0,0],[.1,.06,.1]),
+   P(cyl,'#2e2e28',[0,.45,0],[H,0,0],[.06,1.8,.06]),
+   P(box,'nat2',[.12,.7,0],Z,[1.1,.28,.42]),P(box,'nat2',[-.1,.55,0],Z,[.5,.25,.6]),
+   P(cyl,'#3a3a32',[.8,.81,-.09],[0,0,-H],[.065,1.4,.065]),P(cyl,'#3a3a32',[.8,.81,.09],[0,0,-H],[.065,1.4,.065]),
+   P(box,'nat',[.4,.92,-.52],[0,.2,.15],[.06,.8,.98]),P(box,'nat',[.4,.92,.52],[0,-.2,.15],[.06,.8,.98]),
+   P(box,'nat2',[.3,1.38,-.5],[0,.2,.7],[.06,.2,.94]),P(box,'nat2',[.3,1.38,.5],[0,-.2,.7],[.06,.2,.94]),
+   P(box,'nat2',[.5,.3,0],[0,0,.1],[.06,.32,1.6]),
+   P(box,'#1d1d1a',[.08,1.18,-.3],Z,[.28,.12,.1]),
+   P(box,'#2f2f29',[-.32,.95,0],Z,[.5,.32,.32],null,1),
+   P(tcyl,'#3a3a32',[.9,.95,0],[0,0,-H],[.115,1.8,.115],null,1),P(cyl,'#3a3a32',[2.9,.95,0],[0,0,-H],[.075,2.2,.075],null,1),
+   P(cyl,'#2a2a25',[4.12,.95,0],[0,0,-H],[.12,.36,.12],null,1),P(box,'#2a2a25',[4.0,.95,0],Z,[.05,.3,.34],null,1),P(box,'#2a2a25',[4.24,.95,0],Z,[.05,.3,.34],null,1),
+   P(box,'dark',[-1.45,.3,-.55],[0,-.38,.1],[2.6,.14,.16],deployed),P(box,'dark',[-1.45,.3,.55],[0,.38,.1],[2.6,.14,.16],deployed),
+   P(box,'dark',[-2.7,.1,-1.04],[0,-.38,.25],[.06,.3,.34],deployed),P(box,'dark',[-2.7,.1,1.04],[0,.38,.25],[.06,.3,.34],deployed),
+   P(box,'dark',[-1.45,.3,-.12],[0,.05,.1],[2.6,.14,.16],u=>!deployed(u)),P(box,'dark',[-1.45,.3,.12],[0,-.05,.1],[2.6,.14,.16],u=>!deployed(u)),
+   P(cyl,'#2e2e28',[-2.85,.18,0],Z,[.14,.06,.14],u=>!deployed(u))],
   art:[ // field howitzer: big wheels, carriage, shield, trails; barrel raised once emplaced
    P(cyl,'#222',[0,.7,-1.05],[H,0,0],[.7,.2,.7]),P(cyl,'#222',[0,.7,1.05],[H,0,0],[.7,.2,.7]),
    P(box,'dark',[-1.9,.4,-.5],[0,.25,0],[3.2,.18,.18]),P(box,'dark',[-1.9,.4,.5],[0,-.25,0],[3.2,.18,.18]),
@@ -1066,7 +1080,7 @@ function init3D(){
  const smat={concrete:new THREE.MeshLambertMaterial({color:0x7d7f78}),bags:new THREE.MeshLambertMaterial({color:0xa8946a}),floor:new THREE.MeshLambertMaterial({color:0x3c3a33}),
   trench:new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),pole:new THREE.MeshLambertMaterial({color:0x2a2a2a})};
  R3={renderer,scene,camera,gcv,gctx,tex,models,smat,structs:null,structVer:-1,structMeshes:[],world:null,flags:[],D:new THREE.Object3D(),col:new THREE.Color(),v:new THREE.Vector3(),
-  M:new THREE.Matrix4(),M2:new THREE.Matrix4(),q:new THREE.Quaternion(),e:new THREE.Euler(),p3:new THREE.Vector3(),s3:new THREE.Vector3(),cN:new THREE.Color(),cN2:new THREE.Color(),cD:new THREE.Color(),cH:new THREE.Color(),gT:0};
+  M:new THREE.Matrix4(),M2:new THREE.Matrix4(),M3:new THREE.Matrix4(),q:new THREE.Quaternion(),e:new THREE.Euler(),p3:new THREE.Vector3(),s3:new THREE.Vector3(),cN:new THREE.Color(),cN2:new THREE.Color(),cD:new THREE.Color(),cH:new THREE.Color(),gT:0};
 }
 function onNewWorld(){if(R3)build3DWorld();}
 function bridgeH(x,y){const k=fIdx(x,y);return Math.max(WLEV[k]+2.2,hAt(x,y)+.5);}
@@ -1124,7 +1138,8 @@ function update3DUnits(){
   R.q.setFromEuler(R.e.set(0,-u.heading,0));R.M.compose(R.p3.set(u.x,gh,u.y),R.q,R.s3.set(sc,sc,sc));
   const flash=u.hitT&&G.time-u.hitT<.2,sel=G.sel.has(u.id),n=NAT[u.nation];
   R.cN.set(flash?'#ffffff':n.color);if(sel)R.cN.offsetHSL(0,0,.12);R.cN2.copy(R.cN).offsetHSL(0,0,-.07);R.cD.set(n.dark);R.cH.set(n.dark).offsetHSL(0,-.2,.05);
-  for(const p of parts){if(p.when&&!p.when(u))continue;if(p.n>=p.cap)continue;R.M2.multiplyMatrices(R.M,p.m);p.mesh.setMatrixAt(p.n,R.M2);
+  const rc=u.firedT!=null?G.time-u.firedT:9,recoil=rc>=0&&rc<.5?-.5*(rc<.05?rc/.05:1-(rc-.05)/.45):0;if(recoil)R.M3.makeTranslation(recoil,0,0);
+  for(const p of parts){if(p.when&&!p.when(u))continue;if(p.n>=p.cap)continue;if(p.rec&&recoil)R.M2.multiplyMatrices(R.M,R.M3).multiply(p.m);else R.M2.multiplyMatrices(R.M,p.m);p.mesh.setMatrixAt(p.n,R.M2);
    p.mesh.setColorAt(p.n,p.c||(p.col==='nat'?R.cN:p.col==='nat2'?R.cN2:p.col==='helm'?R.cH:R.cD));p.n++;}}
  for(const t in models)for(const p of models[t]){p.mesh.count=p.n;p.mesh.instanceMatrix.needsUpdate=true;if(p.mesh.instanceColor)p.mesh.instanceColor.needsUpdate=true;}
  R3.flags.forEach((f,i)=>f.userData.mat.color.set(NAT[G.hqOwner[i]].color));

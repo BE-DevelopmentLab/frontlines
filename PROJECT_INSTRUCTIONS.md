@@ -6,6 +6,7 @@ Paste this into the claude.ai Project's instructions. Upload `frontlines.html`, 
 
 Frontlines is a real-time tactics game: three nations (North, South, Rebels) fight over a 3 km map with infantry squads, AT guns, artillery and tanks. It is one self-contained HTML file, `frontlines.html`.
 
+- **Repo:** https://github.com/BE-DevelopmentLab/frontlines (private).
 - **3D view:** three.js r128 from cdnjs, with a 2D fallback.
 - **Published artifact:** https://claude.ai/artifact/J5zonj14BzfJTUWPw6MM5s
 - **Rules:** `DESIGN.md` lists every rule and number as built.
@@ -13,6 +14,7 @@ Frontlines is a real-time tactics game: three nations (North, South, Rebels) fig
 
 ## How I like to work on it
 
+- **Every change goes through GitHub.** Commit each change on a branch and open a PR to `main`, so there is history and any version can be rolled back. Keep the repo and the project files in step.
 - **Rules and numbers are mine to set.** When a request leaves a gap, pick a sensible default that fits the existing numbers, build it, and list the assumptions in the reply so I can change them.
 - **Build first, in one pass.** For clear requests, make the change rather than asking first. Ask only when a choice would be expensive to redo.
 - **Test before handing back.** Play it headless with Playwright and Chromium, serving three.js locally, and fast-forward with `window.__step(0.05)`. Check for console errors, take screenshots of anything visual, and stage small fights to verify new mechanics.
