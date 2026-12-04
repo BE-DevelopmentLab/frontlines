@@ -29,7 +29,8 @@ The original specification came from the designer. Everything marked *(default)*
 | Woods | Infantry 85%, tanks 65%, artillery / AT guns 60% | Sight passes about 40 m into woods (4 tree samples). Each 5 m of woods along a shot has a 25% chance to stop a rifle round or set off a tank round. |
 | Building | Impassable; infantry can occupy | Blocks sight and rounds |
 | Stream (fordable) | Infantry 35%, vehicles 25% | Open |
-| River, 20 m or wider | Infantry 35% (wading); **vehicles blocked except at bridges** | Open |
+| River, 20 m or wider | Infantry 35% (wading); **vehicles blocked except at bridges and fords** | Open |
+| Ford (on a river) | Infantry 35%, vehicles 25%; no bridge, the river bed is raised to about 0.7 m under the surface | Open |
 | Frozen stream | 80% | Open |
 | Slope | Speed × clamp(1 − 2.5 × gradient, 0.55, 1.15) | Hills block line of sight |
 | Trench (tanks only) | Tanks crossing slow to 60% | — |
@@ -263,11 +264,12 @@ Each soldier has suppression from 0 to 1. It decays 0.1 per second.
 
   The pick is weighted by terrain: hilly ground favours artillery; wooded ground favours infantry and disfavours armour.
 - **Setup:**
-  - A trench line 260 m out from its HQ toward the enemy, with 2 forts plus a fort at the HQ.
+  - A trench line 260 m out from its HQ toward the enemy, with 2 forts plus a fort at the HQ. Trench and fort points across a river from its HQ are left out, so the line stays on its own bank.
   - 40% of its squads man the trench, and its AT guns are placed behind it.
 - **Choosing a target:** the score favours HQs with weak defenders, nearby HQs, and an enemy's last HQ (to win the bounty).
 - **Attack cycle:**
   - It gathers at a staging point and attacks 25–70 s into the battle, once its attack group has 60% or more of its ammo.
+  - **Water crossings:** if its tanks' route to the target crosses water (a ford, bridge or stream), the staging point is 140 m short of that crossing on the near bank, and the log names the ford. When the assault starts, squads still on the near side route through the crossing (35 m past the far bank) instead of swimming the river elsewhere.
   - It pulls back to resupply when ammo falls below 25%.
   - It commits its reserves when its attack group is at least 1.3× the defenders' strength near the target HQ.
   - It regroups and promotes reserves when its attack group falls below 30%.
@@ -287,7 +289,7 @@ The historical maps were laid out by hand from the real geography and compressed
 | Gettysburg 1863 | Town hub of 10 roads, Seminary Ridge, Cemetery Hill / Ridge, Culp's Hill, Round Tops, Rock Creek | Cemetery Hill / Seminary Ridge / Oak Hill |
 | Normandy bocage 1944 | Hedgerow field grid, St-Lô, Vire river with bridges, Hill 192 | Hill 192 / St-Lô / west of the Vire |
 | Ardennes 1944 (snow) | Bastogne with spoke roads, pine forests, frozen streams, satellite villages | Bastogne / southwest / northeast |
-| Kursk, Prokhorovka 1943 | Wheat steppe, Psel river and flood plain, gullies, railway embankment, Hill 252.2 | North of the Psel / Prokhorovka / southwest |
+| Brandywine 1777 | Brandywine Creek (28–30 m, too deep for vehicles) with its West and East Branches meeting at the forks; 7 fords: Trimble's, Jefferis', Buffington's, Jones's, Brinton's, Chadds Ford, Pyle's; Osborne's Hill, Birmingham Hill and Meeting House, Dilworth, Chadds Ford hamlet; Great Nottingham Road, Street Road, Birmingham Road, Creek Road; rolling wooded farmland | The forks (Howe's flank march) / Kennett road, west bank (Knyphausen) / between Birmingham Hill and Dilworth, east bank (Washington) |
 
 **Landscape detail:**
 - Crop fields with furrows.
@@ -295,7 +297,7 @@ The historical maps were laid out by hand from the real geography and compressed
 - Rocks on steep slopes.
 - Ground colour noise.
 - Wet banks along water.
-- Bridges where roads cross water.
+- Bridges where roads cross water, except at fords: shallow, paler water with a gravel bar, and no bridge.
 - Craters from impacts: scorch ring, rim, pit and debris.
 
 ---

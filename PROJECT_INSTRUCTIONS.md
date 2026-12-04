@@ -26,12 +26,12 @@ Frontlines is a real-time tactics game: three nations (North, South, Rebels) fig
 | Area | Functions |
 |---|---|
 | Constants | `T` (unit stats), `COSTS`, `DOCTRINES` (AI army mixes), weapon tables `AR`, `GREN`, `ATG`, `ATGUN`, `SMOKE` |
-| Map generation | `MAPS` (historical map definitions), `genWorld(seed, mapId)`, `carveRiver`, `renderTerrain` |
+| Map generation | `MAPS` (historical map definitions, incl. `fords`), `genWorld(seed, mapId)`, `carveRiver`, `renderTerrain` |
 | Route finding | `buildPathGrid`, `cellCost`, `astar`, `routeGroup` |
 | Vision | `visionFrom`, `computeVision`, `seenBy`, `los`, `intercept` |
 | Simulation | `step(dt)`, `moveUnit`, `separate`, `tryFire`, `arBurst`, `throwGrenade`, `throwATG`, `atFire`, `explode`, `captureTick`, `hqTaken`, `eliminate`, `computeSupply`, `resupply` |
 | Squads | `mkSquad`, `squadTick` (formations, bounding, pinning, ambush), `arrive` / `spreadToCover`, `squadMove`, `popSmoke` |
-| AI | `setupAI`, `aiThink`, `aiBonus`, `aiHoldHQ` |
+| AI | `setupAI`, `aiThink` (stages at river crossings via `crossingOn`), `aiBonus`, `aiHoldHQ` |
 | Rendering | 2D: `render2D`, `drawGround`. 3D: `init3D`, `makeModels`, `build3DWorld`, `build3DStructs`, `update3DUnits`, `render3D` |
 | UI | `renderPanel`, `command`, `queueWaypoint`, `askQuit` |
-| Test hooks | `__G()`, `__step`, `__cam3`, `__astar`, `__cmd`, `__queue` |
+| Test hooks | `__G()`, `__map()`, `__step`, `__cam3`, `__astar`, `__cmd`, `__queue` |
