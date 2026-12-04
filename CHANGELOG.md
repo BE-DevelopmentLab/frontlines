@@ -1,5 +1,8 @@
 # Changelog
 
+## v20.2: Recorded rifle shots
+- **Rifles** now use 5 real recordings (Mauser 98k, Lee-Enfield, two M1 Garands and one other rifle), picked at random each shot. All are CC0 from freesound.org. Automatic rifles and tank MGs keep the synthesised sound.
+
 ## v20.1: Recorded sounds
 - **Real recordings** for the moving tank (a WWII T-26), tank cannon, AT gun (a 6-pounder), artillery firing and the incoming shell whistle, all CC0 from freesound.org and built into the file. The whistle now ends exactly on impact.
 - **No idle sound:** tanks are silent unless they are moving.
