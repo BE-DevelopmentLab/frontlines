@@ -16,7 +16,7 @@ A top-down / 3D real-time tactics game in a single HTML file. Three nations (Nor
 
 ## How a match runs
 
-1. **Menu:** pick a map (Random, Gettysburg, Normandy bocage, Ardennes, Kursk) and a nation.
+1. **Menu:** pick a map (Random, Gettysburg, Normandy bocage, Ardennes, Brandywine) and a nation.
 2. **Requisition:** the AI nations choose their forces first (hidden by fog), then you spend 1,000 points.
    - Squad of 9 soldiers: 25 points
    - AT gun: 40 points
@@ -57,4 +57,4 @@ A top-down / 3D real-time tactics game in a single HTML file. Three nations (Nor
 
 ## Testing approach used so far
 
-The game was tested headless with Playwright and Chromium. three.js was served locally, and the simulation was fast-forwarded through `window.__step(0.05)`. The page also exposes these test hooks: `__G()` (game state), `__cam3`, `__astar`, `__cmd`, `__queue`.
+The game was tested headless with Playwright and Chromium. three.js was served locally, and the simulation was fast-forwarded through `window.__step(0.05)`. The page also exposes these test hooks: `__G()` (game state), `__map()` (terrain grids and fords), `__cam3`, `__astar`, `__cmd`, `__queue`.

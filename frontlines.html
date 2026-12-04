@@ -190,19 +190,31 @@ const MAPS={
   roads:[[[1500,1000],[1650,450],[1800,150],[1850,0]],[[1500,1000],[2300,500],[3000,200]],[[1500,1000],[3000,1000]],[[1500,1000],[2000,1260],[3000,1900]],
    [[1500,1000],[1600,2100]],[[1500,1000],[500,2100]],[[1500,1000],[1000,1150],[700,950],[0,1000]],[[1500,1000],[0,200]]],
   forests:[]},
- kursk:{name:'Kursk salient, Prokhorovka 1943',blurb:'Open, gently rolling steppe planted with wheat. The Psel river and its marshy flood plain cut across the north; deep balkas (gullies) scar the fields; a railway embankment runs past Hill 252.2 to Prokhorovka and the Oktyabrsky state farm.',
-  hq:[{x:1400,y:120},{x:2530,y:1380},{x:400,y:1750}],base:50,rough:10,forestThr:.94,fields:1,bigFields:1,tilt:{x:0,y:18},
-  ridges:[{pts:[[2400,0],[2200,900],[2050,1600],[1900,2100]],h:6,w:12}],hills:[[1700,1100,24,420]],
-  valleys:[{pts:[[0,350],[900,250],[1700,420],[2400,250],[3000,150]],d:15,w:260},{pts:[[1100,600],[1250,1000],[1200,1500]],d:14,w:45},{pts:[[2100,1600],[2300,1200],[2200,800]],d:12,w:40},{pts:[[500,1300],[800,1700],[700,2100]],d:12,w:45}],
-  rivers:[{pts:[[0,350],[900,250],[1700,420],[2400,250],[3000,150]],w:34,depth:5}],
-  towns:[[2600,1250,200,50],[1950,1000,90,14],[1100,340,120,18],[600,390,90,12],[900,1700,100,14]],
-  roads:[[[2600,1250],[1900,1400],[1000,1800],[0,2050]],[[2600,1250],[2500,600],[2400,0]],[[0,480],[1100,420],[2000,520],[3000,380]],[[1950,1000],[2600,1250]],
-   [[2400,0],[2200,900],[2050,1600],[1900,2100]],[[1400,120],[1400,430]],[[400,1750],[1000,1800]]],
-  forests:[[1250,1000,80],[2250,1200,70],[780,1700,60]]}
+ brandywine:{name:'Brandywine, 1777',blurb:'Rolling, wooded Chester County farmland. Brandywine Creek runs south through its valley and is too deep for vehicles except at the fords: Trimble\'s on the West Branch and Jefferis\' on the East Branch above the forks, then Buffington\'s, Jones\'s, Brinton\'s, Chadds Ford and Pyle\'s. East of the creek Osborne\'s Hill looks down on Birmingham Hill and its stone meeting house, with Dilworth behind; the Great Nottingham Road crosses at Chadds Ford.',
+  hq:[{x:1500,y:300},{x:600,y:1500},{x:2150,y:1550}],base:62,rough:12,forestThr:.78,fields:1,tilt:{x:0,y:-16},
+  ridges:[{pts:[[1460,1250],[1510,1600],[1470,1950]],h:16,w:110},{pts:[[900,1420],[950,1650],[900,1900]],h:12,w:110}],
+  hills:[[2200,600,34,230],[2050,1100,26,200],[2350,1360,14,150],[1300,380,12,240],[520,900,18,300],[2700,1100,14,260]],
+  valleys:[{pts:[[550,0],[700,250],[950,550],[1250,800]],d:12,w:130},{pts:[[2000,0],[1800,250],[1550,550],[1250,800]],d:12,w:130},
+   {pts:[[1250,800],[1200,950],[1170,1150],[1230,1300],[1250,1400],[1190,1550],[1180,1650],[1210,1800],[1150,1950],[1120,2100]],d:16,w:170}],
+  rivers:[{pts:[[550,0],[700,250],[950,550],[1250,800]],w:28,depth:4},{pts:[[2000,0],[1800,250],[1550,550],[1250,800]],w:28,depth:4},
+   {pts:[[1250,800],[1200,950],[1170,1150],[1230,1300],[1250,1400],[1190,1550],[1180,1650],[1210,1800],[1150,1950],[1120,2100]],w:30,depth:4}],
+  fords:[['Trimble\'s Ford',700,250],['Jefferis\' Ford',1800,250],['Buffington\'s Ford',1200,950],['Jones\'s Ford',1170,1150],['Brinton\'s Ford',1250,1400],['Chadds Ford',1180,1650],['Pyle\'s Ford',1150,1950]],
+  towns:[[1340,1690,70,8],[2010,1170,35,3],[2460,1520,110,12],[240,1800,90,8],[1700,1020,35,3],[640,560,45,4],[2620,880,45,4],[2700,1900,55,5],[1150,420,40,3]],
+  roads:[[[0,1720],[380,1700],[800,1660],[1180,1650],[1350,1670],[1800,1700],[2400,1700],[3000,1760]],
+   [[380,1700],[480,1300],[560,800],[700,250],[1000,260]],
+   [[1000,260],[1250,240],[1500,230],[1800,250],[1950,420],[2200,600]],
+   [[2200,600],[2080,900],[2010,1160],[2200,1350],[2460,1520],[2520,1700]],
+   [[3000,560],[2200,600],[1700,700],[1450,880],[1200,950],[900,960],[560,800]],
+   [[1350,1670],[1400,1450],[1380,1150],[1450,880]],
+   [[480,1300],[800,1380],[1250,1400],[1450,1410],[1700,1330],[2010,1160]],
+   [[520,1050],[900,1120],[1170,1150],[1380,1150]],
+   [[700,2100],[900,2000],[1150,1950],[1450,1900],[1800,1700]]],
+  forests:[[1480,1360,130],[1350,2000,170],[900,2010,150],[2150,840,110],[2380,1000,140],[650,1100,170],[1000,330,110],[1540,380,100],[2750,380,190],[300,450,200],[2650,1500,130],[1900,1450,110]]}
 };
 const DEFAULT_HQ=[{x:1350,y:320},{x:1170,y:1780},{x:2670,y:1080}];
 const WATER=new Uint8Array(FX*FY),WLEV=new Float32Array(FX*FY),GNOISE=new Float32Array(VN);
-let FIELDS=[],ROCKS=[],MAPDEF=null;
+let FIELDS=[],ROCKS=[],MAPDEF=null,FORDS=[];
+const FORD=new Uint8Array(FX*FY); // shallow crossing cells on a deep river
 const waterAt=(x,y)=>WATER[fIdx(x,y)];
 function polyDist(x,y,pts){let b=Infinity;for(let i=1;i<pts.length;i++){const d=segDist({x,y},{x:pts[i-1][0],y:pts[i-1][1]},{x:pts[i][0],y:pts[i][1]});if(d<b)b=d;}return b;}
 function meander(r,a,b,n,amp){const pts=[],dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy),px=-dy/L,py=dx/L,ph=r()*6.3,ph2=r()*6.3;
@@ -219,7 +231,7 @@ function carveRiver(pts,w,depth,ice){const kind=ice?3:w>=20?2:1; // bed falls mo
 function genWorld(seed,mapId){
  const r=mulberry32(seed),def=MAPS[mapId]||MAPS.random;MAPDEF=def;
  const hqs=def.hq||DEFAULT_HQ;NAT.forEach((n,i)=>n.hq={x:hqs[i].x,y:hqs[i].y});
- TREE.fill(0);ROAD.fill(0);BLD.fill(0);WATER.fill(0);WLEV.fill(0);ROADS=[];BUILDINGS=[];TREES=[];FIELDS=[];ROCKS=[];
+ TREE.fill(0);ROAD.fill(0);BLD.fill(0);WATER.fill(0);WLEV.fill(0);FORD.fill(0);FORDS=[];ROADS=[];BUILDINGS=[];TREES=[];FIELDS=[];ROCKS=[];
  // ---- elevation ----
  if(mapId==='random'||!def.hq){const h=noiseField(r,[[800,1],[400,.5],[200,.25],[100,.12]],HNX,HNY,HR);for(let i=0;i<h.length;i++)HGT[i]=Math.pow(h[i],1.25)*MAXH;}
  else{const base=noiseField(r,[[700,1],[300,.5],[120,.25]],HNX,HNY,HR);
@@ -245,6 +257,12 @@ function genWorld(seed,mapId){
   for(let k=0;k<3;k++){const a=edge();let b=edge();let g=0;while(dist(a,b)<1800&&g++<20)b=edge();mkRoad(a,b);}}
  for(const rd of ROADS)for(let i=1;i<rd.length;i++){const a=rd[i-1],b=rd[i];const x0=Math.min(a.x,b.x)-10,x1=Math.max(a.x,b.x)+10,y0=Math.min(a.y,b.y)-10,y1=Math.max(a.y,b.y)+10;
   for(let y=Math.floor(y0/FR);y<=Math.floor(y1/FR);y++)for(let x=Math.floor(x0/FR);x<=Math.floor(x1/FR);x++){if(x<0||y<0||x>=FX||y>=FY)continue;if(segDist({x:(x+.5)*FR,y:(y+.5)*FR},a,b)<7)ROAD[y*FX+x]=1;}}
+ // ---- fords: shallow crossings of a deep river. Vehicles can cross here (slowly), there is no bridge. ----
+ if(def.fords){for(const[name,fx,fy]of def.fords){FORDS.push({name,x:fx,y:fy});
+   for(let y=Math.floor((fy-45)/FR);y<=Math.floor((fy+45)/FR);y++)for(let x=Math.floor((fx-45)/FR);x<=Math.floor((fx+45)/FR);x++){if(x<0||y<0||x>=FX||y>=FY)continue;
+    const k=y*FX+x,d=Math.hypot((x+.5)*FR-fx,(y+.5)*FR-fy);if(WATER[k]&&(d<=30||ROAD[k])){WATER[k]=1;ROAD[k]=0;FORD[k]=1;}}
+   for(let j=Math.floor((fy-30)/HR);j<=Math.ceil((fy+30)/HR);j++)for(let i=Math.floor((fx-30)/HR);i<=Math.ceil((fx+30)/HR);i++){if(i<0||j<0||i>=HNX||j>=HNY)continue;
+    const fk=fIdx(i*HR,j*HR);if(FORD[fk])HGT[j*HNX+i]=Math.max(HGT[j*HNX+i],WLEV[fk]-.7);}}}
  // ---- buildings: villages strung along roads, towns with blocks around a centre ----
  const okLot=b=>inMap(b.x,b.y)&&!ROAD[fIdx(b.x,b.y)]&&!WATER[fIdx(b.x,b.y)]&&!NAT.some(n=>dist(n.hq,b)<70)&&!BUILDINGS.some(o=>Math.hypot(o.x-b.x,o.y-b.y)<(o.br||9)+Math.hypot(b.w,b.h)/2+2);
  const roofs=['#8a5a44','#6f6b66','#9b7b5a','#7a4e3e','#5e5a55'];
@@ -321,6 +339,8 @@ function renderTerrain(){
   c.strokeStyle=snow?'rgba(150,150,150,.12)':'rgba(40,30,15,.14)';c.lineWidth=1.2;c.beginPath();for(let u=-400;u<=400;u+=6){c.moveTo(-400,u);c.lineTo(400,u);}c.stroke();c.restore();
   c.strokeStyle=snow?'rgba(120,120,120,.2)':'rgba(60,50,30,.25)';c.lineWidth=1.5;c.beginPath();F.pts.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.closePath();c.stroke();}
  for(const rd of ROADS){c.beginPath();rd.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.strokeStyle=snow?'#9a958b':'#6f6249';c.lineWidth=12;c.stroke();c.strokeStyle=snow?'#bdb7ab':'#b9a882';c.lineWidth=8.5;c.stroke();}
+ // fords: shallow water over the road, with a pale gravel bar
+ for(let i=0;i<FX*FY;i++)if(FORD[i]){const x=(i%FX)*FR,y=Math.floor(i/FX)*FR;c.fillStyle='rgba(92,132,138,.78)';c.fillRect(x,y,FR,FR);c.fillStyle='rgba(205,195,165,.28)';c.fillRect(x+2,y+3,FR-4,FR-6);}
  // bridges where roads cross water
  for(let i=0;i<FX*FY;i++)if(ROAD[i]&&WATER[i]&&WATER[i]!==3){const x=(i%FX)*FR,y=Math.floor(i/FX)*FR;c.fillStyle='#8d8577';c.fillRect(x-1,y-1,FR+2,FR+2);}
  for(const k of ROCKS){c.fillStyle=snow?'rgba(110,110,112,.8)':'rgba(120,116,104,.85)';c.beginPath();c.arc(k.x,k.y,k.s*1.3,0,6.283);c.fill();c.fillStyle='rgba(255,255,255,.18)';c.beginPath();c.arc(k.x-k.s*.4,k.y-k.s*.4,k.s*.6,0,6.283);c.fill();}
@@ -421,10 +441,11 @@ const inBld=u=>u.slot&&u.slot.k==='bld'&&idle(u)?u.slot.b:null;
 const eyeOf=u=>T[u.type].eye+(inBld(u)?BLD_EYE:0);
 
 // ================= structures & firing positions =================
-function addTrench(n,pts,budget){
+function wetBetween(a,b){const m=Math.ceil(dist(a,b)/8);for(let i=1;i<m;i++){const w=WATER[fIdx(a.x+(b.x-a.x)*i/m,a.y+(b.y-a.y)*i/m)];if(w===2)return true;}return false;} // deep water on the straight line
+function addTrench(n,pts,budget,own){ // own: AI setup, keep to the HQ's bank of any river
  let used=0,cur=[];const out=[];const flush=()=>{if(cur.length>1)out.push(cur);cur=[];};
  for(const p of pts){
-  if(!inMap(p.x,p.y)||ownerAt(p.x,p.y)!==n||bldAt(p.x,p.y)||WATER[fIdx(p.x,p.y)]){flush();continue;}
+  if(!inMap(p.x,p.y)||ownerAt(p.x,p.y)!==n||bldAt(p.x,p.y)||WATER[fIdx(p.x,p.y)]||(own&&wetBetween(NAT[n].hq,p))){flush();continue;}
   if(cur.length){const l=dist(cur[cur.length-1],p);if(used+l>budget){flush();break;}used+=l;}
   cur.push({x:p.x,y:p.y});}
  flush();const items=[];for(const s of out){const t={n,pts:s};G.trenches.push(t);items.push(t);}
@@ -518,8 +539,8 @@ function setupAI(n){
  G.ai[n]={doc,phase:'gather',target:null,retargetAt:0,attackAt:0,atkInit:0,stage:null,allIn:null,wave:0,routeKey:null,rally:false};
  const C={x:hq.x+d.x*260,y:hq.y+d.y*260},pts=[];
  for(let k=-260;k<=260;k+=12){const w=Math.sin(k/40+n*2)*10;pts.push({x:C.x+p.x*k+d.x*w,y:C.y+p.y*k+d.y*w});}
- addTrench(n,pts,Infinity);
- for(const k of[-160,160]){const f={n,x:C.x+p.x*k,y:C.y+p.y*k};if(inMap(f.x,f.y)&&ownerAt(f.x,f.y)===n&&!bldAt(f.x,f.y))G.forts.push(f);}
+ addTrench(n,pts,Infinity,true);
+ for(const k of[-160,160]){const f={n,x:C.x+p.x*k,y:C.y+p.y*k};if(inMap(f.x,f.y)&&ownerAt(f.x,f.y)===n&&!bldAt(f.x,f.y)&&!WATER[fIdx(f.x,f.y)]&&!wetBetween(hq,f))G.forts.push(f);}
  G.forts.push({n,x:hq.x+d.x*45,y:hq.y+d.y*45});rebuildStructs();
  const nDef=Math.max(1,Math.round(doc.sq*.4));const defs=[];
  gridPos(C.x-d.x*40,C.y-d.y*40,nDef,40,d).forEach(q=>defs.push(...spawnSquad(n,q.x,q.y,d,'def').members));
@@ -572,7 +593,7 @@ function moveUnit(u,dt){
    let f=slopeF(slope);const fi=fIdx(u.x,u.y);
    const wt=WATER[fi];
    if(ROAD[fi])f*=1.15;else if(wt===3)f*=.8;else if(wt)f*=u.type==='inf'?.35:.25;else if(TREE[fi])f*=TREE_SLOW[u.type];
-   if(u.type!=='inf'&&!ROAD[fi]){const ni=fIdx(u.x+ux*6,u.y+uy*6);if(WATER[ni]===2&&!ROAD[ni]){u.stuckT=(u.stuckT||0)+dt;if(u.stuckT>4){u.route=[];u.stuckT=0;}return;}}
+   if(u.type!=='inf'&&!ROAD[fi]){const ni=fIdx(u.x+ux*6,u.y+uy*6);if(WATER[ni]===2&&!ROAD[ni]&&wt!==2){u.stuckT=(u.stuckT||0)+dt;if(u.stuckT>4){u.route=[];u.stuckT=0;}return;}}
    if(u.type==='tank'&&u.onTrench)f*=.6;if(u.tracked)f*=.5;
    f*=(1-.35*u.sup)*(fol?clamp(.85+d/12,.85,1.3):1)*(lead?.9:1)*(sq&&sq.mode==='move'?(sq.stance==='assault'?1.12:sq.stance==='fast'?1.05:1):1);
    const st=Math.min(d,t.speed*f*dt);u.x+=ux*st;u.y+=uy*st;u.heading=Math.atan2(uy,ux);u.moving=true;u.deployT=0;
@@ -637,10 +658,10 @@ function spreadToCover(list,c,dir){ // each soldier takes cover near the stoppin
  const pool=list.slice();
  for(const p of picks){let bi=-1,bd=Infinity;pool.forEach((u,i)=>{if(p.slot&&!canUse(u,p.slot))return;const d=dist(u,p);if(d<bd){bd=d;bi=i;}});if(bi<0)continue;
   const u=pool.splice(bi,1)[0];if(p.slot){p.slot.occ=u.id;u.slot=p.slot;}u.route=[{x:p.x,y:p.y}];}}
-function squadMove(sq,dest,direct){const L=sq.members[0];if(!L)return;
+function squadMove(sq,dest,direct,via){const L=sq.members[0];if(!L)return;
  sq.members.forEach(u=>{release(u);u.indiv=false;u.route=[];u.focus=null;u.mission=null;u.hold=false;u.fhold=false;});
  const fin={x:clamp(dest.x,8,W-8),y:clamp(dest.y,8,H-8)};pushOutBld(fin,4);
- let path=[];if(!direct&&dist(L,fin)>140){path=astar(L,fin,'inf');path.pop();}path.push(fin);
+ let path=[];if(via&&!direct){path=astar(L,via,'inf');path.push(...astar(via,fin,'inf'));path.pop();}else if(!direct&&dist(L,fin)>140){path=astar(L,fin,'inf');path.pop();}path.push(fin);
  sq.route=path;sq.mode='move';sq.dest=fin;sq.bt=0;L.route=sq.route;sq.hd=Math.atan2(fin.y-L.y,fin.x-L.x);}
 const heightMod=(s,t)=>1+clamp((hAt(s.x,s.y)-hAt(t.x,t.y))/100,-.15,.15);
 const hitMod=t=>t.type==='tank'?1:t.cover==='bld'?.25:t.cover==='fort'?.3:t.cover==='trench'?.5:1;
@@ -818,6 +839,13 @@ function aiHoldHQ(n,h){ // leave two squads to dig in at a newly taken HQ
  const p=NAT[h].hq,sqs=G.squads.filter(q=>q.n===n&&q.role==='atk').sort((a,b)=>dist(a.members[0],p)-dist(b.members[0],p)).slice(0,2);
  for(const q of sqs){q.role='def';q.mode='idle';q.route=[];q.stance='normal';q.members.forEach(u=>{u.role='def';});garrison(q.members,p,false);q.members.forEach(u=>{u.home=u.slot?{x:u.slot.x,y:u.slot.y}:{x:p.x+(Math.random()-.5)*60,y:p.y+(Math.random()-.5)*60};});}
  const ai=G.ai[n];ai.th=null;ai.wave++;}
+function crossingOn(a,b){ // first water crossing (ford, bridge or stream) on the vehicle route a->b: staging point on the near bank, via point on the far bank
+ const path=astar(a,b,'tank');if(path.length<2)return null;const S=[];let prev={x:a.x,y:a.y},s=0;
+ for(const q of path){const L=dist(prev,q),m=Math.max(1,Math.ceil(L/10));for(let i=1;i<=m;i++){const p={x:prev.x+(q.x-prev.x)*i/m,y:prev.y+(q.y-prev.y)*i/m};s+=L/m;p.s=s;S.push(p);}prev=q;}
+ const wet=p=>{const w=WATER[fIdx(p.x,p.y)];return w&&w!==3;};const i0=S.findIndex(wet);if(i0<0||S[i0].s<150||S[i0].s>s-150)return null;
+ let i1=i0;while(i1<S.length-1&&wet(S[i1+1]))i1++;const at=t=>S.reduce((a,p)=>Math.abs(p.s-t)<Math.abs(a.s-t)?p:a,S[0]);
+ const stage=at(S[i0].s-140),far=at(S[i1].s+35),mid=S[(i0+i1)>>1];const fd=FORDS.find(f=>dist(f,mid)<80);
+ return{stage:{x:stage.x,y:stage.y},via:{x:far.x,y:far.y},name:fd?fd.name:null};}
 function aiThink(n){
  const ai=G.ai[n],mine=G.units.filter(u=>u.nation===n);if(!mine.length)return;
  const hq=baseOf(n),owned=hqsOf(n);
@@ -830,7 +858,9 @@ function aiThink(n){
   if(best!==ai.th){ai.stage=null;}ai.th=best;ai.retargetAt=G.time+90;ai.allIn=null;}
  if(ai.th==null)return;
  const thq=NAT[ai.th].hq,tOwn=G.hqOwner[ai.th],dl=Math.max(1,dist(hq,thq)),dir={x:(thq.x-hq.x)/dl,y:(thq.y-hq.y)/dl};
- if(!ai.stage){ai.stage={x:hq.x+dir.x*Math.min(320,dl*.4),y:hq.y+dir.y*Math.min(320,dl*.4)};pushOutBld(ai.stage,10);}
+ if(!ai.stage){const cr=crossingOn(hq,thq);ai.via=cr?cr.via:null; // with water in the way, mass on the near bank of the crossing the tanks will use
+  ai.stage=cr?cr.stage:{x:hq.x+dir.x*Math.min(320,dl*.4),y:hq.y+dir.y*Math.min(320,dl*.4)};pushOutBld(ai.stage,10);dry(ai.stage);
+  if(cr&&cr.name)log(`${NAT[n].name} masses for the crossing at ${cr.name}.`,n);}
  const threatAt=owned.map(h=>({h,e:seen.filter(e=>dist(e,NAT[h].hq)<300)})).filter(t=>t.e.length);
  const intruders=seen.filter(e=>owned.some(h=>dist(e,NAT[h].hq)<550));
  let atk=mine.filter(u=>u.role==='atk');
@@ -847,7 +877,7 @@ function aiThink(n){
   atk=mine.filter(u=>u.role==='atk');ai.atkInit=atk.length;}
  const key=ai.phase+'|'+ai.th+'|'+(ai.allIn?1:0)+'|'+ai.wave;
  if(key!==ai.routeKey){ai.routeKey=key;const fin=new Map(),veh=atk.filter(u=>!u.squad),goal=ai.phase==='gather'?ai.stage:thq,k=ai.phase==='gather'?1:ai.allIn?.5:1;
-  for(const sq of G.squads)if(sq.n===n&&sq.role==='atk')squadMove(sq,{x:goal.x+sq.off.x*k,y:goal.y+sq.off.y*k},false);
+  for(const sq of G.squads)if(sq.n===n&&sq.role==='atk'){const L=sq.members[0],via=ai.phase!=='gather'&&ai.via&&L&&dist(L,thq)>dist(ai.via,thq)+60?ai.via:null;squadMove(sq,{x:goal.x+sq.off.x*k,y:goal.y+sq.off.y*k},false,via);}
   veh.forEach(u=>{const p={x:clamp(goal.x+u.off.x*k,10,W-10),y:clamp(goal.y+u.off.y*k,10,H-10)};pushOutBld(p,T[u.type].size);fin.set(u,p);});if(veh.length)routeGroup(veh,goal,fin,false);
   atk.forEach(u=>{u.engaging=false;});}
  for(const sq of G.squads){if(sq.n!==n||sq.role!=='atk'||!sq.members.length)continue;const L=sq.members[0];
@@ -866,7 +896,7 @@ function aiThink(n){
   const near=seen.length?seen.reduce((a,b)=>dist(u,a)<dist(u,b)?a:b):null;
   if(near&&dist(u,near)<180){const d=dist(u,near);moveSmart(u,u.x-(near.x-u.x)/d*250,u.y-(near.y-u.y)/d*250);continue;}
   if(seen.some(x=>inRange(u,x,T.art)))continue;
-  if(ai.phase==='advance'&&ctr){const back={x:ctr.x-dir.x*300,y:ctr.y-dir.y*300};if(dist(u,back)>150&&supplyAt(n,back.x,back.y)>0)moveSmart(u,back.x,back.y);}
+  if(ai.phase==='advance'&&ctr){const back={x:ctr.x-dir.x*300,y:ctr.y-dir.y*300};dry(back);if(dist(u,back)>150&&supplyAt(n,back.x,back.y)>0)moveSmart(u,back.x,back.y);}
   else if(ai.phase==='gather'&&u.home&&dist(u,u.home)>40)moveSmart(u,u.home.x,u.home.y);}
 }
 
@@ -912,7 +942,7 @@ const legend=`<div class="legend"><span class="sw" style="background:#b9a882"></
 <span class="sw" style="background:#8a5a44"></span>Building: infantry can occupy (75% fewer hits, see farther); blocks sight and rounds
 <span class="sw" style="background:#6d5a42"></span>Trench / fort: right-click to man
 <span class="sw" style="background:#e9e6dc"></span>Squads: 9 soldiers; column on roads, wedge in the open, take cover when they stop
-<span class="sw" style="background:#3b6676"></span>Water: streams are fordable (slow); rivers stop vehicles except at bridges
+<span class="sw" style="background:#3b6676"></span>Water: streams are fordable (slow); rivers stop vehicles except at bridges and fords
 <span class="sw" style="background:#d6d6d0"></span>Smoke: blocks sight and aimed fire for 45 s
 <span class="sw" style="background:#5fbf6a"></span>Supply: ammo refills near your HQ and along roads in your land</div>`;
 function renderPanel(){
@@ -1111,10 +1141,10 @@ function build3DWorld(){
   inst(new THREE.IcosahedronGeometry(1,0),hed,t=>{const base=hAt(t.x,t.y);D.position.set(t.x,base+t.r*.7,t.y);D.rotation.set(t.c,t.c,0);D.scale.set(t.r*1.1,t.r*.95,t.r*1.1);col.set(snow?'#5b6656':'#34502a');});
   inst(new THREE.DodecahedronGeometry(1,0),ROCKS,k=>{D.position.set(k.x,hAt(k.x,k.y)+k.s*.3,k.y);D.rotation.set(k.rot,k.rot*1.7,0);D.scale.set(k.s*1.4,k.s,k.s*1.2);col.set(snow?'#77787a':'#86827a');});
   // water surface: one quad per wet 10 m cell at its waterline; ice is opaque and pale
-  const wp=[],wi=[],ip=[],ii=[];for(let j=0;j<FY;j++)for(let i=0;i<FX;i++){const k=j*FX+i,w=WATER[k];if(!w)continue;const P=w===3?ip:wp,I=w===3?ii:wi,b=P.length/3,lv=WLEV[k]+(w===3?.1:0),x0=i*FR-1,y0=j*FR-1,x1=x0+FR+2,y1=y0+FR+2;
+  const wp=[],wi=[],ip=[],ii=[],fp=[],fi=[];for(let j=0;j<FY;j++)for(let i=0;i<FX;i++){const k=j*FX+i,w=WATER[k];if(!w)continue;const P=FORD[k]?fp:w===3?ip:wp,I=FORD[k]?fi:w===3?ii:wi,b=P.length/3,lv=WLEV[k]+(w===3?.1:0),x0=i*FR-1,y0=j*FR-1,x1=x0+FR+2,y1=y0+FR+2;
    P.push(x0,lv,y0,x1,lv,y0,x0,lv,y1,x1,lv,y1);I.push(b,b+2,b+1,b+1,b+2,b+3);}
   const quad=(P,I,mat)=>{if(!P.length)return;const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setIndex(I);geo.computeVertexNormals();g.add(new THREE.Mesh(geo,mat));};
-  quad(wp,wi,new THREE.MeshLambertMaterial({color:0x3b6676,transparent:true,opacity:.82}));quad(ip,ii,new THREE.MeshLambertMaterial({color:0xd5e3ea}));
+  quad(wp,wi,new THREE.MeshLambertMaterial({color:0x3b6676,transparent:true,opacity:.82}));quad(ip,ii,new THREE.MeshLambertMaterial({color:0xd5e3ea}));quad(fp,fi,new THREE.MeshLambertMaterial({color:0x7fa5a3,transparent:true,opacity:.5})); // fords: shallow, the gravel bar shows through
   const br=[];for(let k=0;k<FX*FY;k++)if(ROAD[k]&&WATER[k]&&WATER[k]!==3)br.push(k);
   inst(new THREE.BoxGeometry(1,1,1),br.map(k=>({k})),o=>{const x=(o.k%FX+.5)*FR,y=(Math.floor(o.k/FX)+.5)*FR;D.position.set(x,bridgeH(x,y)-.5,y);D.rotation.set(0,0,0);D.scale.set(FR+1,1,FR+1);col.set('#857c6c');});
  }
@@ -1478,7 +1508,7 @@ function hud(){const terr=[0,0,0];for(let i=0;i<GX*GY;i++)terr[G.owner[i]]++;
  chipsEl.innerHTML=NAT.map((n,i)=>{const cnt=G.units.filter(u=>u.nation===i).length;const mine=i===G.player;
   return`<span class="chip" style="${G.alive[i]?'':'opacity:.4;text-decoration:line-through'}"><span class="dot" style="background:${n.color}"></span>${n.name}${mine?' (you)':''} · ${Math.round(100*terr[i]/(GX*GY))}% land${mine||G.phase==='over'?' · '+cnt+' units':''}</span>`;}).join(' ');
  clockEl.textContent=G.phase==='battle'||G.phase==='over'?fmtTime(G.time):'';document.getElementById('quit').style.display=G.phase==='build'||G.phase==='battle'||G.phase==='buy'?'':'none';
- const p={x:mouse.x,y:mouse.y};if(inMap(p.x,p.y)){const fi=fIdx(p.x,p.y);const terr2=BLD[fi]?'Building':ROAD[fi]&&WATER[fi]&&WATER[fi]!==3?'Bridge':ROAD[fi]?'Road':WATER[fi]===3?'Frozen stream':WATER[fi]===2?'River (vehicles need a bridge)':WATER[fi]?'Stream (fordable)':TREE[fi]?'Woods':FIELDS.length&&inField(p.x,p.y)?'Field':'Open ground';
+ const p={x:mouse.x,y:mouse.y};if(inMap(p.x,p.y)){const fi=fIdx(p.x,p.y);const terr2=BLD[fi]?'Building':FORD[fi]?((FORDS.find(f=>dist(f,p)<70)||{name:'Ford'}).name+' (shallow: slow, vehicles can cross)'):ROAD[fi]&&WATER[fi]&&WATER[fi]!==3?'Bridge':ROAD[fi]?'Road':WATER[fi]===3?'Frozen stream':WATER[fi]===2?'River (vehicles need a bridge)':WATER[fi]?'Stream (fordable)':TREE[fi]?'Woods':FIELDS.length&&inField(p.x,p.y)?'Field':'Open ground';
   const sup=G.player!=null&&(G.phase==='battle'||G.phase==='build')?` · supply ${Math.round(supplyAt(G.player,p.x,p.y)*100)}%`:'';
   tip.textContent=`${terr2} · elevation ${Math.round(hAt(p.x,p.y))} m · ${NAT[ownerAt(p.x,p.y)].name} territory${sup}${fogOn()&&!G.vis[G.player][vIdx(p.x,p.y)]?' · not in sight':''}${G.preview?` · sight preview: ${T[G.preview.type].name.toLowerCase()}${G.preview.b?' in building':''}`:''}`;}else tip.textContent='';
 }
@@ -1502,7 +1532,7 @@ setTimeout(()=>{
  if(HAS3D){try{init3D();}catch(err){console.warn('3D unavailable',err);R3=null;}}
  if(!R3){mode3d=false;document.getElementById('m3d').disabled=true;}
  newGame(Math.floor(Math.random()*1e9));window.addEventListener('resize',resize);resize();resetView3();setMode(mode3d);loading(false);renderPanel();hud();requestAnimationFrame(frame);},30);
-window.__G=()=>G;window.__step=step;window.__cam3=cam3;window.__astar=astar;window.__cmd=command;window.__queue=queueWaypoint;
+window.__map=()=>({FX,FY,ROAD,WATER,FORD,FORDS,BUILDINGS,TREES,FIELDS,NAT});window.__G=()=>G;window.__step=step;window.__cam3=cam3;window.__astar=astar;window.__cmd=command;window.__queue=queueWaypoint;
 }
 </script>
 </body>
