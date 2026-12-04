@@ -1,4 +1,4 @@
-# Frontlines: design reference (v20.1)
+# Frontlines: design reference (v20.2)
 
 This document records every rule and number currently in `frontlines.html`. Distances are in metres, times in seconds and damage in hit points (HP).
 
@@ -320,12 +320,13 @@ Each soldier has suppression from 0 to 1. It decays 0.1 per second (faster with 
 
 ### 5c. Sound *(v18, all numbers default)*
 
-- **Recorded clips** *(v20.1)*: the moving tank, tank cannon, AT gun, artillery firing and incoming shell whistle use real recordings, embedded in the HTML as small mono MP3s (about 260 KB), so the game is still one file. A random take is picked each time with ±6% pitch, and the whistle is timed to end on impact. All are CC0 (public domain) from freesound.org:
+- **Recorded clips** *(v20.1)*: the moving tank, tank cannon, AT gun, artillery firing, incoming shell whistle and rifle shots *(v20.2)* use real recordings, embedded in the HTML as small mono MP3s (about 310 KB), so the game is still one file. A random take is picked each time with ±6% pitch, and the whistle is timed to end on impact. All are CC0 (public domain) from freesound.org:
   - Moving tank: "t26_moving_01" by greatmganga (T-26, 329800), looped.
   - Tank cannon: "Tank Shots" by qubodup (239135, US Government footage) and "Tank fire Mixed" by GaryQ (127845).
   - AT gun: "6 Pdr gun" by AdamHarvester (702455).
   - Artillery firing: "Artillery Gunfire" by qubodup (239137) and "69th Field Artillery Gun" by InMotionAudio (702245).
   - Incoming shell: "Incoming mortar 1–3" by Zagge28 (241840, 241839, 241838).
+  - Rifle *(v20.2)*: "Mauser 98k Shooting" by Walking.With.Microphones (802675), "lee enfield 303 rifle fire shot" by kyles (450852), "M1 Garand being shot once in the woods" by serøutōnin--deprivəd (883066), "M1 Garand Rifle" by nioczkus (386842), "Rifle gunshot, one shot" by felix.blume (710084).
 - **Procedural:** every other sound is synthesised with Web Audio from noise and oscillators, and the synthesised versions stand in for the clips if they can't be decoded. Audio starts with the first click or key press (browsers block it before that).
 - **Sounds:** rifle crack; automatic rifle bursts (5 rounds, ~9 a second); tank MG bursts (8 rounds, ~13 a second); tank cannon (crack, boom and rumble); AT gun (sharper crack); artillery firing (deep boom); an incoming shell whistle ending on impact; artillery impact (big blast with falling debris); tank and AT HE impacts; hand and AT grenades; a metallic clang when AP, AT-gun or AT-grenade hits strike a tank; a tank brewing up when destroyed (blast with secondary cook-off bangs); the pop and hiss of smoke; and an engine and track sound for tanks that only plays while they move (no idle sound).
 - **Where you hear from:** the ground at the centre of the view, raised by the camera's height, so zooming in brings the fight closer. Loudness is ref / (ref + distance), where ref is how far the sound carries: rifle 220 m, automatic rifle 260 m, tank MG 280 m, smoke 200 m, grenade 350 m, AP clang 400 m, shell whistle 420 m, HE impact 450 m, AT gun 550 m, tank cannon 600 m, tank brewing up 800 m, artillery firing and impact 900 m, engines 180 m. Far sounds lose their treble, and sounds pan left or right by where they are on screen.
