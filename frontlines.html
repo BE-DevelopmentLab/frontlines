@@ -141,6 +141,28 @@ const TANKGUN={movMul:.4,ap:12};
 const HE_FALL=r=>r<=5?1:r<=10?.5:r<=15?.2:0;
 // Artillery blast as a share of max HP: infantry, guns (artillery and AT crews), tanks (near-direct hits only).
 const ART_PCT={inf:r=>r<=10?1:r<=20?.75:r<=35?.5:r<=40?.2:0,gun:r=>r<=10?.75:r<=20?.5:r<=35?.25:0,tank:r=>r<=6?.6:r<=12?.25:0};
+// ---- casualty care, morale and experience (v12) ----
+// A soldier dropped to 0 HP is wounded instead of killed WOUND_P of the time (infantry in a squad only). Wounded men lie where they fell, can't fight,
+// are carried along with the squad at CARE.carry of its pace, and die from a further hit. Untreated they bleed out after CARE.bleed s;
+// a squadmate within CARE.reach m stabilises them once the squad is out of contact for CARE.calm s. They return to duty (at half HP) after
+// CARE.recover s of care, and lightly hurt men regain CARE.regen HP/s, only while the squad is out of contact and inside the green (full) supply zone.
+const CARE={woundP:.4,bleed:120,stab:8,calm:10,reach:20,recover:45,regen:.2,carry:.6,green:.99};
+// Morale counts men out of action (dead or wounded) against a full squad of 9: 5+ lost is shaken, 7+ lost is broken.
+// Shaken: pinned more easily, 15% less accurate, and on each new contact may fall back MORALE.fall m. Broken: pulls back to its HQ and ignores move orders until it gets there.
+const MORALE={shaken:5,broken:7,acc:.85,pin:.15,fall:250,merge:2,mergeR:600};
+// Experience: graded by kills (an enemy soldier put out of action = 1, gun or artillery piece = 2, tank = 3). Merged squads average their kills by head count.
+// acc: hit-chance multiplier · cover: share of hits that still land while the squad is stationary (better use of cover) · conceal: when still and silent, seen only within this range (m)
+// rally: suppression wears off this much faster, and pinning needs this much more suppression (+pin) · aid: healing speed · nerve: chance a shaken squad falls back at contact
+const RANKS=[
+ {name:'Green',    k:0, acc:1,   cover:1,   conceal:999,rally:1,   pin:0,  aid:1,   nerve:.5},
+ {name:'Blooded',  k:2, acc:1.08,cover:.95, conceal:999,rally:1.15,pin:.05,aid:1.15,nerve:.45},
+ {name:'Veteran',  k:5, acc:1.16,cover:.9,  conceal:250,rally:1.3, pin:.1, aid:1.3, nerve:.35},
+ {name:'Elite',    k:9,acc:1.25,cover:.85, conceal:210,rally:1.5, pin:.15,aid:1.5, nerve:.25},
+ {name:'Legendary',k:14,acc:1.35,cover:.8,  conceal:170,rally:1.7, pin:.2, aid:1.75,nerve:.15}];
+const KILL_XP={inf:1,at:2,art:2,tank:3};
+const rankOf=k=>{let r=0;for(let i=1;i<RANKS.length;i++)if(k>=RANKS[i].k)r=i;return r;};
+const RK=u=>RANKS[u.squad?u.squad.rank:0];
+let SRC=null; // the squad whose shot or projectile is being resolved, for kill credit
 const centroid=l=>{let x=0,y=0;for(const u of l){x+=u.x;y+=u.y;}return{x:x/l.length,y:y/l.length};};
 
 // ================= terrain & features =================
@@ -436,7 +458,7 @@ function mkUnit(n,type,x,y,role){const t=T[type];const u={id:G.nextId++,nation:n
  vkey:-1,vcells:null,losT:0,losOK:true,firedT:-99,spotC:[-9,-9,-9],spotR:[false,false,false],tracked:false,haltT:0,atg:0,ammo:t.ammo,maxAmmo:t.ammo,resupAcc:0,sup:0,squad:null,indiv:false,ft:null,fhold:false,role2:null,gren:0,maxGren:0,smoke:0,grenAcc:0};
  G.units.push(u);G.byId.set(u.id,u);return u;}
 const SQ_ROLES=['sl','tl','ar','gr','rm','tl','ar','gr','rm'],ROLE_NAME={sl:'squad leader',tl:'team leader',ar:'automatic rifleman',gr:'grenadier',rm:'rifleman'};
-function mkSquad(n,units,role){const sq={id:G.nextSq++,n,members:units,mode:'idle',route:[],dest:null,form:'wedge',hd:0,bt:0,bTeam:0,ct:Math.random(),contact:false,pinned:false,role:role||null,off:disc(120),stance:'normal',sprung:false,smokedAt:-99};
+function mkSquad(n,units,role){const sq={id:G.nextSq++,n,members:units,mode:'idle',route:[],dest:null,form:'wedge',hd:0,bt:0,bTeam:0,ct:Math.random(),contact:false,pinned:false,role:role||null,off:disc(120),stance:'normal',sprung:false,smokedAt:-99,kills:0,rank:0,wounded:[],morale:'steady',retreat:null,mergeInto:null,engT:-99,pc:false};
  units.forEach((u,i)=>{u.squad=sq;u.role=role||null;const r=SQ_ROLES[i]||'rm';u.role2=r;
   if(r==='ar'){u.ammo=u.maxAmmo=AR.ammo;}u.gren=u.maxGren=2;u.atg=r==='gr'?3:0;u.smoke=r==='sl'?2:r==='tl'?1:0;});G.squads.push(sq);return sq;}
 function spawnSquad(n,cx,cy,d,role){const pos=gridPos(cx,cy,SQ_N,6,d);return mkSquad(n,pos.map(q=>mkUnit(n,'inf',q.x,q.y,role)),role);}
@@ -518,7 +540,9 @@ function computeVision(n){const v=G.vis[n];v.fill(0);
   if(key!==u.vkey||!u.vcells){u.vkey=key;u.vcells=visionFrom(u.x,u.y,u.type,b);}for(const c of u.vcells)v[c]=1;}}
 function atSpotted(n,e){if(G.time-e.firedT<ATGUN.reveal)return true;if(G.time-e.spotC[n]<.5)return e.spotR[n];e.spotC[n]=G.time;
  let r=false;for(const u of G.units)if(u.nation===n&&Math.abs(u.x-e.x)<ATGUN.spot&&Math.abs(u.y-e.y)<ATGUN.spot&&dist(u,e)<ATGUN.spot){r=true;break;}e.spotR[n]=r;return r;}
-const seenBy=(n,e)=>G.vis[n][vIdx(e.x,e.y)]===1&&(e.type!=='at'||e.nation===n||atSpotted(n,e));
+const seenBy=(n,e)=>G.vis[n][vIdx(e.x,e.y)]===1&&(e.type!=='at'||e.nation===n||atSpotted(n,e))&&(!e.squad||e.squad.rank<2||e.nation===n||infSpotted(n,e));
+function infSpotted(n,e){if(e.moving||G.time-(e.shotT||-99)<5)return true;if(G.time-e.spotC[n]<.5)return e.spotR[n];e.spotC[n]=G.time; // veterans lying still and silent are only seen up close
+ const R=RANKS[e.squad.rank].conceal;let r=false;for(const u of G.units)if(u.nation===n&&Math.abs(u.x-e.x)<R&&Math.abs(u.y-e.y)<R&&dist(u,e)<R){r=true;break;}e.spotR[n]=r;return r;}
 function inSmoke(x,y){for(const c of G.smoke)if(Math.abs(x-c.x)<c.r&&Math.abs(y-c.y)<c.r&&(x-c.x)**2+(y-c.y)**2<c.r*c.r)return true;return false;}
 function smokeChanged(c){for(const u of G.units)if(Math.abs(u.x-c.x)<340&&Math.abs(u.y-c.y)<340)u.vcells=null;}
 function los(a,b,eyeH){
@@ -570,13 +594,14 @@ function aiBonus(n){
 function step(dt){
  G.time+=dt;
  squadTick(dt);
- for(const u of G.units){moveUnit(u,dt);if(u.sup>0)u.sup=Math.max(0,u.sup-.1*dt);}
+ for(const u of G.units){moveUnit(u,dt);if(u.sup>0)u.sup=Math.max(0,u.sup-.1*dt*RK(u).rally);}
  separate();
- for(const u of G.units){if(u.cool>0)u.cool-=dt;if(u.cool<=0)tryFire(u);}
- for(let i=G.proj.length-1;i>=0;i--){const p=G.proj[i];p.age+=dt;if(p.age>=p.dur){explode(p);G.proj.splice(i,1);}}
+ for(const u of G.units){if(u.cool>0)u.cool-=dt;if(u.cool<=0){if(u.wounded){u.cool=1;continue;}SRC=u.squad;const np=G.proj.length,a0=u.ammo;tryFire(u);for(let i=np;i<G.proj.length;i++)G.proj[i].sq=u.squad;if(u.ammo!==a0||G.proj.length!==np)u.shotT=G.time;}}SRC=null;
+ for(let i=G.proj.length-1;i>=0;i--){const p=G.proj[i];p.age+=dt;if(p.age>=p.dur){SRC=p.sq||null;explode(p);SRC=null;G.proj.splice(i,1);}}
  for(let i=G.fx.length-1;i>=0;i--){G.fx[i].age+=dt;if(G.fx[i].age>=G.fx[i].life)G.fx.splice(i,1);}
  for(let i=G.smoke.length-1;i>=0;i--){const c=G.smoke[i];c.age+=dt;if(c.age>=c.life){G.smoke.splice(i,1);smokeChanged(c);}}
  cleanupDead();
+ careTick(dt);
  if((G.tickV+=dt)>=.4){G.tickV=0;for(const n of[0,1,2])if(G.alive[n])computeVision(n);}
  if((G.tick1+=dt)>=.5){G.tick1=0;updateCover();}
  if((G.tickC+=dt)>=1){G.tickC=0;captureTick();resupply(1);}
@@ -601,7 +626,7 @@ function moveUnit(u,dt){
    if(ROAD[fi])f*=1.15;else if(wt===3)f*=.8;else if(wt)f*=u.type==='inf'?.35:.25;else if(TREE[fi])f*=TREE_SLOW[u.type];
    if(u.type!=='inf'&&!ROAD[fi]){const ni=fIdx(u.x+ux*6,u.y+uy*6);if(WATER[ni]===2&&!ROAD[ni]&&wt!==2){u.stuckT=(u.stuckT||0)+dt;if(u.stuckT>4){u.route=[];u.stuckT=0;}return;}}
    if(u.type==='tank'&&u.onTrench)f*=.6;if(u.tracked)f*=.5;
-   f*=(1-.35*u.sup)*(fol?clamp(.85+d/12,.85,1.3):1)*(lead?.9:1)*(sq&&sq.mode==='move'?(sq.stance==='assault'?1.12:sq.stance==='fast'?1.05:1):1);
+   f*=(1-.35*u.sup)*(fol?clamp(.85+d/12,.85,1.3):1)*(lead?.9:1)*(u.wounded?CARE.carry:1)*(sq&&sq.mode==='move'?(sq.stance==='assault'?1.12:sq.stance==='fast'?1.05:1):1);
    const st=Math.min(d,t.speed*f*dt);u.x+=ux*st;u.y+=uy*st;u.heading=Math.atan2(uy,ux);u.moving=true;u.deployT=0;
    pushOutBld(u,t.size*.8,u.slot&&u.slot.k==='bld'?u.slot.b:null);}}
  if(!u.moving&&u.deployT<99)u.deployT+=dt;
@@ -625,7 +650,7 @@ function squadTick(dt){
  for(const sq of G.squads){const L=sq.members[0];if(!L)continue;
   if((sq.ct-=dt)<=0){sq.ct=1;
    sq.contact=G.units.some(e=>e.nation!==sq.n&&Math.abs(e.x-L.x)<330&&Math.abs(e.y-L.y)<330&&seenBy(sq.n,e)&&dist(e,L)<320);
-   const avg=sq.members.reduce((a,u)=>a+u.sup,0)/sq.members.length,pinAt=sq.stance==='fast'||sq.stance==='assault'?.85:.55;
+   const avg=sq.members.reduce((a,u)=>a+u.sup,0)/sq.members.length,pinAt=(sq.stance==='fast'||sq.stance==='assault'?.85:.55)+RANKS[sq.rank].pin-(sq.morale==='steady'?0:MORALE.pin);
    if(!sq.pinned&&avg>pinAt&&sq.mode==='move'){sq.pinned=true;if(sq.n===G.player)log(`Squad ${sq.id} is pinned down and taking cover.`,sq.n);
     if(G.time-sq.smokedAt>20&&popSmoke(sq,threatDir(sq.n,L,sq.hd))&&sq.n===G.player)log(`Squad ${sq.id} pops smoke.`,sq.n);}
    else if(sq.pinned&&avg<.3)sq.pinned=false;
@@ -648,14 +673,14 @@ function threatDir(n,from,fallback){const seen=G.units.filter(e=>e.nation!==n&&M
  if(seen.length){const e=seen.reduce((a,b)=>dist(a,from)<dist(b,from)?a:b),d=dist(e,from)||1;return{x:(e.x-from.x)/d,y:(e.y-from.y)/d};}return{x:Math.cos(fallback),y:Math.sin(fallback)};}
 function arrive(sq){sq.mode='idle';const L=sq.members[0];L.hold=false;L.route=[];sq.route=[];
  const list=sq.members.filter(u=>!u.indiv&&!u.slot);list.forEach(u=>{u.fhold=false;u.route=[];});
- spreadToCover(list,sq.dest||L,threatDir(sq.n,sq.dest||L,sq.hd));}
-function spreadToCover(list,c,dir){ // each soldier takes cover near the stopping point, about 12 m apart, spread across the threat front
+ spreadToCover(list,sq.dest||L,threatDir(sq.n,sq.dest||L,sq.hd),sq.rank);}
+function spreadToCover(list,c,dir,rank){const ext=(rank||0)*8,cw=1+(rank||0)*.15; // experienced squads search wider and weigh cover more // each soldier takes cover near the stopping point, about 12 m apart, spread across the threat front
  if(!list.length)return;const cands=[],h0=hAt(c.x,c.y),nat=list[0].nation,others=G.units.filter(u=>u.nation===nat&&!list.includes(u)&&Math.abs(u.x-c.x)<90&&Math.abs(u.y-c.y)<90);
- for(let dy=-64;dy<=64;dy+=8)for(let dx=-64;dx<=64;dx+=8){const x=c.x+dx,y=c.y+dy,d=Math.hypot(dx,dy);if(d>66||!inMap(x,y))continue;const fi=fIdx(x,y);if(BLD[fi])continue;
+ for(let dy=-64-ext;dy<=64+ext;dy+=8)for(let dx=-64-ext;dx<=64+ext;dx+=8){const x=c.x+dx,y=c.y+dy,d=Math.hypot(dx,dy);if(d>66+ext||!inMap(x,y))continue;const fi=fIdx(x,y);if(BLD[fi])continue;
   if(others.some(o=>Math.abs(o.x-x)<9&&Math.abs(o.y-y)<9))continue; // leave room for neighbouring squads
   const fwd=dx*dir.x+dy*dir.y;let sc=-d/22-Math.abs(fwd)/28;
-  if(TREE[fi]){sc+=2.5;if(!TREE[fIdx(x+dir.x*12,y+dir.y*12)])sc+=2;} // forest edge facing the threat
-  sc+=clamp((hAt(x,y)-h0)/3,-2,3);if(ROAD[fi])sc-=1.5;
+  if(TREE[fi]){sc+=2.5*cw;if(!TREE[fIdx(x+dir.x*12,y+dir.y*12)])sc+=2*cw;} // forest edge facing the threat
+  sc+=clamp((hAt(x,y)-h0)/3,-2,3)*cw;if(ROAD[fi])sc-=1.5;
   for(const k of G.craters)if(Math.abs(k.x-x)<8&&Math.abs(k.y-y)<8){sc+=1;break;}
   cands.push({x,y,sc});}
  for(const s of G.slots){if(s.occ||dist(s,c)>70)continue;cands.push({x:s.x,y:s.y,sc:7-dist(s,c)/18,slot:s});}
@@ -669,12 +694,13 @@ function squadMove(sq,dest,direct,via){const L=sq.members[0];if(!L)return;
  const fin={x:clamp(dest.x,8,W-8),y:clamp(dest.y,8,H-8)};pushOutBld(fin,4);
  let path=[];if(via&&!direct){path=astar(L,via,'inf');path.push(...astar(via,fin,'inf'));path.pop();}else if(!direct&&dist(L,fin)>140){path=astar(L,fin,'inf');path.pop();}path.push(fin);
  sq.route=path;sq.mode='move';sq.dest=fin;sq.bt=0;L.route=sq.route;sq.hd=Math.atan2(fin.y-L.y,fin.x-L.x);}
-const heightMod=(s,t)=>1+clamp((hAt(s.x,s.y)-hAt(t.x,t.y))/100,-.15,.15);
+const heightMod=(s,t)=>(1+clamp((hAt(s.x,s.y)-hAt(t.x,t.y))/100,-.15,.15))*aimMod(s); // aimMod: squad experience and morale
+const aimMod=s=>s.squad?RANKS[s.squad.rank].acc*(s.squad.morale==='steady'?1:MORALE.acc):1;
 const hitMod=t=>t.type==='tank'?1:t.cover==='bld'?.25:t.cover==='fort'?.3:t.cover==='trench'?.5:1;
 const splashMod=t=>t.type==='tank'?1:t.cover==='bld'?.35:t.cover==='fort'?.3:t.cover==='trench'?.5:1;
 function inRange(u,e,t){const d=dist(u,e);return d<=t.range&&(!t.minRange||d>=t.minRange);}
 function pickTarget(u,t){
- const c=[];for(const e of G.units){if(e.nation===u.nation)continue;if(u.type==='inf'&&e.type==='tank')continue;const d=dist(u,e);if(d>t.range)continue;if(!seenBy(u.nation,e))continue;c.push([d,e]);}
+ const c=[];for(const e of G.units){if(e.nation===u.nation||e.wounded)continue;if(u.type==='inf'&&e.type==='tank')continue;const d=dist(u,e);if(d>t.range)continue;if(!seenBy(u.nation,e))continue;c.push([d,e]);}
  c.sort((a,b)=>a[0]-b[0]);const eh=eyeOf(u);for(let i=0;i<c.length&&i<12;i++)if(los(u,c[i][1],eh))return c[i][1];return null;}
 function tryFire(u){
  const t=T[u.type];
@@ -746,7 +772,7 @@ function arBurst(u,tgt){const d=dist(u,tgt),n=Math.min(AR.burst,u.ammo),endSkip=
  for(const e of G.units)if(e.nation!==u.nation&&e.type!=='tank'&&Math.abs(e.x-tgt.x)<9&&Math.abs(e.y-tgt.y)<9)e.sup=Math.min(1,e.sup+(e===tgt?.3:.12)*(e.cover?.5:1));
  u.cool=AR.reload*(.9+Math.random()*.2)*(1+.8*u.sup);}
 function grenadeTarget(u,range,any){let best=null,bs=-1;const eh=eyeOf(u);
- for(const e of G.units){if(e.nation===u.nation||e.type==='tank')continue;if(Math.abs(e.x-u.x)>range||Math.abs(e.y-u.y)>range)continue;const d=dist(u,e);if(d>range||d<GREN.min||!seenBy(u.nation,e))continue;
+ for(const e of G.units){if(e.nation===u.nation||e.type==='tank'||e.wounded)continue;if(Math.abs(e.x-u.x)>range||Math.abs(e.y-u.y)>range)continue;const d=dist(u,e);if(d>range||d<GREN.min||!seenBy(u.nation,e))continue;
   if(e.cover!=='bld'&&!los(u,e,eh))continue; // can lob over low cover, not through a hill or house
   if(G.units.some(f=>f.nation===u.nation&&f!==u&&Math.abs(f.x-e.x)<8&&Math.abs(f.y-e.y)<8))continue; // never frag your own
   let sc=e.cover?3:0;for(const f of G.units)if(f.nation===e.nation&&f!==e&&f.type!=='tank'&&Math.abs(f.x-e.x)<6&&Math.abs(f.y-e.y)<6)sc+=1;
@@ -797,14 +823,96 @@ function drawCraters(c){for(const k of G.craters){const r=k.r;
  c.fillStyle='rgba(38,30,20,.78)';c.beginPath();c.arc(k.x,k.y,r*.82,0,6.283);c.fill();             // pit
  c.fillStyle='rgba(18,14,9,.5)';c.beginPath();c.arc(k.x+r*.14,k.y+r*.14,r*.5,0,6.283);c.fill();     // shadowed floor
  if(r>1.8){c.fillStyle='rgba(112,96,70,.6)';for(const[a,m,z]of k.deb){c.beginPath();c.arc(k.x+Math.cos(a)*r*m,k.y+Math.sin(a)*r*m,z,0,6.283);c.fill();}}}}
-function damage(e,d,by){if(d<=0||e.hp<=0)return;e.hp-=d;e.hitT=G.time;if(e.hp<=0&&by!==e.nation)G.kills[by]++;}
+function damage(e,d,by){if(d<=0||e.hp<=0)return;e.hitT=G.time;
+ if(e.wounded){e.hp=0;if(by!==e.nation)G.kills[by]++;return;} // a wounded man is killed by any further hit
+ if(e.squad&&!e.moving&&Math.random()>RANKS[e.squad.rank].cover)return; // experienced squads make better use of cover: some hits are near misses
+ e.hp-=d;if(e.hp>0)return;
+ if(by!==e.nation&&SRC&&SRC.n===by)gainXP(SRC,KILL_XP[e.type]||1);
+ if(e.type==='inf'&&e.squad&&Math.random()<CARE.woundP){wound(e);return;}
+ if(by!==e.nation)G.kills[by]++;}
+function gainXP(sq,k){const r0=sq.rank;sq.kills+=k;sq.rank=rankOf(sq.kills);
+ if(sq.rank>r0&&sq.members.length)log(`Squad ${sq.id} ${sq.n===G.player?'is':'('+NAT[sq.n].name+') is'} now ${RANKS[sq.rank].name} (${Math.round(sq.kills)} kills).`,sq.n);panelDirty=true;}
+function promoteLeader(sq,L){if(sq.members.length&&sq.members[0]!==L&&sq.mode==='move'){sq.members[0].route=sq.route;sq.members[0].indiv=false;}}
+function wound(e){const sq=e.squad,L=sq.members[0];e.hp=1;e.wounded=true;e.bleed=CARE.bleed;e.stab=0;e.care=0;e.sup=0;
+ release(e);e.route=[];e.focus=null;e.mission=null;e.indiv=false;e.hold=false;e.fhold=false;G.sel.delete(e.id);
+ const i=sq.members.indexOf(e);if(i>=0)sq.members.splice(i,1);sq.wounded.push(e);promoteLeader(sq,L);G.sqDirty=true;panelDirty=true;}
 function cleanupDead(){let any=false;for(const u of G.units)if(u.hp<=0){any=true;release(u);G.byId.delete(u.id);G.sel.delete(u.id);G.fx.push({k:'dead',x:u.x,y:u.y,r:T[u.type].size,age:0,life:4,n:u.nation});}
  if(any){G.units=G.units.filter(u=>u.hp>0);panelDirty=true;
-  for(const sq of G.squads){const L=sq.members[0];sq.members=sq.members.filter(u=>u.hp>0);if(sq.members.length&&sq.members[0]!==L&&sq.mode==='move'){sq.members[0].route=sq.route;sq.members[0].indiv=false;}}
+  for(const sq of G.squads){const L=sq.members[0];sq.members=sq.members.filter(u=>u.hp>0);sq.wounded=sq.wounded.filter(u=>u.hp>0);promoteLeader(sq,L);}}
+ if(any||G.sqDirty){G.sqDirty=false;
+  for(const sq of G.squads)if(!sq.members.length&&sq.wounded.length){ // no one left standing: a nearby friendly squad takes in the wounded, else they are left behind
+   const c=sq.wounded[0],t=G.squads.filter(q=>q!==sq&&q.n===sq.n&&q.members.length&&dist(q.members[0],c)<300).sort((a,b)=>dist(a.members[0],c)-dist(b.members[0],c))[0];
+   for(const w of sq.wounded){w.squad=t||null;if(t)t.wounded.push(w);}sq.wounded=[];}
   G.squads=G.squads.filter(sq=>sq.members.length);}}
 
+// ================= casualty care, morale, merging =================
+function careTick(dt){
+ for(const sq of G.squads){const L=sq.members[0];if(!L||!sq.wounded.length)continue; // the wounded are helped along behind the squad
+  if(sq.mode==='move'){const c=Math.cos(sq.hd),s=Math.sin(sq.hd);sq.wounded.forEach((w,i)=>{const p={x:clamp(L.x-c*(26+i*4)+s*((i%2)*6-3),6,W-6),y:clamp(L.y-s*(26+i*4)-c*((i%2)*6-3),6,H-6)};pushOutBld(p,3);w.ft=p;w.fhold=false;});}}
+ if(G.phase!=='battle'||(G.careT=(G.careT||0)+dt)<1)return;G.careT-=1;
+ for(const u of G.units)if(u.wounded&&!u.squad&&(u.bleed-=1)<=0)u.hp=0; // left behind with no one to treat them
+ for(const sq of G.squads.slice()){const L=sq.members[0];if(!L)continue;const rk=RANKS[sq.rank];
+  if(sq.contact||sq.members.some(u=>u.sup>.15||G.time-(u.hitT||-99)<3)||sq.wounded.some(w=>G.time-(w.hitT||-99)<3))sq.engT=G.time;
+  const calm=G.time-sq.engT>=CARE.calm,green=supplyAt(sq.n,L.x,L.y)>=CARE.green;
+  for(const w of sq.wounded.slice()){const near=sq.members.some(m=>Math.abs(m.x-w.x)<CARE.reach&&Math.abs(m.y-w.y)<CARE.reach&&dist(m,w)<CARE.reach);
+   if(calm&&near){if(w.stab<CARE.stab)w.stab+=rk.aid;else if(green&&(w.care+=rk.aid)>=CARE.recover){ // back on his feet
+     w.wounded=false;w.hp=w.maxHp*.5;w.care=0;w.route=[];sq.wounded.splice(sq.wounded.indexOf(w),1);sq.members.push(w);panelDirty=true;
+     if(sq.n===G.player)log(`A wounded soldier of squad ${sq.id} is back on his feet.`,sq.n);continue;}}
+   if(w.stab<CARE.stab&&(w.bleed-=1)<=0){w.hp=0;if(sq.n===G.player)log(`A wounded soldier of squad ${sq.id} has died of his wounds.`,sq.n);continue;}
+   if(sq.mode!=='move'&&!near&&!w.route.length){const a=Math.random()*6.283;w.route=[{x:L.x+Math.cos(a)*6,y:L.y+Math.sin(a)*6}];}}
+  if(calm&&green)for(const m of sq.members)if(m.hp<m.maxHp)m.hp=Math.min(m.maxHp,m.hp+CARE.regen*rk.aid);
+  moraleTick(sq);}
+}
+function moraleTick(sq){const L=sq.members[0],n=sq.n,lost=Math.max(0,SQ_N-sq.members.length),base=baseOf(n);
+ const m=lost>=MORALE.broken?'broken':lost>=MORALE.shaken?'shaken':'steady';
+ if(m!==sq.morale){const worse=['steady','shaken','broken'].indexOf(m)>['steady','shaken','broken'].indexOf(sq.morale);sq.morale=m;panelDirty=true;
+  if(n===G.player)log(worse?`Squad ${sq.id} is ${m}: ${sq.members.length} of 9 still fit to fight.`:`Squad ${sq.id} has steadied (${sq.members.length} of 9 fit to fight).`,n);}
+ if(sq.mergeInto){const t=sq.mergeInto;
+  if(!G.squads.includes(t)||!t.members.length||!mergeRoom(sq,t)){sq.mergeInto=null;}
+  else{const tL=t.members[0];if(dist(L,tL)<35)doMerge(sq,t);else if(sq.mode!=='move'||dist(sq.dest,tL)>40)squadMove(sq,tL,dist(L,tL)<140);}
+  sq.pc=sq.contact;return;}
+ if(m==='broken'&&!sq.retreat&&dist(L,base)>250)startRetreat(sq,'hq');
+ else if(m==='shaken'&&sq.contact&&!sq.pc&&!sq.retreat&&Math.random()<RANKS[sq.rank].nerve)startRetreat(sq,'fall');
+ sq.pc=sq.contact;
+ if(sq.retreat&&sq.mode!=='move'){
+  if(sq.retreat==='hq'&&dist(L,base)>300)startRetreat(sq,'hq',true); // halted, or the HQ changed hands: keep going
+  else{if(n===G.player)log(sq.retreat==='hq'?`Squad ${sq.id} has reached the HQ and will take orders again.`:`Squad ${sq.id} has fallen back and is regrouping.`,n);sq.retreat=null;sq.stance='normal';panelDirty=true;}}
+}
+function startRetreat(sq,kind,quiet){const L=sq.members[0],n=sq.n,base=baseOf(n),d=dirFor(n);let dest;
+ if(kind==='hq')dest={x:base.x-d.x*70+sq.off.x*.4,y:base.y-d.y*70+sq.off.y*.4};
+ else{const t=threatDir(n,L,sq.hd),bl=Math.max(1,dist(L,base));let x=-t.x*.6+(base.x-L.x)/bl*.4,y=-t.y*.6+(base.y-L.y)/bl*.4;const l=Math.hypot(x,y)||1;
+  dest={x:L.x+x/l*MORALE.fall,y:L.y+y/l*MORALE.fall};if(dist(L,base)<MORALE.fall)dest={x:base.x-d.x*70,y:base.y-d.y*70};}
+ dest.x=clamp(dest.x,20,W-20);dest.y=clamp(dest.y,20,H-20);dry(dest);
+ sq.retreat=kind;sq.stance='fast';sq.sprung=false;sq.pinned=false;squadMove(sq,dest,false);
+ if(n!==G.player&&kind==='hq'){sq.role='rest';sq.members.forEach(u=>{u.role='rest';u.home=null;});sq.wounded.forEach(u=>{u.role='rest';u.home=null;});}
+ if(!quiet&&(n===G.player||kind==='hq'))log(n===G.player?(kind==='hq'?`Squad ${sq.id} is broken and pulls back to the HQ.`:`Squad ${sq.id} loses its nerve and falls back.`):`A broken ${NAT[n].name} squad pulls back to its HQ.`,n);panelDirty=true;}
+const mergeRoom=(a,b)=>a.members.length+b.members.length<=SQ_N;
+function pickMerge(sq,ai,prefer){const L=sq.members[0];let best=null,bs=Infinity;
+ for(const q of(prefer&&prefer.length?prefer:G.squads)){if(q===sq||q.n!==sq.n||!q.members.length||q.mergeInto||!mergeRoom(sq,q))continue;const d=dist(L,q.members[0]);if(d>MORALE.mergeR&&!prefer)continue;
+  const s=d+(ai?Math.abs(q.kills-sq.kills)*40+(q.retreat==='hq'?200:0):0);if(s<bs){bs=s;best=q;}}return best;} // the AI keeps veterans with veterans
+function orderMerge(sq,t){sq.mergeInto=t;sq.retreat=null;sq.stance='fast';squadMove(sq,t.members[0],false);}
+function doMerge(a,b){const na=a.members.length+a.wounded.length,nb=b.members.length+b.wounded.length,r0=b.rank;
+ b.kills=(a.kills*na+b.kills*nb)/(na+nb);b.rank=rankOf(b.kills);const bL=b.members[0],add=a.members.slice();
+ for(const u of a.members.concat(a.wounded)){u.squad=b;u.role=b.role;u.indiv=false;u.route=[];u.focus=null;release(u);u.home=b.role==='def'?{x:bL.x+(Math.random()-.5)*30,y:bL.y+(Math.random()-.5)*30}:null;}
+ b.members.push(...add);b.wounded.push(...a.wounded);a.members=[];a.wounded=[];G.squads=G.squads.filter(q=>q!==a);
+ if(b.mode!=='move')spreadToCover(add,bL,threatDir(b.n,bL,b.hd),b.rank);
+ for(const u of add)if(G.sel.has(bL.id))G.sel.add(u.id);
+ if(b.n===G.player)log(`Squad ${a.id} joins squad ${b.id}: ${b.members.length} fit to fight, ${RANKS[b.rank].name} (${b.kills.toFixed(1)} kills).`,b.n);panelDirty=true;}
+function mergeSel(){const sqs=splitSel(selUnits()).squads;let k=0;
+ for(const sq of sqs){if(sq.members.length>MORALE.merge)continue;const t=pickMerge(sq,false,sqs.filter(q=>q.members.length>MORALE.merge))||pickMerge(sq,false);
+  if(t){orderMerge(sq,t);k++;}else log(`Squad ${sq.id} has no squad with room within ${MORALE.mergeR} m to join.`,G.player);}
+ if(k)log(`${k} squad${k===1?'':'s'} moving to join another squad.`,G.player);panelDirty=true;}
+function aiSquads(n){const ai=G.ai[n];
+ for(const sq of G.squads.slice()){if(sq.n!==n||!sq.members.length)continue;
+  if(sq.members.length<=MORALE.merge&&!sq.mergeInto){const t=pickMerge(sq,true);if(t){orderMerge(sq,t);continue;}}
+  if(sq.rank>=2&&sq.morale!=='steady'&&!sq.retreat&&!sq.mergeInto&&sq.role==='atk'&&!sq.contact){startRetreat(sq,'hq',true);log(`${NAT[n].name} pulls ${sq.rank===3?'an':'a'} ${RANKS[sq.rank].name.toLowerCase()} squad back to recover.`,n);continue;} // veterans are worth saving
+  if(sq.role==='rest'&&!sq.retreat&&!sq.mergeInto&&sq.mode!=='move'&&!sq.wounded.length){
+   if(sq.members.length>=5){sq.role='atk';sq.stance='normal';sq.members.forEach(u=>{u.role='atk';});if(ai.phase==='gather'&&ai.stage)squadMove(sq,{x:ai.stage.x+sq.off.x,y:ai.stage.y+sq.off.y},false);}
+   else if(sq.members.length>MORALE.merge){const p=baseOf(n);sq.role='def';sq.members.forEach(u=>{u.role='def';});garrison(sq.members,p,false);
+    sq.members.forEach(u=>{u.home=u.slot?{x:u.slot.x,y:u.slot.y}:{x:p.x+(Math.random()-.5)*60,y:p.y+(Math.random()-.5)*60};});}}}}
+
 function captureTick(){
- const pres=new Uint16Array(GX*GY*3);for(const u of G.units)pres[cellOf(u.x,u.y)*3+u.nation]++;
+ const pres=new Uint16Array(GX*GY*3);for(const u of G.units)if(!u.wounded)pres[cellOf(u.x,u.y)*3+u.nation]++;
  const hqCells=NAT.map(n=>cellOf(n.hq.x,n.hq.y));let changed=false;
  for(let i=0;i<GX*GY;i++){const here=[0,1,2].filter(n=>pres[i*3+n]>0);
   if(here.length===1&&here[0]!==G.owner[i]){const n=here[0];if(G.capBy[i]!==n){G.capBy[i]=n;G.cap[i]=0;}
@@ -855,6 +963,7 @@ function crossingOn(a,b){ // first water crossing (ford, bridge or stream) on th
  return{stage:{x:stage.x,y:stage.y},via:{x:far.x,y:far.y},name:fd?fd.name:null};}
 function aiThink(n){
  const ai=G.ai[n],mine=G.units.filter(u=>u.nation===n);if(!mine.length)return;
+ aiSquads(n);
  const hq=baseOf(n),owned=hqsOf(n);
  const seen=G.units.filter(u=>u.nation!==n&&seenBy(n,u));
  // Target an HQ it does not hold. Weakly held, nearby HQs score best; eliminating a nation (its last HQ) pays the 500-pt bounty.
@@ -871,7 +980,8 @@ function aiThink(n){
  const threatAt=owned.map(h=>({h,e:seen.filter(e=>dist(e,NAT[h].hq)<300)})).filter(t=>t.e.length);
  const intruders=seen.filter(e=>owned.some(h=>dist(e,NAT[h].hq)<550));
  let atk=mine.filter(u=>u.role==='atk');
- if(ai.phase==='gather'&&G.time>=ai.attackAt&&atk.length&&ammoFrac(atk)>.6){ai.phase='advance';if(atk.length>=4)log(`${NAT[n].name} launches an assault toward the ${NAT[ai.th].name} HQ.`,n);}
+ const healing=G.squads.some(q=>q.n===n&&q.role==='atk'&&q.wounded.length&&supplyAt(n,q.members[0].x,q.members[0].y)>=CARE.green); // wait up to 30 s for the wounded to be patched up
+ if(ai.phase==='gather'&&G.time>=ai.attackAt+(healing?30:0)&&atk.length&&ammoFrac(atk)>.6){ai.phase='advance';if(atk.length>=4)log(`${NAT[n].name} launches an assault toward the ${NAT[ai.th].name} HQ.`,n);}
  const promote=k=>{const ds=G.squads.filter(q=>q.n===n&&q.role==='def'&&dist(q.members[0],baseOf(n))<700);ds.slice(0,k(ds.length)).forEach(q=>{q.role='atk';q.members.forEach(u=>{release(u);u.role='atk';});});};
  if(ai.phase==='advance'&&!ai.allIn&&!intruders.length&&ammoFrac(atk)>.45){const atkStr=atk.reduce((s,u)=>s+T[u.type].cost*u.hp/u.maxHp,0);
   const near=atk.filter(u=>dist(u,thq)<800).length>atk.length*.4;
@@ -884,10 +994,10 @@ function aiThink(n){
   atk=mine.filter(u=>u.role==='atk');ai.atkInit=atk.length;}
  const key=ai.phase+'|'+ai.th+'|'+(ai.allIn?1:0)+'|'+ai.wave;
  if(key!==ai.routeKey){ai.routeKey=key;const fin=new Map(),veh=atk.filter(u=>!u.squad),goal=ai.phase==='gather'?ai.stage:thq,k=ai.phase==='gather'?1:ai.allIn?.5:1;
-  for(const sq of G.squads)if(sq.n===n&&sq.role==='atk'){const L=sq.members[0],via=ai.phase!=='gather'&&ai.via&&L&&dist(L,thq)>dist(ai.via,thq)+60?ai.via:null;squadMove(sq,{x:goal.x+sq.off.x*k,y:goal.y+sq.off.y*k},false,via);}
+  for(const sq of G.squads)if(sq.n===n&&sq.role==='atk'&&!sq.retreat&&!sq.mergeInto){const L=sq.members[0],via=ai.phase!=='gather'&&ai.via&&L&&dist(L,thq)>dist(ai.via,thq)+60?ai.via:null;squadMove(sq,{x:goal.x+sq.off.x*k,y:goal.y+sq.off.y*k},false,via);}
   veh.forEach(u=>{const p={x:clamp(goal.x+u.off.x*k,10,W-10),y:clamp(goal.y+u.off.y*k,10,H-10)};pushOutBld(p,T[u.type].size);fin.set(u,p);});if(veh.length)routeGroup(veh,goal,fin,false);
   atk.forEach(u=>{u.engaging=false;});}
- for(const sq of G.squads){if(sq.n!==n||sq.role!=='atk'||!sq.members.length)continue;const L=sq.members[0];
+ for(const sq of G.squads){if(sq.n!==n||sq.role!=='atk'||!sq.members.length||sq.retreat||sq.mergeInto)continue;const L=sq.members[0];
   const want=ai.phase==='gather'?(sq.contact?'normal':'fast'):dist(L,thq)<240?'assault':'normal';
   if(want!==sq.stance){sq.stance=want;if(want==='assault'&&sq.mode==='move'&&G.time-sq.smokedAt>30)popSmoke(sq,threatDir(n,L,sq.hd));}}
  const atkInf=atk.filter(u=>u.type==='inf'),ctr=atkInf.length>3?centroid(atkInf):null;
@@ -895,7 +1005,7 @@ function aiThink(n){
   if(ai.phase==='gather'&&intruders.length){const e=intruders.reduce((a,b)=>dist(u,a)<dist(u,b)?a:b);order(u,e.x,e.y);u.engaging=true;}
   else if(u.engaging){u.engaging=false;ai.routeKey=null;}
   u.hold=ai.phase==='advance'&&ctr&&dist(ctr,thq)-dist(u,thq)>220;}
- const defs=mine.filter(u=>u.role==='def'&&u.home);
+ const defs=mine.filter(u=>u.role==='def'&&u.home&&!u.wounded&&!(u.squad&&(u.squad.retreat||u.squad.mergeInto)));
  if(threatAt.length){const tp=NAT[threatAt[0].h].hq,near=defs.filter(u=>dist(u,tp)<650);if(near.length&&!ai.rally){ai.rally=true;garrison(near,tp,false);}}
  else if(ai.rally){ai.rally=false;for(const u of defs){release(u);garrison([u],u.home,false);}}
  else for(const u of defs)if(!u.slot&&idle(u)&&dist(u,u.home)>12)garrison([u],u.home,false);
@@ -938,7 +1048,7 @@ const fmtTime=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')
 
 // ================= side panel =================
 let panelDirty=true;const side=document.getElementById('side');
-function tstats(k){return k==='sq'?'9 soldiers for 25 pts: squad leader + two fire teams (team leader, automatic rifleman, grenadier, rifleman). 10 HP each · 4 m/s · rifles 300 m, 1 shot / 6 s · automatic rifles fire 5-round bursts every 5 s · 2 hand grenades each · grenadiers carry 3 AT grenades (20 m throw, 3 hits kill a tank) · leaders carry smoke':k==='at'?'Towed 75 mm anti-tank gun (PaK 40 style). 25 HP · 1.5 m/s · 500 m · 1 round / 6 s · 6 s to emplace · first hit wrecks a tank\'s tracks (half speed), second hit kills · hard to spot beyond 220 m until it fires · HE against infantry':k==='art'?'25 HP · 2 m/s · 150–1000 m · 1 shell / 12 s · 16 shells · 40 m blast · fires only at what your troops can see':'35 HP · 10 m/s · 400 m (needs a spotter past 300 m) · 1 round / 8 s · stops to fire for accuracy · 24 rounds · HE out to 15 m · 3 AP hits kill a tank';}
+function tstats(k){return k==='sq'?'9 soldiers for 25 pts: squad leader + two fire teams (team leader, automatic rifleman, grenadier, rifleman). 10 HP each · 4 m/s · rifles 300 m, 1 shot / 6 s · automatic rifles fire 5-round bursts every 5 s · 2 hand grenades each · grenadiers carry 3 AT grenades (20 m throw, 3 hits kill a tank) · leaders carry smoke · men who go down may be only wounded and can be healed in the green supply zone · squads gain ranks from kills':k==='at'?'Towed 75 mm anti-tank gun (PaK 40 style). 25 HP · 1.5 m/s · 500 m · 1 round / 6 s · 6 s to emplace · first hit wrecks a tank\'s tracks (half speed), second hit kills · hard to spot beyond 220 m until it fires · HE against infantry':k==='art'?'25 HP · 2 m/s · 150–1000 m · 1 shell / 12 s · 16 shells · 40 m blast · fires only at what your troops can see':'35 HP · 10 m/s · 400 m (needs a spotter past 300 m) · 1 round / 8 s · stops to fire for accuracy · 24 rounds · HE out to 15 m · 3 AP hits kill a tank';}
 function buyRows(b,budget,prefix){const left=budget-spentOf(b);
  return['sq','at','art','tank'].map(k=>`<div class="unitrow"><div class="row"><b>${k==='sq'?'Infantry squad':T[k].name}</b><span class="stats">${COSTS[k]} pts · ${k==='sq'?'circles':k==='art'?'square':k==='at'?'diamond':'triangle'}</span></div>
   <div class="stats">${tstats(k)}</div>
@@ -989,7 +1099,7 @@ function renderPanel(){
   <div style="margin-top:12px"><button class="big" id="rdeploy" ${spentOf(r.buy)?'':'disabled'}>Deploy reinforcements</button></div>`;
  }else{
   const sel=selUnits(),sps=splitSel(sel),supAvg=sel.length?sel.reduce((a,u)=>a+u.sup,0)/sel.length:0;
-  const sqLine=sps.squads.length?`${sps.squads.length} squad${sps.squads.length===1?'':'s'}: ${sps.squads.map(q=>`#${q.id} ${q.pinned?'pinned':q.mode==='move'?(q.contact?'bounding':q.form==='column'?'road column':q.form==='file'?'single file':'wedge'):'holding'} (${q.members.length}/9)`).slice(0,6).join(', ')}${sps.squads.length>6?'…':''}<br>`:'';
+  const sqLine=sps.squads.length?`${sps.squads.length} squad${sps.squads.length===1?'':'s'}: ${sps.squads.map(q=>`#${q.id} ${q.mergeInto?'joining #'+q.mergeInto.id:q.retreat?'falling back':q.pinned?'pinned':q.mode==='move'?(q.contact?'bounding':q.form==='column'?'road column':q.form==='file'?'single file':'wedge'):'holding'} (${q.members.length}/9${q.wounded.length?', '+q.wounded.length+' wounded':''}) ${RANKS[q.rank].name}${q.morale!=='steady'?' · '+q.morale:''}`).slice(0,6).join(', ')}${sps.squads.length>6?'…':''}<br>`:'';
   const c={inf:0,art:0,tank:0};let hp=0,mhp=0,gar=0,ins=0;sel.forEach(u=>{c[u.type]++;hp+=u.hp;mhp+=u.maxHp;if(u.slot)gar++;if(supplyAt(u.nation,u.x,u.y)>0)ins++;});
   const am=Math.round(ammoFrac(sel)*100),mine=G.units.filter(u=>u.nation===n),low=mine.filter(u=>u.ammo/u.maxAmmo<.25).length,cut=mine.filter(u=>!supplyAt(n,u.x,u.y)).length;
   h=`<h2>Command</h2>
@@ -997,6 +1107,7 @@ function renderPanel(){
   ${stanceUI(sps.squads)}
   ${G.fireMode?'<p style="color:var(--acc)">Fire mission: click a target point for selected artillery. Esc cancels.</p>':''}
   <h3>Squad drill</h3><div class="stats">Each fire team has an automatic rifleman (dark centre): short bursts, less accurate, heavy suppression. Soldiers throw grenades at enemies within 30 m, especially ones dug in or in buildings. Smoke blocks sight for 45 s. Squads march in a double column on roads, single file in woods and a wedge in the open. When they stop, each soldier takes the best cover nearby. In contact they bound: one fire team covers while the other moves. Heavy fire pins them down until it eases.</div>
+  <h3>Casualties, morale and experience</h3><div class="stats">A soldier who goes down is wounded rather than killed 40% of the time (red cross). Squadmates stabilise him once the squad is out of contact for 10 s; untreated he dies after 2 minutes. Out of contact inside the green supply zone (<kbd>U</kbd>), the wounded return to duty after 45 s and light wounds heal. With 5 of 9 out of action a squad is shaken: less accurate, easier to pin, and it may fall back when it meets the enemy. With 7 out it is broken and pulls back to the HQ on its own. A squad of 2 or fewer can merge into another (<kbd>M</kbd>). Squads earn ranks from kills: ${RANKS.slice(1).map(r=>r.name+' '+r.k).join(', ')}. Each rank shoots straighter, uses cover better, rallies faster and heals faster; Veterans and up stay hidden when still and silent.</div>
   <h3>Logistics</h3><div class="stats">${low} unit${low===1?'':'s'} low on ammunition · ${cut} out of supply. Ammo refills inside your supply network (<kbd>U</kbd> to view); units beyond it can't reload.</div>
   <h3>Orders</h3><div class="keys">Drag a box: whole squads · Shift: add<br>Click a soldier: just him (he holds exactly where you send him) · click the squad leader ◆: whole squad<br>Right-click: move by best route (roads, around woods)<br><kbd>Alt</kbd>+right-click: move straight to that point<br>
   <kbd>Shift</kbd>+click ground: add a waypoint<br>Right-click enemy: focus fire<br>Right-click trench, fort or building: man it · <kbd>G</kbd> nearest positions<br>
@@ -1011,7 +1122,10 @@ const STANCES=[['normal','Normal','Bound under fire, return fire, smoke when pin
 function stanceUI(sqs){if(!sqs.length)return'';const cur=sqs.every(q=>q.stance===sqs[0].stance)?sqs[0].stance:null;
  const g=sqs.reduce((a,q)=>a+q.members.reduce((b,u)=>b+u.gren,0),0),sm=sqs.reduce((a,q)=>a+q.members.reduce((b,u)=>b+u.smoke,0),0);
  return`<h3>Squad stance <span class="stats">(<kbd>T</kbd> cycles)</span></h3><div class="row">${STANCES.map(([k,l,t])=>`<button data-stance="${k}" class="${cur===k?'on':''}" title="${t}">${l}</button>`).join('')}</div>
- <p class="stats">${cur?STANCES.find(x=>x[0]===cur)[2]+'.':'Mixed stances.'} ${g} hand grenades · ${sm} smoke.</p>${G.phase==='battle'?`<div class="row"><button id="smk" ${sm?'':'disabled'}>Throw smoke <kbd>K</kbd></button></div>`:''}`;}
+ <p class="stats">${cur?STANCES.find(x=>x[0]===cur)[2]+'.':'Mixed stances.'} ${g} hand grenades · ${sm} smoke.</p>${G.phase==='battle'?`<div class="row"><button id="smk" ${sm?'':'disabled'}>Throw smoke <kbd>K</kbd></button>${sqs.some(q=>q.members.length<=MORALE.merge)?'<button id="mrg" title="Squads of 2 or fewer walk over and join the nearest squad with room (another selected squad first)">Merge <kbd>M</kbd></button>':''}</div>`:''}
+ ${expLine(sqs)}`;}
+function expLine(sqs){if(!sqs.length)return'';const k=sqs.reduce((a,q)=>a+q.kills,0),r=Math.max(...sqs.map(q=>q.rank)),nx=sqs.length===1&&r<RANKS.length-1?` · next rank at ${RANKS[r+1].k}`:'';
+ return`<p class="stats">Experience: ${sqs.length===1?RANKS[r].name+' · '+(Math.round(k*10)/10)+' kills'+nx:'best '+RANKS[r].name}${r?` · +${Math.round((RANKS[r].acc-1)*100)}% accuracy, ${Math.round((1-RANKS[r].cover)*100)}% of hits shrugged off when still${RANKS[r].conceal<999?', hidden beyond '+RANKS[r].conceal+' m when still and silent':''}`:''}</p>`;}
 function setStance(k){for(const sq of splitSel(selUnits()).squads){sq.stance=k;sq.sprung=false;}panelDirty=true;}
 function smokeSel(){let n=0;for(const sq of splitSel(selUnits()).squads)if(popSmoke(sq,threatDir(sq.n,sq.members[0],sq.hd)))n++;if(n)log(`${n} squad${n===1?'':'s'} threw smoke.`,G.player);panelDirty=true;}
 function countStr(n){const c={inf:0,art:0,tank:0};G.units.forEach(u=>{if(u.nation===n)c[u.type]++;});return`${c.inf} infantry · ${c.art} artillery · ${c.tank} tank${c.tank===1?'':'s'}`;}
@@ -1032,6 +1146,7 @@ side.addEventListener('click',e=>{
  else if(b.id==='losp')toggleLos();
  else if(b.dataset.stance)setStance(b.dataset.stance);
  else if(b.id==='smk')smokeSel();
+ else if(b.id==='mrg')mergeSel();
  else if(b.id==='undo'){const s=G.buildStack.pop();if(s){if(s.k==='fort')G.forts.splice(G.forts.indexOf(s.f),1);else{G.trenchUsed-=s.used;s.items.forEach(t=>G.trenches.splice(G.trenches.indexOf(t),1));}rebuildStructs();}panelDirty=true;}
  else if(b.id==='manall'){const mine=G.units.filter(u=>u.nation===G.player&&u.type==='inf'&&!u.slot);for(const u of mine){const s=G.slots.filter(s=>!s.occ&&ownerAt(s.x,s.y)===G.player).sort((a,c)=>dist(a,u)-dist(c,u))[0];if(s){s.occ=u.id;u.slot=s;u.x=s.x;u.y=s.y;u.route=[];}}computeVision(G.player);panelDirty=true;}
  else if(b.id==='ready')ready();
@@ -1172,7 +1287,7 @@ const unitScale=()=>clamp(cam3.D/800,1,4);
 function update3DUnits(){
  const k=unitScale(),R=R3,models=R.models;for(const t in models)for(const p of models[t])p.n=0;
  for(const u of G.units){if(!visible(u))continue;const parts=models[u.type],gh=groundH(u.x,u.y),lead=u.squad&&u.squad.members[0]===u,sc=MSCALE[u.type]*k*(lead?1.15:1);
-  R.q.setFromEuler(R.e.set(0,-u.heading,0));R.M.compose(R.p3.set(u.x,gh,u.y),R.q,R.s3.set(sc,sc,sc));
+  R.q.setFromEuler(R.e.set(0,-u.heading,u.wounded?-Math.PI/2:0));R.M.compose(R.p3.set(u.x,gh+(u.wounded?.25*sc:0),u.y),R.q,R.s3.set(sc,sc,sc));
   const flash=u.hitT&&G.time-u.hitT<.2,sel=G.sel.has(u.id),n=NAT[u.nation];
   R.cN.set(flash?'#ffffff':n.color);if(sel)R.cN.offsetHSL(0,0,.12);R.cN2.copy(R.cN).offsetHSL(0,0,-.07);R.cD.set(n.dark);R.cH.set(n.dark).offsetHSL(0,-.2,.05);
   const rc=u.firedT!=null?G.time-u.firedT:9,recoil=rc>=0&&rc<.5?-.5*(rc<.05?rc/.05:1-(rc-.05)/.45):0;if(recoil)R.M3.makeTranslation(recoil,0,0);
@@ -1289,6 +1404,7 @@ window.addEventListener('keydown',e=>{
  if(k==='l'&&(G.phase==='build'||G.phase==='battle'))toggleLos();
  if(k==='u')toggleSup();
  if(k==='k'&&G.phase==='battle')smokeSel();
+ if(k==='m'&&G.phase==='battle')mergeSel();
  if(k==='t'&&(G.phase==='battle'||G.phase==='build')){const sqs=splitSel(selUnits()).squads;if(sqs.length){const i=STANCES.findIndex(x=>x[0]===sqs[0].stance);setStance(STANCES[(i+1)%4][0]);}}
  if(k==='g'&&(G.phase==='battle'||G.phase==='build')){const inst=G.phase==='build';
   for(const u of selUnits()){if(u.type==='tank'||u.slot)continue;const s=G.slots.filter(s=>!s.occ&&canUse(u,s)&&dist(s,u)<500&&(!inst||ownerAt(s.x,s.y)===G.player)).sort((a,b)=>dist(a,u)-dist(b,u))[0];
@@ -1297,7 +1413,9 @@ window.addEventListener('keydown',e=>{
 });
 window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 window.addEventListener('blur',()=>keys.clear());
-const selUnits=()=>[...G.sel].map(id=>G.byId.get(id)).filter(Boolean);
+const selUnits=()=>[...G.sel].map(id=>G.byId.get(id)).filter(u=>u&&!u.wounded);
+function dropRetreating(){const b=new Set();for(const u of selUnits())if(u.squad&&u.squad.retreat==='hq')b.add(u.squad);if(!b.size)return;
+ for(const sq of b)sq.members.forEach(m=>G.sel.delete(m.id));log(`Squad${b.size>1?'s':''} ${[...b].map(q=>q.id).join(', ')} ${b.size>1?'are':'is'} broken and falling back to the HQ; orders resume once ${b.size>1?'they arrive':'it arrives'}.`,G.player);panelDirty=true;}
 function selAdd(u){(u.squad?u.squad.members:[u]).forEach(m=>G.sel.add(m.id));}
 function splitSel(list){ // whole squads get squad orders; partly selected soldiers are ordered individually
  const squads=new Set(),indiv=[],veh=[];
@@ -1307,7 +1425,7 @@ function formation(list,x,y){const c=centroid(list);
  let mr=0;list.forEach(u=>mr=Math.max(mr,Math.hypot(u.x-c.x,u.y-c.y)));const R=8*Math.sqrt(list.length)+12,sc=mr>R?R/mr:1;
  return list.map(u=>({u,x:x+(u.x-c.x)*sc,y:y+(u.y-c.y)*sc}));}
 function command(p,sx,sy,direct){
- const list=selUnits();if(!list.length)return;
+ if(G.phase==='battle')dropRetreating();const list=selUnits();if(!list.length)return;
  if(G.phase==='build'){G.squads.forEach(sq=>{sq.mode='idle';sq.route=[];});
   if(structNear(p)){const{left}=garrison(list,p,true,true);
    if(left.length)formation(left,p.x,p.y).forEach(o=>{const q={x:o.x,y:o.y};pushOutBld(q,8);if(inMap(q.x,q.y)&&ownerAt(q.x,q.y)===G.player){o.u.x=q.x;o.u.y=q.y;}});}
@@ -1329,7 +1447,7 @@ function command(p,sx,sy,direct){
   routeGroup(rest,p,fin,direct);}
  G.fx.push({k:'ping',x:p.x,y:p.y,r:18,age:0,life:.6,c:direct?'#9fd3ff':'#ffffff'});
 }
-function queueWaypoint(p){let list=selUnits();if(!list.length||G.reinforce)return;
+function queueWaypoint(p){dropRetreating();let list=selUnits();if(!list.length||G.reinforce)return;
  const sp=splitSel(list);if(sp.squads.length){const Ls=sp.squads.map(sq=>sq.route.length?sq.route[sq.route.length-1]:sq.members[0]),c=centroid(Ls);
   sp.squads.forEach((sq,i)=>{const q={x:clamp(p.x+(Ls[i].x-c.x)*.6,8,W-8),y:clamp(p.y+(Ls[i].y-c.y)*.6,8,H-8)};pushOutBld(q,4);
    if(sq.mode==='move')sq.route.push(q);else squadMove(sq,q,true);sq.dest=q;});}
@@ -1412,8 +1530,10 @@ function squadMarks(){ // squad leader pip, plus a label when a squad is pinned 
  for(const sq of G.squads){const L=sq.members[0];if(!L||!visible(L))continue;const q=proj(L.x,L.y,mode3d?6*unitScale()+2:0);if(!q.ok)continue;
   const mine=sq.n===G.player,sel=mine&&G.sel.has(L.id);
   ctx.fillStyle=sel?'#fff':'rgba(255,255,255,.75)';ctx.strokeStyle=NAT[sq.n].dark;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(q.x,q.y-11);ctx.lineTo(q.x+4,q.y-6);ctx.lineTo(q.x,q.y-1-0);ctx.lineTo(q.x-4,q.y-6);ctx.closePath();ctx.fill();ctx.stroke();
-  const tag=sq.pinned?'PINNED':sq.mode==='move'&&sq.contact&&sq.stance==='normal'?'BOUNDING':!mine?'':sq.stance==='hold'&&!sq.sprung?'AMBUSH':sq.stance==='assault'?'ASSAULT':sq.stance==='fast'?'FAST':'';
-  if(tag&&(mine||G.phase==='battle')){ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.7)';ctx.strokeText(tag,q.x,q.y-15);ctx.fillStyle=sq.pinned?'#ff8a70':tag==='AMBUSH'?'#9fd3ff':tag==='ASSAULT'?'#ff9f6b':'#ffd27a';ctx.fillText(tag,q.x,q.y-15);}}}
+  for(let r=1;r<=sq.rank;r++){const y=q.y-2-r*3.2;ctx.strokeStyle='rgba(0,0,0,.6)';ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(q.x+6,y);ctx.lineTo(q.x+9,y-2.4);ctx.lineTo(q.x+12,y);ctx.stroke();ctx.strokeStyle='#f2d27a';ctx.lineWidth=1.3;ctx.stroke();} // rank chevrons
+  const tag=sq.mergeInto&&mine?'JOINING':sq.retreat?'FALLING BACK':sq.morale==='broken'?'BROKEN':sq.pinned?'PINNED':sq.morale==='shaken'&&(mine||G.phase==='battle')?'SHAKEN':sq.mode==='move'&&sq.contact&&sq.stance==='normal'?'BOUNDING':!mine?'':sq.stance==='hold'&&!sq.sprung?'AMBUSH':sq.stance==='assault'?'ASSAULT':sq.stance==='fast'?'FAST':'';
+  if(tag&&(mine||G.phase==='battle')){ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.7)';ctx.strokeText(tag,q.x,q.y-15);ctx.fillStyle=sq.pinned||tag==='BROKEN'||tag==='FALLING BACK'?'#ff8a70':tag==='SHAKEN'?'#ffb070':tag==='JOINING'?'#9fe39a':tag==='AMBUSH'?'#9fd3ff':tag==='ASSAULT'?'#ff9f6b':'#ffd27a';ctx.fillText(tag,q.x,q.y-15);}
+  if(mode3d)for(const w of sq.wounded){if(!visible(w))continue;const p=proj(w.x,w.y,2);if(!p.ok)continue;ctx.fillStyle='#fff';ctx.fillRect(p.x-4,p.y-9,8,8);ctx.fillStyle='#e0332a';ctx.fillRect(p.x-3,p.y-6,6,2);ctx.fillRect(p.x-1,p.y-8,2,6);}}}
 function lowAmmoDot(x,y,u){if(u.nation!==G.player)return;const f=u.ammo/u.maxAmmo;if(f>=.25)return;ctx.fillStyle=f<=0?'#e0533f':'#f0a03c';ctx.beginPath();ctx.arc(x,y,2.6,0,6.283);ctx.fill();}
 function render2D(){
  const w=SW,h=SH,s=cam.s,px=1/s,bat=isBat();
@@ -1437,6 +1557,8 @@ function render2D(){
  ctx.globalAlpha=1;
  for(const u of G.units){if(!visible(u))continue;const t=T[u.type],n=NAT[u.nation];const sz=Math.max(t.size,(u.type==='inf'?2.6:4.5)*px);
   const isSel=G.sel.has(u.id),hit=u.hitT&&G.time-u.hitT<.2;
+  if(u.wounded){const r=sz*.8;ctx.fillStyle=n.dark;ctx.strokeStyle=n.color;ctx.lineWidth=1*px;ctx.beginPath();ctx.ellipse(u.x,u.y,r*1.3,r*.7,u.heading,0,6.283);ctx.fill();ctx.stroke();
+   ctx.strokeStyle='#ff4a3d';ctx.lineWidth=Math.max(1,1.2*px);ctx.beginPath();ctx.moveTo(u.x-r*.7,u.y);ctx.lineTo(u.x+r*.7,u.y);ctx.moveTo(u.x,u.y-r*.7);ctx.lineTo(u.x,u.y+r*.7);ctx.stroke();continue;}
   ctx.fillStyle=hit?'#fff':n.color;ctx.strokeStyle=n.dark;ctx.lineWidth=1.3*px;ctx.beginPath();
   if(u.type==='inf')ctx.arc(u.x,u.y,sz,0,6.283);
   else if(u.type==='art'){const a=sz*.75;ctx.rect(u.x-a,u.y-a,a*2,a*2);}
