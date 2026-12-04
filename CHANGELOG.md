@@ -1,5 +1,12 @@
 # Changelog
 
+## v16: Casualty care reworked
+- **Wounded stay down:** a wounded soldier can no longer move with his squad.
+- **Covering fire and medics:** the squad halts and gives covering fire (30% faster reloads) while up to 2 squadmates run to the wounded. Under fire, a medic drags him to cover within 30 m first, then patches him up to 75% health in 30 s.
+- **Leaving the wounded:** squads that are assaulting, bounding or falling back leave their wounded and go back for them (within 300 m) once they halt.
+- **Full health only at HQ:** men heal from 75% to 100% only out of contact near an HQ their nation holds. The green supply zone no longer heals.
+- **AI:** sends battered attack squads home to heal between attacks.
+
 ## v15: Detailed, animated AT guns and artillery
 - **AT gun crew (3D):** three jointed soldiers serve the gun: the gunner crouches at the sight, the loader swings a shell into the breech during the reload and the ammo bearer kneels by the crates. They duck when it fires and push the gun when it moves. The wheels turn with distance.
 - **Artillery (3D):** rebuilt as a detailed 105 mm howitzer with spoked wheels, double shield, recuperator and split trails with spades. The barrel elevates with range (15° to 60°), recoils and flashes.
