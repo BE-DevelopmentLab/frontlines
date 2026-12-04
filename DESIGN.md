@@ -233,9 +233,9 @@ Each soldier has suppression from 0 to 1. It decays 0.1 per second (faster with 
 - **Medics:** the nearest squadmates run to the wounded, up to 2 at a time. The squad leader only goes if he's the last man.
 - **Drag to cover:** if the squad is in contact or was hit in the last 3 s and the wounded man isn't in cover (woods, trench, fort, building or crater), the medic drags him to the best cover within 30 m, away from the enemy, at 35% of walking pace.
 - **Treatment:** 30 s (shortened by the rank's healing speed). He returns to duty at **75%** HP. Treatment works anywhere, under fire too.
-- **Leaving the wounded:** a squad that is assaulting, bounding (moving in contact in Normal stance) or falling back leaves its wounded for now and carries on. Once it halts, it goes back for any of its wounded within 300 m. Wounded left further away bleed out.
+- **Leaving the wounded:** a squad that is assaulting, moving in Move fast stance, bounding (moving in contact in Normal stance) or falling back leaves its wounded for now and carries on. Once it halts, it goes back for any of its wounded within 300 m. Wounded left further away bleed out.
 - **Back to 100%:** only out of contact (10 s) with the squad leader within 250 m of an HQ the nation holds. Men there regain 0.2 HP/s.
-- **Orders:** a squad covering a casualty holds until he's treated, even if ordered to move (it moves off afterwards). Switch it to Assault to leave him.
+- **Orders:** a squad covering a casualty holds until he's treated, even if ordered to move (it moves off afterwards). Switch it to Assault or Move fast to leave him.
 - **Squad wiped:** if no one in a squad is left standing, the nearest friendly squad within 300 m takes in its wounded. If there is none, they are left behind and bleed out.
 - Kills credit goes to the shooter when the man goes down, wounded or dead. The nation's kill tally counts deaths only.
 
