@@ -102,9 +102,9 @@ const NAT=[
 ];
 const T={
  inf:{name:'Infantry',cost:25/9,hp:10,speed:4,range:300,sight:300,eye:1.8,reload:6,size:3.5,ammo:40,resup:.4},
- art:{name:'Artillery',cost:100,hp:25,speed:2,range:750,minRange:100,sight:250,eye:2.5,reload:12,size:7,deploy:5,ammo:16,resup:.08},
+ art:{name:'Artillery',cost:100,hp:25,speed:2,range:1000,minRange:150,sight:250,eye:2.5,reload:12,size:7,deploy:5,ammo:16,resup:.08},
  at:{name:'Anti-tank gun',cost:40,hp:25,speed:1.5,range:500,sight:250,eye:1.2,reload:6,size:6,deploy:6,ammo:30,resup:.1},
- tank:{name:'Tank',cost:150,hp:35,speed:10,range:300,sight:300,eye:3,reload:10,size:9,ammo:24,resup:.15},
+ tank:{name:'Tank',cost:150,hp:35,speed:10,range:400,sight:300,eye:3,reload:8,size:9,ammo:24,resup:.15},
 };
 const BUDGET=1000,BONUS=500,TRENCH_BUDGET=800,FORT_MAX=3,FORT_R=14,TRENCH_HALF=6,SLOT_SP=8,BLD_EYE=4;
 const SUP_FULL=7,SUP_MAX=14; // supply reach, in 100 m cells (road cells count half)
@@ -122,20 +122,25 @@ const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 function gauss(){return Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random());}
 function lerpTable(tab,d){if(d<=tab[0][0])return tab[0][1];for(let i=1;i<tab.length;i++){if(d<=tab[i][0]){const[a,av]=tab[i-1],[b,bv]=tab[i];return av+(bv-av)*(d-a)/(b-a);}}return 0;}
-// Automatic rifleman: 3-round bursts every 5 s, each round at 45% of a rifleman's accuracy; same 10-HP rounds; extra suppression.
-const AR={burst:3,reload:5,accMul:.45,ammo:150};
+// Automatic rifleman: 5-round bursts every 5 s, each round at 25% of a rifleman's accuracy; same 10-HP rounds; extra suppression.
+const AR={burst:5,reload:5,accMul:.25,ammo:250};
 // Hand grenade: thrown 8-30 m (35 m on assault), lands ~2.5 s later with scatter of 1.5 m + 8% of the throw.
 // Damage as a share of an infantryman's 10 HP: 100% within 3 m, 60% to 6 m, 25% to 10 m; artillery crews take half; no effect on tanks.
 // It lands in trenches and forts, so their cover does not reduce it; a soldier inside a building is hit at 30% unless the grenade lands inside.
 const GREN={min:8,range:30,assault:35,fuse:2.5,kill:3,mid:6,max:10};
-// AT grenade (grenadiers, 3 each): heavy charge thrown up to 25 m, lands in ~1.2 s, must strike within 4 m of the vehicle; 12 damage, so 3 hits kill a 35-HP tank.
-const ATG={range:25,fly:1.2,hit:4,dmg:12};
+// AT grenade (grenadiers, 3 each): heavy charge thrown up to 20 m, lands in ~1.2 s, must strike within 4 m of the vehicle; 12 damage, so 3 hits kill a 35-HP tank.
+const ATG={range:20,fly:1.2,hit:4,dmg:12};
 // AT gun (PaK 40 style towed 75 mm): 500 m, 1 round / 6 s, 6 s to emplace after moving. Hit on a tank: 18 damage and wrecked tracks (half speed); a second hit kills.
 // Low silhouette: enemies only spot it within 220 m unless it fired in the last 8 s.
-const ATGUN={dmg:18,acc:[[0,.9],[200,.85],[350,.7],[500,.5]],spot:220,reveal:8};
+const ATGUN={dmg:18,movMul:.7,acc:[[0,.9],[200,.85],[350,.7],[500,.5]],spot:220,reveal:8};
 const SMOKE={r:16,life:45,throw:25};
-const INF_ACC=[[0,1],[50,1],[100,.8],[250,.6],[300,.25]];
-const TANK_ACC=[[0,.9],[150,.9],[200,.85],[300,.75]];
+const INF_ACC=[[0,.9],[50,.8],[100,.55],[200,.25],[300,.1]];
+const TANK_ACC=[[0,.9],[200,.8],[300,.6],[400,.4]];
+// Tank: moving fire x0.4 (no stabilisers). AP vs tanks: 12 damage on a hit (3 kill). HE vs everything else: 75 mm falloff, shared with the AT gun's HE.
+const TANKGUN={movMul:.4,ap:12};
+const HE_FALL=r=>r<=5?1:r<=10?.5:r<=15?.2:0;
+// Artillery blast as a share of max HP: infantry, guns (artillery and AT crews), tanks (near-direct hits only).
+const ART_PCT={inf:r=>r<=10?1:r<=20?.75:r<=35?.5:r<=40?.2:0,gun:r=>r<=10?.75:r<=20?.5:r<=35?.25:0,tank:r=>r<=6?.6:r<=12?.25:0};
 const centroid=l=>{let x=0,y=0;for(const u of l){x+=u.x;y+=u.y;}return{x:x/l.length,y:y/l.length};};
 
 // ================= terrain & features =================
@@ -428,7 +433,7 @@ function gridPos(cx,cy,n,sp,d){const cols=Math.max(1,Math.ceil(Math.sqrt(n*2))),
 function dry(p){if(!WATER[fIdx(p.x,p.y)])return;for(let r=10;r<200;r+=10)for(let a=0;a<6.28;a+=.5){const x=p.x+Math.cos(a)*r,y=p.y+Math.sin(a)*r;if(inMap(x,y)&&!WATER[fIdx(x,y)]){p.x=x;p.y=y;return;}}}
 function mkUnit(n,type,x,y,role){const t=T[type];const u={id:G.nextId++,nation:n,type,x,y,hp:t.hp,maxHp:t.hp,route:[],hold:false,
  cool:Math.random()*t.reload,heading:0,moving:false,deployT:99,focus:null,mission:null,cover:null,onTrench:false,role:role||null,home:null,off:{x:0,y:0},slot:null,
- vkey:-1,vcells:null,losT:0,losOK:true,firedT:-99,spotC:[-9,-9,-9],spotR:[false,false,false],tracked:false,atg:0,ammo:t.ammo,maxAmmo:t.ammo,resupAcc:0,sup:0,squad:null,indiv:false,ft:null,fhold:false,role2:null,gren:0,maxGren:0,smoke:0,grenAcc:0};
+ vkey:-1,vcells:null,losT:0,losOK:true,firedT:-99,spotC:[-9,-9,-9],spotR:[false,false,false],tracked:false,haltT:0,atg:0,ammo:t.ammo,maxAmmo:t.ammo,resupAcc:0,sup:0,squad:null,indiv:false,ft:null,fhold:false,role2:null,gren:0,maxGren:0,smoke:0,grenAcc:0};
  G.units.push(u);G.byId.set(u.id,u);return u;}
 const SQ_ROLES=['sl','tl','ar','gr','rm','tl','ar','gr','rm'],ROLE_NAME={sl:'squad leader',tl:'team leader',ar:'automatic rifleman',gr:'grenadier',rm:'rifleman'};
 function mkSquad(n,units,role){const sq={id:G.nextSq++,n,members:units,mode:'idle',route:[],dest:null,form:'wedge',hd:0,bt:0,bTeam:0,ct:Math.random(),contact:false,pinned:false,role:role||null,off:disc(120),stance:'normal',sprung:false,smokedAt:-99};
@@ -587,6 +592,7 @@ function moveUnit(u,dt){
   else{if(G.time-u.losT>.5){u.losT=G.time;u.losOK=los(u,f,eyeOf(u));}const d=dist(u,f);if(d>t.range*.85||!u.losOK)goal=f;}}
  else if(u.route.length&&!u.hold)goal=u.route[0];
  u.moving=false;
+ if(u.haltT>G.time)goal=null; // halted to fire
  if(goal){const dx=goal.x-u.x,dy=goal.y-u.y,d=Math.hypot(dx,dy);
   if(d<stopR&&!u.focus){if(!fol){u.route.shift();if(!u.route.length&&u.slot&&last){u.x=u.slot.x;u.y=u.slot.y;}}}
   else if(d>=.5){const ux=dx/d,uy=dy/d,slope=(hAt(u.x+ux*5,u.y+uy*5)-hAt(u.x,u.y))/5;
@@ -693,6 +699,7 @@ function tryFire(u){
  if(!tgt){u.cool=.4+Math.random()*.4;return;}
  if(u.type==='inf'&&u.gren>0&&dist(u,tgt)<=(st==='assault'?GREN.assault:GREN.range)+5){const g=grenadeTarget(u,st==='assault'?GREN.assault:GREN.range,st==='assault');if(g){throwGrenade(u,g);return;}}
  if(u.role2==='ar'){arBurst(u,tgt);return;}
+ if(u.type==='tank'&&u.moving&&u.nation!==G.player){u.haltT=G.time+3;u.cool=.8;return;} // AI tanks halt to shoot: no stabilisers
  const d=dist(u,tgt),endSkip=tgt.cover==='bld'?12:5;u.heading=Math.atan2(tgt.y-u.y,tgt.x-u.x);u.ammo--;
  if(u.type==='inf'){
   const hit=Math.random()<lerpTable(INF_ACC,d)*heightMod(u,tgt)*hitMod(tgt)*(u.moving?.5:1)*(1-.5*u.sup);
@@ -703,7 +710,7 @@ function tryFire(u){
   else if(hit)damage(tgt,tgt.type==='inf'?10:tgt.type==='tank'?0:6.25,u.nation);
   G.fx.push({k:'tracer',x1:u.x,y1:u.y,x2:ex,y2:ey,age:0,life:.18,n:u.nation});
  }else{
-  const hit=Math.random()<lerpTable(TANK_ACC,d)*heightMod(u,tgt)*(u.moving?.75:1);let ix=tgt.x,iy=tgt.y;
+  const hit=Math.random()<lerpTable(TANK_ACC,d)*heightMod(u,tgt)*(u.moving?TANKGUN.movMul:1);let ix=tgt.x,iy=tgt.y;
   if(!hit){const a=Math.random()*6.28,m=7+Math.random()*18;ix+=Math.cos(a)*m;iy+=Math.sin(a)*m;}
   const blk=intercept(u,{x:ix,y:iy},endSkip);if(blk){ix=blk.x;iy=blk.y;}
   G.proj.push({kind:'tank',n:u.nation,sx:u.x,sy:u.y,x:ix,y:iy,age:0,dur:Math.max(.05,dist(u,{x:ix,y:iy})/700)});
@@ -724,7 +731,7 @@ function atFire(u,t){
  if(!tgt){u.cool=.5;return;}
  const d=dist(u,tgt);u.heading=Math.atan2(tgt.y-u.y,tgt.x-u.x);u.ammo--;u.firedT=G.time;
  let ix=tgt.x,iy=tgt.y,hit=false;
- if(tgt.type==='tank'){hit=Math.random()<lerpTable(ATGUN.acc,d)*heightMod(u,tgt)*(tgt.moving?.8:1);}
+ if(tgt.type==='tank'){hit=Math.random()<lerpTable(ATGUN.acc,d)*heightMod(u,tgt)*(tgt.moving?ATGUN.movMul:1);}
  else hit=Math.random()<lerpTable(ATGUN.acc,d)*.8*heightMod(u,tgt);
  if(!hit){const a=Math.random()*6.28,m=5+Math.random()*16;ix+=Math.cos(a)*m;iy+=Math.sin(a)*m;}
  const blk=intercept(u,{x:ix,y:iy},5);if(blk){ix=blk.x;iy=blk.y;hit=false;}
@@ -765,7 +772,7 @@ function explode(p){
   G.fx.push({k:'boom',x:p.x,y:p.y,r:tk?11:8,age:0,life:.5});addCrater(p.x,p.y,2);return;}
  if(p.kind==='atgun'){const tk=p.tgt!=null?G.byId.get(p.tgt):null;
   if(tk&&tk.hp>0){if(!tk.tracked&&tk.hp-ATGUN.dmg>0){tk.tracked=true;if(tk.nation===G.player||p.n===G.player)log(tk.nation===G.player?'One of your tanks has wrecked tracks.':'Anti-tank hit: enemy tank slowed.',G.player);}damage(tk,ATGUN.dmg,p.n);G.fx.push({k:'boom',x:p.x,y:p.y,r:10,age:0,life:.5});}
-  else{for(const e of G.units){const r=Math.hypot(e.x-p.x,e.y-p.y);if(r<15&&e.type!=='tank')e.sup=Math.min(1,e.sup+.3*(1-r/15));if(e.nation===p.n&&!G.ff)continue;if(r<=5&&e.type!=='tank')damage(e,10*splashMod(e),p.n);}G.fx.push({k:'boom',x:p.x,y:p.y,r:7,age:0,life:.45});}
+  else{for(const e of G.units){const r=Math.hypot(e.x-p.x,e.y-p.y);if(r<15&&e.type!=='tank')e.sup=Math.min(1,e.sup+.3*(1-r/15));if(e.nation===p.n&&!G.ff)continue;{const q=HE_FALL(r);if(q&&e.type!=='tank')damage(e,10*q*splashMod(e),p.n);}}G.fx.push({k:'boom',x:p.x,y:p.y,r:7,age:0,life:.45});}
   addCrater(p.x,p.y,2.5);return;}
  if(p.kind==='gren'){const inB=bldUnder(p.x,p.y);
   for(const e of G.units){if(e.type==='tank')continue;const r=Math.hypot(e.x-p.x,e.y-p.y);if(r<15)e.sup=Math.min(1,e.sup+.45*(1-r/15));
@@ -776,11 +783,11 @@ function explode(p){
  if(p.kind==='art'){
   for(const e of G.units){const r=Math.hypot(e.x-p.x,e.y-p.y);if(r<60&&e.type!=='tank')e.sup=Math.min(1,e.sup+.6*(1-r/60)*(e.cover?.5:1));
    if(e.nation===p.n&&!G.ff)continue;if(r>40)continue;
-   const pct=e.type==='inf'?(r<=10?1:r<=20?.75:r<=35?.5:.2):(r<=10?.75:r<=20?.5:r<=35?.25:0);
+   const pct=(e.type==='inf'?ART_PCT.inf:e.type==='tank'?ART_PCT.tank:ART_PCT.gun)(r);
    if(pct)damage(e,pct*e.maxHp*splashMod(e),p.n);}
   G.fx.push({k:'boom',x:p.x,y:p.y,r:40,age:0,life:.9});addCrater(p.x,p.y,5.5);
  }else{
-  for(const e of G.units){const r=Math.hypot(e.x-p.x,e.y-p.y);if(r<20&&e.type!=='tank')e.sup=Math.min(1,e.sup+.35*(1-r/20));if(e.nation===p.n&&!G.ff)continue;if(r<=5)damage(e,10*splashMod(e),p.n);}
+  for(const e of G.units){const r=Math.hypot(e.x-p.x,e.y-p.y);if(r<20&&e.type!=='tank')e.sup=Math.min(1,e.sup+.35*(1-r/20));if(e.nation===p.n&&!G.ff)continue;if(e.type==='tank'){if(r<=5)damage(e,TANKGUN.ap,p.n);}else{const q=HE_FALL(r);if(q)damage(e,10*q*splashMod(e),p.n);}}
   G.fx.push({k:'boom',x:p.x,y:p.y,r:7,age:0,life:.45});addCrater(p.x,p.y,2);}
 }
 function addCrater(x,y,r){const deb=[];for(let i=0;i<7;i++)deb.push([Math.random()*6.283,1.3+Math.random()*1.1,.35+Math.random()*.25*r]);G.craters.push({x,y,r,deb});if(G.craters.length>600)G.craters.shift();}
@@ -931,7 +938,7 @@ const fmtTime=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')
 
 // ================= side panel =================
 let panelDirty=true;const side=document.getElementById('side');
-function tstats(k){return k==='sq'?'9 soldiers for 25 pts: squad leader + two fire teams (team leader, automatic rifleman, grenadier, rifleman). 10 HP each · 4 m/s · rifles 300 m, 1 shot / 6 s · automatic rifles fire 3-round bursts every 5 s · 2 hand grenades each · grenadiers carry 3 AT grenades (25 m throw, 3 hits kill a tank) · leaders carry smoke':k==='at'?'Towed 75 mm anti-tank gun (PaK 40 style). 25 HP · 1.5 m/s · 500 m · 1 round / 6 s · 6 s to emplace · first hit wrecks a tank\'s tracks (half speed), second hit kills · hard to spot beyond 220 m until it fires · HE against infantry':k==='art'?'25 HP · 2 m/s · 100–750 m · 1 shell / 12 s · 16 shells · 40 m blast · fires only at what your troops can see':'35 HP · 10 m/s · 300 m · 1 round / 10 s · 24 rounds · 5 m blast';}
+function tstats(k){return k==='sq'?'9 soldiers for 25 pts: squad leader + two fire teams (team leader, automatic rifleman, grenadier, rifleman). 10 HP each · 4 m/s · rifles 300 m, 1 shot / 6 s · automatic rifles fire 5-round bursts every 5 s · 2 hand grenades each · grenadiers carry 3 AT grenades (20 m throw, 3 hits kill a tank) · leaders carry smoke':k==='at'?'Towed 75 mm anti-tank gun (PaK 40 style). 25 HP · 1.5 m/s · 500 m · 1 round / 6 s · 6 s to emplace · first hit wrecks a tank\'s tracks (half speed), second hit kills · hard to spot beyond 220 m until it fires · HE against infantry':k==='art'?'25 HP · 2 m/s · 150–1000 m · 1 shell / 12 s · 16 shells · 40 m blast · fires only at what your troops can see':'35 HP · 10 m/s · 400 m (needs a spotter past 300 m) · 1 round / 8 s · stops to fire for accuracy · 24 rounds · HE out to 15 m · 3 AP hits kill a tank';}
 function buyRows(b,budget,prefix){const left=budget-spentOf(b);
  return['sq','at','art','tank'].map(k=>`<div class="unitrow"><div class="row"><b>${k==='sq'?'Infantry squad':T[k].name}</b><span class="stats">${COSTS[k]} pts · ${k==='sq'?'circles':k==='art'?'square':k==='at'?'diamond':'triangle'}</span></div>
   <div class="stats">${tstats(k)}</div>

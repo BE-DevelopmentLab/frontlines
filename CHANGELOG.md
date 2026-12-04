@@ -1,5 +1,14 @@
 # Changelog
 
+## v12: Weapon rebalance
+- **Rifles:** accuracy 90% point blank, 80% at 50 m, 55% at 100 m, 25% at 200 m, 10% at 300 m (was 100/80/60/25% at 50/100/250/300 m). Open firefights at 250 m now last about 40 s instead of 15.
+- **Automatic rifle:** 5-round bursts every 5 s at 25% of rifle accuracy, 250 rounds (was 3 rounds at 45%, 150 rounds). More suppression, similar lethality.
+- **Tanks:** range 400 m (was 300), reload 8 s (was 10), accuracy 90/80/60/40% at 0/200/300/400 m, firing on the move × 0.4 (was × 0.75). AP against tanks does 12 (3 hits kill, was 4). HE now falls off: 100% within 5 m, 50% to 10 m, 20% to 15 m.
+- **AI tanks** halt for 3 s to fire instead of shooting on the move.
+- **AT guns:** × 0.7 against a moving tank (was × 0.8); HE uses the new falloff.
+- **AT grenades:** thrown up to 20 m (was 25).
+- **Artillery:** range 150–1000 m (was 100–750). Against tanks only near-direct hits count: 60% of HP within 6 m, 25% to 12 m.
+
 ## v11: Brandywine replaces Kursk
 - **Map:** Brandywine, 11 September 1777, replaces Kursk / Prokhorovka. Brandywine Creek runs south through its valley; its West and East Branches meet at the forks near the top of the board. East of the creek are Osborne's Hill, Birmingham Hill with the meeting house, and Dilworth; Chadds Ford hamlet sits where the Great Nottingham Road crosses. Units stay WWII-era.
 - **Fords:** a new map feature. The creek is too deep for vehicles except at 7 fords: Trimble's (West Branch), Jefferis' (East Branch), Buffington's, Jones's, Brinton's, Chadds Ford and Pyle's. Fords are shallow and slow (infantry 35%, vehicles 25%), have no bridge, and are named in the hover readout.
