@@ -715,7 +715,7 @@ function tryFire(u){
   if(!aim){u.cool=.6;return;}
   const d=dist(u,aim),sg=5+.03*d;const ix=aim.x+gauss()*sg,iy=aim.y+gauss()*sg;
   G.proj.push({kind:'art',n:u.nation,sx:u.x,sy:u.y,x:ix,y:iy,age:0,dur:1.5+d/250});
-  G.fx.push({k:'flash',x:u.x,y:u.y,r:10,age:0,life:.25,n:u.nation});u.ammo--;u.cool=t.reload*(.9+Math.random()*.2);return;}
+  G.fx.push({k:'flash',x:u.x,y:u.y,r:10,age:0,life:.25,n:u.nation});u.ammo--;u.firedT=G.time;u._aimD=d;u.cool=t.reload*(.9+Math.random()*.2);return;}
  const sq=u.squad,st=sq?sq.stance:'normal';
  if(st==='hold'&&!sq.sprung){u.cool=.5;return;} // ambush: hold fire until sprung
  if(u.atg>0){const tk=atgTarget(u);if(tk){throwATG(u,tk);return;}}
@@ -726,7 +726,7 @@ function tryFire(u){
  if(u.type==='inf'&&u.gren>0&&dist(u,tgt)<=(st==='assault'?GREN.assault:GREN.range)+5){const g=grenadeTarget(u,st==='assault'?GREN.assault:GREN.range,st==='assault');if(g){throwGrenade(u,g);return;}}
  if(u.role2==='ar'){arBurst(u,tgt);return;}
  if(u.type==='tank'&&u.moving&&u.nation!==G.player){u.haltT=G.time+3;u.cool=.8;return;} // AI tanks halt to shoot: no stabilisers
- const d=dist(u,tgt),endSkip=tgt.cover==='bld'?12:5;u.heading=Math.atan2(tgt.y-u.y,tgt.x-u.x);u.ammo--;
+ const d=dist(u,tgt),endSkip=tgt.cover==='bld'?12:5;u.heading=Math.atan2(tgt.y-u.y,tgt.x-u.x);u.ammo--;u.firedT=G.time;
  if(u.type==='inf'){
   const hit=Math.random()<lerpTable(INF_ACC,d)*heightMod(u,tgt)*hitMod(tgt)*(u.moving?.5:1)*(1-.5*u.sup);
   if(tgt.type!=='tank')tgt.sup=Math.min(1,tgt.sup+(hit?.2:.12)*(tgt.cover?.5:1));
@@ -764,7 +764,7 @@ function atFire(u,t){
  G.proj.push({kind:'atgun',n:u.nation,sx:u.x,sy:u.y,x:ix,y:iy,age:0,dur:Math.max(.05,dist(u,{x:ix,y:iy})/800),tgt:hit&&tgt.type==='tank'?tgt.id:null});
  G.fx.push({k:'flash',x:u.x+Math.cos(u.heading)*9,y:u.y+Math.sin(u.heading)*9,r:8,age:0,life:.2,n:u.nation});
  u.cool=t.reload*(.9+Math.random()*.2);}
-function arBurst(u,tgt){const d=dist(u,tgt),n=Math.min(AR.burst,u.ammo),endSkip=tgt.cover==='bld'?12:5;u.heading=Math.atan2(tgt.y-u.y,tgt.x-u.x);u.ammo-=n;
+function arBurst(u,tgt){const d=dist(u,tgt),n=Math.min(AR.burst,u.ammo),endSkip=tgt.cover==='bld'?12:5;u.heading=Math.atan2(tgt.y-u.y,tgt.x-u.x);u.ammo-=n;u.firedT=G.time;
  const acc=lerpTable(INF_ACC,d)*heightMod(u,tgt)*hitMod(tgt)*(u.moving?.5:1)*(1-.5*u.sup)*AR.accMul;
  for(let k=0;k<n;k++){const hit=Math.random()<acc;let ex=tgt.x,ey=tgt.y;if(!hit){const a=Math.random()*6.28;ex+=Math.cos(a)*(5+Math.random()*12);ey+=Math.sin(a)*(5+Math.random()*12);}
   const blk=intercept(u,{x:ex,y:ey},endSkip);if(blk){ex=blk.x;ey=blk.y;}else if(hit&&tgt.hp>0)damage(tgt,tgt.type==='inf'?10:tgt.type==='tank'?0:6.25,u.nation);
@@ -1178,23 +1178,139 @@ const toWorld2=(sx,sy)=>({x:cam.x+sx/cam.s,y:cam.y+sy/cam.s});
 // ---- 3D engine (true 1:1 relief) ----
 // ---- unit models: low-poly kits built from instanced parts (forward = +x, up = +y, right = +z) ----
 const MSCALE={inf:1.7,tank:1.15,at:1.4,art:1.4};
+// ---- unit skeletons and procedural animation (v14) ----
+// Each skeleton bone: [parent, x, y, z, scale] offset from its parent. Pose functions fill per-bone rotations (degrees for x and z, radians for y)
+// and extra translations. Positive z rotation swings a limb forward (+x, the way the unit faces).
+const manBones=(h,par,y,sc)=>[[par,0,y,0,sc],[h,0,.1,0],[h+1,.01,.6,0],[h+1,0,.44,.22],[h+3,0,-.29,0],[h+4,0,-.27,-.14],[h+1,0,.44,-.22],[h+6,0,-.29,0],[h,0,-.06,-.1],[h+8,0,-.42,0],[h,0,-.06,.1],[h+10,0,-.42,0]];
+const CREW_SC=1.2; // gun models are drawn smaller than infantry (MSCALE), so crews are scaled up to match soldiers
+const SKEL={inf:[[-1,0,0,0],...manBones(1,0,.95,1)],
+ tank:[[-1,0,0,0],[0,0,0,0],[1,.2,2.02,0],[2,1.25,.42,0],[3,.2,0,0],[1,0,0,0],[1,0,0,0]],
+ at:[[-1,0,0,0],[0,0,0,0],...manBones(2,1,0,CREW_SC),...manBones(14,1,0,CREW_SC),...manBones(26,1,0,CREW_SC)],
+ art:[[-1,0,0,0],[0,0,0,0],[1,.15,1.2,0],[2,0,0,0],...manBones(4,1,0,CREW_SC),...manBones(16,1,0,CREW_SC),...manBones(28,1,0,CREW_SC),...manBones(40,1,0,CREW_SC)]};
+const NB=64,ANIM={rx:new Float32Array(NB),ry:new Float32Array(NB),rz:new Float32Array(NB),tx:new Float32Array(NB),ty:new Float32Array(NB),tz:new Float32Array(NB)};
+// Poses one figure whose hips are bone h. st: wounded | prone | walk | run | kneel | kneelfire | ease | push | gunner | load | duck | spot
+// ph: stride phase (from distance covered), kick: 0-1 recoil of the last shot, sw: 0-1 progress of a loading swing
+function poseMan(A,h,st,ph,kick,sw){
+ const s=(k,z,x)=>{A.rz[h+k-1]=z||0;A.rx[h+k-1]=x||0;};
+ const aim=()=>{s(4,50-kick*6,-8);s(5,40);s(7,78,12);s(8,12);s(6,-90+kick*5);s(3,-8);};
+ const kneel=()=>{A.ty[h]+=-.43;s(11,-12);s(12,-105);s(9,82);s(10,-88);};
+ const stride=(a)=>{const sn=Math.sin(ph),cs=Math.cos(ph);s(9,sn*a);s(11,-sn*a);s(10,-Math.max(0,-cs)*a*1.5-4);s(12,-Math.max(0,cs)*a*1.5-4);A.ty[h]+=Math.abs(sn)*.03;return sn;};
+ if(st==='wounded'){s(4,8);s(5,10);s(7,-8);s(8,10);s(6,80);s(9,4);s(11,-4);s(10,-10);s(12,-20);return;}
+ if(st==='prone'||st==='pronefire'||st==='crawl'){const w=st==='crawl'?Math.sin(ph*.7):0;A.ty[h]+=-.79;s(1,-86);s(3,62);
+  s(9,6+w*14);s(10,-12-Math.max(0,w)*50);s(11,6-w*14);s(12,-12-Math.max(0,-w)*50);
+  if(st==='pronefire'){s(4,150,-8);s(5,30);s(7,165,10);s(8,12);s(6,-92+kick*5);}else{s(4,150-w*18,-10);s(5,28);s(7,150+w*18,10);s(8,30);s(6,-92);}return;}
+ if(st==='walk'||st==='run'){const run=st==='run',sn=stride(run?40:24);A.ty[h]-=run?.07:.02;A.rz[h+1]=run?-16:-4;
+  s(4,22+sn*4,-10);s(5,78);s(7,38-sn*4,14);s(8,62);s(6,-58,8);s(3,run?12:2);return;}
+ if(st==='push'){stride(30);A.ty[h]-=.1;A.rz[h+1]=-28;s(4,75,-6);s(5,15);s(7,75,6);s(8,15);s(3,20);return;}   // leaning into the gun's trail or wheel
+ if(st==='kneelfire'){kneel();A.rz[h+1]=-10+kick*6;aim();return;}
+ if(st==='kneel'){kneel();A.rz[h+1]=-6;s(4,22,-10);s(5,78);s(7,38,14);s(8,62);s(6,-58,8);return;}
+ if(st==='gunner'){kneel();A.rz[h+1]=-12+kick*8;s(4,62,-8);s(5,28);s(7,62,8);s(8,28);s(3,-10);return;}       // hands on the elevation and traverse wheels
+ if(st==='load'){A.ty[h]-=.12;A.rz[h+1]=-20-sw*15;const a=30+sw*60;s(4,a,-14);s(5,70-sw*40);s(7,a,14);s(8,70-sw*40);s(9,10);s(11,-6);s(10,-18);s(12,-18);return;} // crouched, swinging a round into the breech
+ if(st==='duck'){kneel();A.rz[h+1]=-30;s(4,150,40);s(5,130);s(7,150,-40);s(8,130);s(3,-25);return;}        // hands over ears as the gun fires
+ if(st==='spot'){s(9,2);s(11,-2);s(10,-2);s(12,-2);s(4,100,-14);s(5,62);s(7,100,14);s(8,62);s(3,6);return;}  // standing with field glasses
+ s(9,2);s(11,-2);s(10,-2);s(12,-2);s(4,8,-6);s(5,30);s(7,6,8);s(8,20);s(6,-20,6); // at ease
+}
+function poseInf(u,A){
+ const sq=u.squad,rc=G.time-u.firedT,kick=rc>=0&&rc<.3?(rc<.05?rc/.05:1-(rc-.05)/.25):0,firing=rc>=0&&rc<4,ph=u._od*3.2;
+ const prone=sq&&sq.pinned,run=sq&&(sq.stance==='fast'||sq.stance==='assault');
+ poseMan(A,1,u.wounded?'wounded':prone?(u.moving?'crawl':firing?'pronefire':'prone'):u.moving?(run?'run':'walk'):firing?'kneelfire':(u.onTrench||u.cover)?'kneel':'ease',ph,kick,0);
+}
+function poseTank(u,A){
+ const rc=G.time-u.firedT,rec=rc>=0&&rc<.6?(rc<.06?rc/.06:1-(rc-.06)/.54):0;A.tx[4]=-rec*.45;
+ const f=u.focus!=null?G.byId.get(u.focus):null;let tgt=0;if(f){tgt=Math.atan2(f.y-u.y,f.x-u.x)-u.heading;tgt=Math.atan2(Math.sin(tgt),Math.cos(tgt));}
+ const d=Math.atan2(Math.sin(tgt-u._ty),Math.cos(tgt-u._ty));u._ty+=clamp(d,-u._dt*.9,u._dt*.9);A.ry[2]=-u._ty;
+ A.ty[1]=u.moving?Math.sin(u._od*2.4)*.02:0;A.rz[1]=u.moving?Math.sin(u._od*.9)*.6:0;A.rz[3]=2;
+ const s=u._od%.3;A.tx[5]=-s;A.tx[6]=s;
+}
+// Gun crews. Each crew slot: [x, z, facing] when emplaced, then when on the move. Slots drop out as the gun loses HP (see crewUp).
+const CREW={at:{h:[2,14,26],dep:[[-.7,-.75,0,'gunner'],[-.75,.75,0,'load'],[-1.9,1.5,-.5,'kneel']],mov:[[-2.55,-.45,0],[-2.55,.45,0],[-.2,1.45,0]]},
+ art:{h:[4,16,28,40],dep:[[-.9,-.9,0,'gunner'],[-1.25,.75,0,'load'],[-2.4,1.6,-.6,'kneel'],[-1.8,-2.6,.35,'spot']],mov:[[-3.4,-.5,0],[-3.4,.5,0],[-.3,1.6,0],[-.3,-1.6,0]]}};
+const crewUp=(u,i,n)=>u.hp>u.maxHp*i/(n+.5); // gunner always shown; others while the gun has more than i/(n+.5) of its HP
+function poseGun(u,A){
+ const t=T[u.type],C=CREW[u.type],dep=!(u.moving||u.deployT<t.deploy),rc=G.time-u.firedT,kick=rc>=0&&rc<.5?(rc<.05?rc/.05:1-(rc-.05)/.45):0;
+ const cyc=rc>=0?rc/t.reload:9,loading=dep&&cyc>.15&&cyc<.55,sw=loading?Math.sin((cyc-.15)/.4*Math.PI):0;
+ A.ty[1]=u.moving?Math.abs(Math.sin(u._od*1.6))*.03:0;
+ if(u.type==='art'){const el=dep?clamp(18+(u._aimD||600)/1000*42,15,60):4;u._el=(u._el??el)+clamp(el-(u._el??el),-u._dt*15,u._dt*15);A.rz[2]=u._el;A.tx[3]=-kick*.7;}
+ C.h.forEach((h,i)=>{const p=(dep?C.dep:C.mov)[i];A.tx[h]=p[0];A.tz[h]=p[1];A.ry[h]=p[2];A.ty[h]=.95*CREW_SC;
+  let st=u.moving?'push':dep?p[3]:'kneel';
+  if(dep&&kick>.2&&st!=='gunner'&&st!=='spot')st='duck';else if(st==='load'&&!loading)st='kneel';
+  poseMan(A,h,st,u._od*3.2+i*1.3,kick,sw);A.ty[h]=.95*CREW_SC+(A.ty[h]-.95*CREW_SC)*CREW_SC;});
+}
+const POSE={inf:poseInf,tank:poseTank,at:poseGun,art:poseGun};
+function boneMats(type,u,R){const sk=SKEL[type],A=ANIM,BM=R.bones[type],n=sk.length;
+ A.rx.fill(0,0,n);A.ry.fill(0,0,n);A.rz.fill(0,0,n);A.tx.fill(0,0,n);A.ty.fill(0,0,n);A.tz.fill(0,0,n);POSE[type](u,A);
+ for(let i=1;i<n;i++){const b=sk[i],d=Math.PI/180,sc=b[4]||1;R.q.setFromEuler(R.e.set(A.rx[i]*d,A.ry[i],A.rz[i]*d));
+  BM[i].compose(R.p3.set(b[1]+A.tx[i],b[2]+A.ty[i],b[3]+A.tz[i]),R.q,R.s3.set(sc,sc,sc));if(b[0]>0)BM[i].premultiply(BM[b[0]]);}
+ return BM;}
 function makeModels(){
  const box=new THREE.BoxGeometry(1,1,1),cyl=new THREE.CylinderGeometry(1,1,1,12),sph=new THREE.SphereGeometry(1,10,8),hemi=new THREE.SphereGeometry(1,10,6,0,Math.PI*2,0,Math.PI/2);
  const tcyl=new THREE.CylinderGeometry(.72,1,1,12),o=new THREE.Object3D(),P=(geo,col,p,r,s,when,rec)=>{o.position.set(p[0],p[1],p[2]);o.rotation.set(r[0],r[1],r[2]);o.scale.set(s[0],s[1],s[2]);o.updateMatrix();return{geo,col,m:o.matrix.clone(),when,rec};};
  const Z=[0,0,0],H=Math.PI/2,deployed=u=>!(u.moving||u.deployT<T[u.type].deploy);
+ // bone-attached parts (v14). B: one instance on a bone. M: several instances of one geometry on a bone (one draw call). W: wheel instances that spin
+ // about their own axle at each pivot in a list, by distance travelled / radius. Optional mat 'camo' uses the nation-tinted camouflage material.
+ const B=(bone,geo,col,p,r,s,when,mat)=>Object.assign(P(geo,col,p,r,s,when||null),{bone,mat}),
+  M=(bone,geo,col,list,when,mat)=>Object.assign(P(geo,col,...list[0],when||null),{bone,mat,ms:list.map(x=>P(geo,col,...x).m)}),
+  W=(piv,rad,geo,col,...list)=>Object.assign(P(geo,col,...list[0]),{bone:1,piv,rad,ms:list.map(x=>P(geo,col,...x).m)});
+ const isAR=u=>u.role2==='ar',notAR=u=>u.role2!=='ar';
+  // one soldier figure on bones h..h+11 (hips, torso, head, R shoulder, R elbow, weapon, L shoulder, L elbow, L hip, L knee, R hip, R knee).
+  // arm: carry the rifle / automatic rifle; show: extra visibility test (gun crews thin out as the gun takes damage)
+ const MAN=(h,arm,show)=>{const BB=(k,geo,col,p,r,s,when,mat)=>B(h+k-1,geo,col,p,r,s,show&&when?u=>show(u)&&when(u):show||when,mat);
+  return[
+   BB(1,box,'nat2',[0,0,0],Z,[.22,.18,.34]),BB(1,box,'#3b2c1e',[0,.08,0],Z,[.24,.06,.36]),BB(1,box,'#3b2c1e',[.13,.08,-.1],Z,[.06,.1,.1]),BB(1,box,'#3b2c1e',[.13,.08,.1],Z,[.06,.1,.1]),
+   BB(2,box,'nat',[0,.25,0],Z,[.24,.48,.38]),BB(2,box,'nat',[.01,.47,0],Z,[.22,.08,.42]),
+   BB(2,box,'nat2',[.125,.38,-.09],Z,[.012,.08,.1]),BB(2,box,'nat2',[.125,.38,.09],Z,[.012,.08,.1]),
+   BB(2,box,'#2e2a22',[.125,.3,-.08],[.35,0,0],[.02,.55,.04]),BB(2,box,'#2e2a22',[.125,.3,.08],[-.35,0,0],[.02,.55,.04]),
+   BB(2,box,'#4a4536',[-.19,.3,0],Z,[.14,.3,.28]),BB(2,box,'#3b2c1e',[-.17,.1,.14],Z,[.12,.14,.08]),BB(2,cyl,'#4c5236',[-.16,.08,-.14],Z,[.05,.14,.05]),
+   BB(2,cyl,'#3d3424',[-.26,.28,0],[H,0,0],[.04,.34,.04]),BB(2,cyl,'#c9a27e',[.01,.56,0],Z,[.05,.08,.05]),
+   BB(3,sph,'#c9a27e',[.01,.1,0],Z,[.1,.12,.095]),BB(3,box,'#c9a27e',[.1,.08,0],Z,[.02,.03,.03]),
+   BB(3,hemi,'helm',[0,.14,0],Z,[.15,.13,.15],u=>u.nation!==2),BB(3,cyl,'helm',[0,.14,0],Z,[.18,.015,.18],u=>u.nation!==2),
+   BB(3,cyl,'helm',[0,.2,0],[0,0,-.1],[.105,.08,.105],u=>u.nation===2),BB(3,box,'helm',[.09,.17,0],Z,[.08,.015,.12],u=>u.nation===2),
+   BB(4,box,'nat',[0,-.14,0],Z,[.11,.3,.11]),BB(5,box,'nat',[0,-.12,0],Z,[.1,.26,.1]),BB(5,box,'#c9a27e',[0,-.28,0],Z,[.08,.08,.07]),
+   BB(7,box,'nat',[0,-.14,0],Z,[.11,.3,.11]),BB(8,box,'nat',[0,-.12,0],Z,[.1,.26,.1]),BB(8,box,'#c9a27e',[0,-.28,0],Z,[.08,.08,.07]),
+   BB(9,box,'nat2',[0,-.2,0],Z,[.15,.42,.15]),BB(10,box,'#2b241b',[0,-.18,0],Z,[.13,.38,.13]),BB(10,box,'#1e1a15',[.05,-.4,0],Z,[.26,.08,.13]),
+   BB(11,box,'nat2',[0,-.2,0],Z,[.15,.42,.15]),BB(12,box,'#2b241b',[0,-.18,0],Z,[.13,.38,.13]),BB(12,box,'#1e1a15',[.05,-.4,0],Z,[.26,.08,.13]),
+   // bolt-action rifle (riflemen, leaders, grenadiers)
+   BB(6,box,'#5a3a22',[.05,0,0],Z,[.75,.05,.04],notAR),BB(6,box,'#5a3a22',[-.35,-.04,0],[0,0,-.15],[.28,.09,.045],notAR),
+   BB(6,cyl,'#2a2a2a',[.55,.02,0],[0,0,H],[.012,.42,.012],notAR),BB(6,box,'#2a2a2a',[0,.04,0],Z,[.12,.03,.03],notAR),BB(6,box,'#2a2a2a',[.04,.06,.04],Z,[.02,.02,.05],notAR),
+   // automatic rifle: heavier receiver, top magazine, bipod
+   BB(6,box,'#5a3a22',[-.32,-.03,0],[0,0,-.12],[.32,.1,.05],isAR),BB(6,box,'#1d1d1a',[.15,.01,0],Z,[.6,.08,.07],isAR),BB(6,cyl,'#1d1d1a',[.7,.02,0],[0,0,H],[.022,.5,.022],isAR),
+   BB(6,box,'#1d1d1a',[.08,.1,0],[0,0,.3],[.14,.14,.03],isAR),BB(6,box,'#1d1d1a',[.75,-.12,-.04],[.3,0,0],[.015,.26,.015],isAR),BB(6,box,'#1d1d1a',[.75,-.12,.04],[-.3,0,0],[.015,.26,.015],isAR),
+   BB(6,box,'#ffd27a',[.9,.02,0],Z,[.16,.08,.08],u=>G.time-u.firedT<.07)].filter((p,i,all)=>arm||i<33);};
+ const WH=[-1,1].flatMap(sd=>Array.from({length:8},(_,i)=>[-2.15+i*.6,.45,sd*1.3])),SP=[[2.75,.95,-1.3],[2.75,.95,1.3]],ID=[[-2.75,.85,-1.3],[-2.75,.85,1.3]];
  return{
-  inf:[ // rifleman: legs, tunic in nation colour, pack, head, helmet, rifle (automatic riflemen get a heavier gun on a bipod)
-   P(box,'dark',[0,.45,0],Z,[.3,.9,.4]),P(box,'nat',[0,1.2,0],Z,[.3,.64,.5]),P(box,'#3d3a2e',[-.21,1.24,0],Z,[.16,.46,.4]),
-   P(sph,'#c9a27e',[.02,1.66,0],Z,[.12,.13,.12]),P(hemi,'helm',[.02,1.7,0],Z,[.19,.15,.19]),
-   P(box,'#2b2a24',[.36,1.24,.17],[0,0,-.12],[1,.06,.06],u=>u.role2!=='ar'),
-   P(box,'#1d1d1a',[.42,1.2,.17],[0,0,-.08],[1.25,.12,.12],u=>u.role2==='ar'),P(box,'#1d1d1a',[.95,1.05,.17],[0,0,.55],[.04,.34,.22],u=>u.role2==='ar')],
-  tank:[ // hull, sloped glacis, tracks, road wheels, turret, mantlet, gun
-   P(box,'nat',[0,1.15,0],Z,[6.2,1.1,3.0]),P(box,'nat',[3.35,.95,0],[0,0,-.55],[1.1,.9,3.0]),
-   P(box,'#26261f',[0,.6,-1.62],Z,[6.9,1.2,.78]),P(box,'#26261f',[0,.6,1.62],Z,[6.9,1.2,.78]),
-   P(cyl,'#3a3a33',[0,.5,-2.03],[H,0,0],[.42,.08,.42]),P(cyl,'#3a3a33',[0,.5,2.03],[H,0,0],[.42,.08,.42]),
-   P(cyl,'nat2',[-.3,2.08,0],Z,[1.5,.9,1.5]),P(box,'nat2',[1.15,2.05,0],Z,[.5,.65,1.0]),
-   P(cyl,'#2f2f29',[3.2,2.08,0],[0,0,-H],[.13,3.8,.13]),P(box,'#2f2f29',[5.15,2.08,0],Z,[.36,.28,.28])],
-  at:[ // PaK 40 style, detailed: tyred wheels with painted rims, axle, cradle, recoil cylinders, spaced V-shield with bevelled top and apron,
+  inf:[...MAN(1,true)],
+  tank:[ // detailed medium tank (v14): camo-painted hull and turret in nation colours, skirts, cupola with commander, grille, exhausts, tools;
+       // tracks with moving cleats, turning road wheels / sprocket / idler; turret turns to its target; gun recoils
+   B(1,box,'nat',[0,1.05,0],Z,[5.6,.9,2.3],0,'camo'),B(1,box,'nat',[0,1.45,0],Z,[5.2,.12,3.1],0,'camo'),
+   B(1,box,'nat',[2.95,1.15,0],[0,0,-.75],[1.1,.18,2.3],0,'camo'),B(1,box,'nat',[-2.85,1.1,0],[0,0,.35],[.6,.16,2.3],0,'camo'),
+   B(1,box,'nat',[.2,1.75,0],Z,[4.2,.55,2.4],0,'camo'),B(1,box,'nat',[2.45,1.72,0],[0,0,-.18],[.5,.5,2.4],0,'camo'),
+   B(1,box,'#2c2b25',[2.66,1.82,-.55],Z,[.06,.14,.35]),B(1,box,'#2c2b25',[2.66,1.82,.55],Z,[.06,.14,.35]),B(1,cyl,'#2c2b25',[2.72,1.7,.7],[0,0,H],[.08,.2,.08]),
+   B(1,box,'#2c2b25',[-2.0,2.05,0],Z,[.9,.06,1.6]),M(1,box,'#1b1a17',[0,1,2,3,4].map(i=>[[-2.35+i*.18,2.09,0],Z,[.04,.02,1.4]])),
+   M(1,cyl,'#3a2f25',[[[-2.95,1.45,.7],[0,0,H],[.12,.4,.12]],[[-2.95,1.45,-.7],[0,0,H],[.12,.4,.12]]]),
+   B(1,box,'#5a3a22',[.6,1.53,1.4],Z,[1.4,.06,.08]),B(1,box,'#3a3a33',[1.4,1.55,1.4],Z,[.25,.1,.08]),B(1,cyl,'#3d3a2e',[-.7,1.56,1.38],[0,0,H],[.05,1.6,.05]),
+   M(1,box,'#2a2823',[0,1,2,3].map(i=>[[2.56,1.56,-.4+i*.27],[0,0,-.18],[.08,.1,.24]])),
+   M(1,box,'nat',[-1,1].flatMap(sd=>[0,1,2,3,4,5].map(i=>[[-2+i*.8,1.3,sd*1.56],Z,[.7,.55,.03]])),0,'camo'),
+   // track bands (static) and cleats (bone 5 bottom run moves back, bone 6 top run moves forward)
+   M(1,box,'#262420',[-1,1].flatMap(sd=>[[[0,.1,sd*1.3],Z,[4.6,.1,.5]],[[0,1.28,sd*1.3],Z,[4.9,.08,.5]],[[2.72,.47,sd*1.3],[0,0,.72],[1.13,.08,.5]],
+     [[-2.68,.47,sd*1.3],[0,0,-.72],[1.1,.08,.5]],[[2.85,1.18,sd*1.3],[0,0,-.45],[.7,.08,.5]],[[-2.85,1.12,sd*1.3],[0,0,.45],[.6,.08,.5]]])),
+   M(5,box,'#46433b',[-1,1].flatMap(sd=>Array.from({length:15},(_,i)=>[[-2.25+i*.3,.04,sd*1.3],Z,[.12,.05,.54]]))),
+   M(6,box,'#46433b',[-1,1].flatMap(sd=>Array.from({length:16},(_,i)=>[[-2.4+i*.3,1.34,sd*1.3],Z,[.12,.05,.54]]))),
+   W(WH,.3,cyl,'#1f1e1b',[[0,0,0],[H,0,0],[.3,.42,.3]]),W(WH,.3,cyl,'#3a3a33',[[0,0,.22],[H,0,0],[.22,.03,.22]],[[0,0,-.22],[H,0,0],[.22,.03,.22]]),
+   W(WH,.3,box,'#55544a',...[0,1,2,3,4,5].flatMap(k=>[[[Math.cos(k)*.14,Math.sin(k)*.14,.24],[0,0,k],[.04,.04,.01]],[[Math.cos(k)*.14,Math.sin(k)*.14,-.24],[0,0,k],[.04,.04,.01]]])),
+   M(1,cyl,'#1f1e1b',[-1,1].flatMap(sd=>[-1.4,0,1.4].map(x=>[[x,1.15,sd*1.3],[H,0,0],[.1,.3,.1]]))),
+   W(SP,.38,cyl,'#3a3a33',[[0,0,0],[H,0,0],[.36,.4,.36]]),W(SP,.38,box,'#3a3a33',...Array.from({length:10},(_,k)=>[[Math.cos(k*.63)*.38,Math.sin(k*.63)*.38,0],[0,0,k*.63],[.09,.09,.44]])),
+   W(ID,.32,cyl,'#3a3a33',[[0,0,0],[H,0,0],[.32,.38,.32]]),
+   // turret (bone 2), gun cradle (3), recoiling barrel (4)
+   B(2,box,'nat2',[0,.42,0],Z,[2.3,.8,1.9],0,'camo'),B(2,box,'nat2',[1.05,.42,0],[0,0,-.2],[.4,.78,1.6],0,'camo'),B(2,box,'nat2',[-1.25,.38,0],Z,[.5,.55,1.75],0,'camo'),
+   B(2,cyl,'nat2',[-.55,.92,-.4],Z,[.36,.25,.36],0,'camo'),B(2,cyl,'#2c2b25',[-.55,1.06,-.4],Z,[.34,.03,.34]),
+   M(2,box,'#2c2b25',[0,1,2,3,4,5].map(k=>[[-.55+Math.cos(k)*.33,.95,-.4+Math.sin(k)*.33],[0,-k,0],[.05,.06,.1]])),
+   B(2,box,'#2b2a26',[-.55,1.2,-.4],Z,[.3,.36,.34]),B(2,sph,'#c9a27e',[-.53,1.5,-.4],Z,[.11,.12,.1]),B(2,cyl,'#1a1a1a',[-.55,1.6,-.4],Z,[.13,.06,.13]),
+   B(2,box,'nat2',[.5,.88,.45],Z,[.5,.04,.5],0,'camo'),M(2,cyl,'#2f2f29',[[[.3,.95,-.95],Z,[.07,.12,.07]],[[.1,.95,-.95],Z,[.07,.12,.07]],[[.3,.95,.95],Z,[.07,.12,.07]]]),
+   B(2,box,'#2f2f29',[.1,.62,.97],Z,[.9,.2,.04]),B(2,box,'#2f2f29',[.1,.62,-.97],Z,[.9,.2,.04]),
+   B(3,box,'nat2',[.1,0,0],Z,[.35,.5,.7],0,'camo'),
+   B(4,cyl,'#3a3a32',[1.6,0,0],[0,0,-H],[.1,3.2,.1]),B(4,cyl,'#3a3a32',[.45,0,0],[0,0,-H],[.14,.8,.14]),B(4,box,'#2f2f29',[3.3,0,0],Z,[.28,.22,.24]),B(4,box,'#1b1b18',[3.3,0,0],Z,[.2,.24,.27]),
+   B(4,box,'#ffc060',[3.7,0,0],Z,[.6,.45,.45],u=>G.time-u.firedT<.08)],
+  at:[ // PaK 40 style, detailed (crew and turning wheels added in v15): tyred wheels with painted rims, axle, cradle, recoil cylinders, spaced V-shield with bevelled top and apron,
        // tapered barrel with muzzle brake (barrel group recoils on firing), sight; trails spread with spades when emplaced, closed with lunette when towed
    P(cyl,'#24241f',[0,.45,-.92],[H,0,0],[.45,.2,.45]),P(cyl,'#24241f',[0,.45,.92],[H,0,0],[.45,.2,.45]),
    P(cyl,'dark',[0,.45,-.93],[H,0,0],[.3,.22,.3]),P(cyl,'dark',[0,.45,.93],[H,0,0],[.3,.22,.3]),
@@ -1212,13 +1328,39 @@ function makeModels(){
    P(box,'dark',[-1.45,.3,-.55],[0,-.38,.1],[2.6,.14,.16],deployed),P(box,'dark',[-1.45,.3,.55],[0,.38,.1],[2.6,.14,.16],deployed),
    P(box,'dark',[-2.7,.1,-1.04],[0,-.38,.25],[.06,.3,.34],deployed),P(box,'dark',[-2.7,.1,1.04],[0,.38,.25],[.06,.3,.34],deployed),
    P(box,'dark',[-1.45,.3,-.12],[0,.05,.1],[2.6,.14,.16],u=>!deployed(u)),P(box,'dark',[-1.45,.3,.12],[0,-.05,.1],[2.6,.14,.16],u=>!deployed(u)),
-   P(cyl,'#2e2e28',[-2.85,.18,0],Z,[.14,.06,.14],u=>!deployed(u))],
-  art:[ // field howitzer: big wheels, carriage, shield, trails; barrel raised once emplaced
-   P(cyl,'#222',[0,.7,-1.05],[H,0,0],[.7,.2,.7]),P(cyl,'#222',[0,.7,1.05],[H,0,0],[.7,.2,.7]),
-   P(box,'dark',[-1.9,.4,-.5],[0,.25,0],[3.2,.18,.18]),P(box,'dark',[-1.9,.4,.5],[0,-.25,0],[3.2,.18,.18]),
-   P(box,'nat',[.1,.95,0],Z,[1.4,.55,1.2]),P(box,'nat',[.75,1.45,0],[0,0,-.1],[.1,1.1,2.3]),
-   P(cyl,'#34342d',[2.06,1.96,0],[0,0,-H+.5],[.17,4.0,.17],deployed),P(cyl,'#34342d',[2.3,1.16,0],[0,0,-H+.08],[.17,4.0,.17],u=>!deployed(u))]};
+   P(cyl,'#2e2e28',[-2.85,.18,0],Z,[.14,.06,.14],u=>!deployed(u)),
+   // wheel lug nuts turn as the gun is towed; three-man crew (gunner, loader, ammo bearer) with a round in the loader's hands
+   W([[0,.45,-1.03],[0,.45,1.03]],.45,box,'#55544a',...[0,1,2,3,4].flatMap(k=>[[[Math.cos(k*1.257)*.17,Math.sin(k*1.257)*.17,.07],[0,0,k*1.257],[.05,.05,.03]],[[Math.cos(k*1.257)*.17,Math.sin(k*1.257)*.17,-.07],[0,0,k*1.257],[.05,.05,.03]]])),
+   ...MAN(2,false),...MAN(14,false,u=>crewUp(u,1,3)),...MAN(26,false,u=>crewUp(u,2,3)),
+   B(18,cyl,'#b08d3c',[0,-.3,-.22],[H,0,0],[.06,.5,.06],u=>{const c=(G.time-u.firedT)/T.at.reload;return crewUp(u,1,3)&&!u.moving&&c>.15&&c<.55;}),
+   B(1,box,'#4a4232',[-1.6,.12,1.6],[0,.4,0],[.7,.24,.4],deployed),B(1,box,'#4a4232',[-1.75,.36,1.62],[0,.5,0],[.7,.24,.4],deployed)],
+  art:[ // 105 mm field howitzer (v15): spoked wheels that turn when towed, axle, saddle, double shield with apron, cradle with recuperator,
+       // barrel that elevates by range once emplaced (bone 2) and recoils with a flash (bone 3); split trails with spades; four-man crew
+   W([[0,.7,-1.08],[0,.7,1.08]],.7,cyl,'#222',[[0,0,0],[H,0,0],[.7,.18,.7]]),W([[0,.7,-1.08],[0,.7,1.08]],.7,cyl,'dark',[[0,0,0],[H,0,0],[.56,.2,.56]]),
+   W([[0,.7,-1.08],[0,.7,1.08]],.7,cyl,'#3a3a32',[[0,0,0],[H,0,0],[.15,.34,.15]]),
+   W([[0,.7,-1.08],[0,.7,1.08]],.7,box,'#3a3a32',...[0,1,2,3,4,5,6,7].map(k=>[[Math.cos(k*.785)*.32,Math.sin(k*.785)*.32,0],[0,0,k*.785+H],[.07,.42,.07]])),
+   B(1,cyl,'#2e2e28',[0,.7,0],[H,0,0],[.08,2.1,.08]),B(1,box,'nat2',[.05,1.0,0],Z,[1.1,.38,.62]),B(1,box,'nat2',[-.5,.78,0],Z,[.6,.3,.5]),
+   B(1,box,'nat',[.62,1.32,-.6],[0,.15,.08],[.07,1.15,1.0]),B(1,box,'nat',[.62,1.32,.6],[0,-.15,.08],[.07,1.15,1.0]),
+   B(1,box,'nat2',[.55,1.98,0],[0,0,.5],[.07,.28,2.0]),B(1,box,'nat2',[.7,.48,0],[0,0,.12],[.06,.42,1.8]),
+   B(1,box,'dark',[-2.0,.38,-.62],[0,-.3,.1],[3.4,.2,.2],deployed),B(1,box,'dark',[-2.0,.38,.62],[0,.3,.1],[3.4,.2,.2],deployed),
+   B(1,box,'dark',[-3.55,.12,-1.15],[0,-.3,.3],[.08,.4,.45],deployed),B(1,box,'dark',[-3.55,.12,1.15],[0,.3,.3],[.08,.4,.45],deployed),
+   B(1,box,'dark',[-2.0,.38,-.15],[0,.04,.1],[3.4,.2,.2],u=>!deployed(u)),B(1,box,'dark',[-2.0,.38,.15],[0,-.04,.1],[3.4,.2,.2],u=>!deployed(u)),
+   B(1,cyl,'#2e2e28',[-3.7,.2,0],Z,[.16,.07,.16],u=>!deployed(u)),
+   B(1,box,'#4a4232',[-2.2,.14,2.1],[0,.3,0],[.8,.26,.45],deployed),B(1,box,'#4a4232',[-2.35,.4,2.12],[0,.4,0],[.8,.26,.45],deployed),
+   M(1,cyl,'#b08d3c',[0,1,2].map(i=>[[-1.7-i*.16,.12,2.5],[H,0,.2],[.06,.45,.06]]),deployed),
+   B(2,box,'#3a3a32',[.35,0,0],Z,[1.9,.3,.42]),B(2,cyl,'#34342d',[.9,.3,0],[0,0,-H],[.11,1.9,.11]),B(2,box,'#1d1d1a',[.1,.25,-.34],Z,[.25,.16,.1]),
+   B(3,cyl,'#34342d',[1.9,.02,0],[0,0,-H],[.13,3.3,.13]),B(3,cyl,'#2a2a25',[3.62,.02,0],[0,0,-H],[.17,.3,.17]),B(3,box,'#2a2a25',[-.45,0,0],Z,[.55,.42,.42]),
+   B(3,box,'#ffc060',[4.05,.02,0],Z,[.7,.5,.5],u=>G.time-u.firedT<.1),
+   ...MAN(4,false),...MAN(16,false,u=>crewUp(u,1,4)),...MAN(28,false,u=>crewUp(u,2,4)),...MAN(40,false,u=>crewUp(u,3,4)),
+   B(20,cyl,'#b08d3c',[0,-.3,-.22],[H,0,0],[.07,.55,.07],u=>{const c=(G.time-u.firedT)/T.art.reload;return crewUp(u,1,4)&&!u.moving&&c>.15&&c<.55;}),
+   M(44,cyl,'#1a1a1a',[[[.02,-.3,-.12],[0,0,H],[.04,.12,.04]],[[.02,-.3,-.26],[0,0,H],[.04,.12,.04]]],u=>crewUp(u,3,4))]};
 }
+function camoTexture(){ // greyscale blotches; multiplied by each unit's nation colour so tanks keep their nation hue
+ const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#ffffff';x.fillRect(0,0,256,256);
+ let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+ for(const col of ['#b9b9b9','#8c8c8c'])for(let i=0;i<14;i++){x.fillStyle=col;x.beginPath();const cx=rnd()*256,cy=rnd()*256;x.moveTo(cx,cy);for(let k=0;k<7;k++)x.lineTo(cx+(rnd()-.5)*90,cy+(rnd()-.5)*40);x.fill();}
+ for(let i=0;i<3000;i++){x.fillStyle=`rgba(0,0,0,${rnd()*.1})`;x.fillRect(rnd()*256,rnd()*256,2,2);}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;}
 function init3D(){
  const renderer=new THREE.WebGLRenderer({canvas:glCv,antialias:true});
  const scene=new THREE.Scene();scene.background=new THREE.Color(0x101314);
@@ -1227,12 +1369,16 @@ function init3D(){
  const gcv=document.createElement('canvas');gcv.width=1500;gcv.height=1050;const gctx=gcv.getContext('2d');
  const tex=new THREE.CanvasTexture(gcv);tex.anisotropy=renderer.capabilities.getMaxAnisotropy();
  const mat=new THREE.MeshLambertMaterial({color:0xffffff}),white=new THREE.Color(1,1,1),models=makeModels();
- for(const type in models)for(const part of models[type]){const cap=type==='inf'?2400:400,m=new THREE.InstancedMesh(part.geo,mat,cap);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+ const camo=camoTexture(),cmat=new THREE.MeshLambertMaterial({color:0xffffff,map:camo});
+ for(const type in models)for(const part of models[type]){if(!part.ms)part.ms=[part.m];part.per=part.ms.length*(part.piv?part.piv.length:1);
+  part.fine=type in SKEL&&(part.m.getMaxScaleOnAxis()<.15||part.per>8); // small details drawn only when zoomed in
+  const cap=(type==='inf'?2400:300)*part.per,m=new THREE.InstancedMesh(part.geo,part.mat==='camo'?cmat:mat,cap);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   for(let i=0;i<cap;i++)m.setColorAt(i,white);m.count=0;m.frustumCulled=false;scene.add(m);part.mesh=m;part.cap=cap;part.n=0;if(part.col[0]==='#')part.c=new THREE.Color(part.col);}
  const smat={concrete:new THREE.MeshLambertMaterial({color:0x7d7f78}),bags:new THREE.MeshLambertMaterial({color:0xa8946a}),floor:new THREE.MeshLambertMaterial({color:0x3c3a33}),
   trench:new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),pole:new THREE.MeshLambertMaterial({color:0x2a2a2a})};
  R3={renderer,scene,camera,gcv,gctx,tex,models,smat,structs:null,structVer:-1,structMeshes:[],world:null,flags:[],D:new THREE.Object3D(),col:new THREE.Color(),v:new THREE.Vector3(),
-  M:new THREE.Matrix4(),M2:new THREE.Matrix4(),M3:new THREE.Matrix4(),q:new THREE.Quaternion(),e:new THREE.Euler(),p3:new THREE.Vector3(),s3:new THREE.Vector3(),cN:new THREE.Color(),cN2:new THREE.Color(),cD:new THREE.Color(),cH:new THREE.Color(),gT:0};
+  M:new THREE.Matrix4(),M2:new THREE.Matrix4(),M3:new THREE.Matrix4(),M4:new THREE.Matrix4(),M5:new THREE.Matrix4(),M6:new THREE.Matrix4(),
+  wb:Array.from({length:64},()=>new THREE.Matrix4()),bones:Object.fromEntries(Object.entries(SKEL).map(([t,sk])=>[t,sk.map(()=>new THREE.Matrix4())])),q:new THREE.Quaternion(),e:new THREE.Euler(),p3:new THREE.Vector3(),s3:new THREE.Vector3(),cN:new THREE.Color(),cN2:new THREE.Color(),cD:new THREE.Color(),cH:new THREE.Color(),gT:0};
 }
 function onNewWorld(){if(R3)build3DWorld();}
 function bridgeH(x,y){const k=fIdx(x,y);return Math.max(WLEV[k]+2.2,hAt(x,y)+.5);}
@@ -1286,13 +1432,19 @@ function update3DCam(){const c=R3.camera,{tx,ty,yaw,pitch,D}=cam3,th=hAt(tx,ty);
 const unitScale=()=>clamp(cam3.D/800,1,4);
 function update3DUnits(){
  const k=unitScale(),R=R3,models=R.models;for(const t in models)for(const p of models[t])p.n=0;
+ const dtG=Math.max(0,Math.min(.5,G.time-(R.lastT??G.time)));R.lastT=G.time;const fine=cam3.D<600;
  for(const u of G.units){if(!visible(u))continue;const parts=models[u.type],gh=groundH(u.x,u.y),lead=u.squad&&u.squad.members[0]===u,sc=MSCALE[u.type]*k*(lead?1.15:1);
+  if(u._lx==null){u._lx=u.x;u._ly=u.y;u._od=Math.random()*9;u._ty=0;}const mv=Math.hypot(u.x-u._lx,u.y-u._ly);if(mv<20)u._od+=mv;u._lx=u.x;u._ly=u.y;u._dt=dtG;
   R.q.setFromEuler(R.e.set(0,-u.heading,u.wounded?-Math.PI/2:0));R.M.compose(R.p3.set(u.x,gh+(u.wounded?.25*sc:0),u.y),R.q,R.s3.set(sc,sc,sc));
   const flash=u.hitT&&G.time-u.hitT<.2,sel=G.sel.has(u.id),n=NAT[u.nation];
   R.cN.set(flash?'#ffffff':n.color);if(sel)R.cN.offsetHSL(0,0,.12);R.cN2.copy(R.cN).offsetHSL(0,0,-.07);R.cD.set(n.dark);R.cH.set(n.dark).offsetHSL(0,-.2,.05);
   const rc=u.firedT!=null?G.time-u.firedT:9,recoil=rc>=0&&rc<.5?-.5*(rc<.05?rc/.05:1-(rc-.05)/.45):0;if(recoil)R.M3.makeTranslation(recoil,0,0);
-  for(const p of parts){if(p.when&&!p.when(u))continue;if(p.n>=p.cap)continue;if(p.rec&&recoil)R.M2.multiplyMatrices(R.M,R.M3).multiply(p.m);else R.M2.multiplyMatrices(R.M,p.m);p.mesh.setMatrixAt(p.n,R.M2);
-   p.mesh.setColorAt(p.n,p.c||(p.col==='nat'?R.cN:p.col==='nat2'?R.cN2:p.col==='helm'?R.cH:R.cD));p.n++;}}
+  const BM=SKEL[u.type]?boneMats(u.type,u,R):null;if(BM){const WB=R.wb;for(let i=1;i<BM.length;i++)WB[i].multiplyMatrices(R.M,BM[i]);}
+  for(const p of parts){if(p.fine&&!fine)continue;if(p.when&&!p.when(u))continue;if(p.n+p.per>p.cap)continue;const c=p.c||(p.col==='nat'?R.cN:p.col==='nat2'?R.cN2:p.col==='helm'?R.cH:R.cD);
+   if(BM&&p.bone)R.M2.copy(R.wb[p.bone]);else R.M2.copy(R.M);if(p.rec&&recoil)R.M2.multiply(R.M3);
+   if(p.piv){const a=-u._od/p.rad;R.M4.makeRotationZ(a);
+    for(const v of p.piv){R.M5.makeTranslation(v[0],v[1],v[2]).multiply(R.M4);R.M5.premultiply(R.M2);for(const m of p.ms){R.M6.multiplyMatrices(R.M5,m);p.mesh.setMatrixAt(p.n,R.M6);p.mesh.setColorAt(p.n,c);p.n++;}}}
+   else for(const m of p.ms){R.M6.multiplyMatrices(R.M2,m);p.mesh.setMatrixAt(p.n,R.M6);p.mesh.setColorAt(p.n,c);p.n++;}}}
  for(const t in models)for(const p of models[t]){p.mesh.count=p.n;p.mesh.instanceMatrix.needsUpdate=true;if(p.mesh.instanceColor)p.mesh.instanceColor.needsUpdate=true;}
  R3.flags.forEach((f,i)=>f.userData.mat.color.set(NAT[G.hqOwner[i]].color));
 }
