@@ -1,5 +1,8 @@
 # Changelog
 
+## v16.1: Move fast leaves casualties
+- **Move fast** now counts as tactical movement: a squad moving fast leaves its wounded and goes back for them (within 300 m) once it halts. A halted squad in Move fast stance still treats them.
+
 ## v16: Casualty care reworked
 - **Wounded stay down:** a wounded soldier can no longer move with his squad.
 - **Covering fire and medics:** the squad halts and gives covering fire (30% faster reloads) while up to 2 squadmates run to the wounded. Under fire, a medic drags him to cover within 30 m first, then patches him up to 75% health in 30 s.
