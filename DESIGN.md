@@ -136,7 +136,7 @@ The original specification came from the designer. Everything marked *(default)*
 - **Range:** 400 m, beyond its own 300 m sight, so it needs another unit to spot for the last 100 m.
 - **Accuracy:** 90% up close, 80% at 200 m, 60% at 300 m, 40% at 400 m. Firing while moving × 0.4 (no stabilisers).
 - **Halting to fire:** AI tanks stop for 3 s to take each shot instead of firing on the move.
-- **Against tanks:** armour-piercing, 12 damage on a hit (within 5 m), so **3 hits kill a tank** from the side; the target's facing changes this (see 5c: 4 hits from the front, 2 from the rear).
+- **Against tanks:** armour-piercing, 12 damage on a hit (within 5 m), so **3 hits kill a tank** from the side; the target's facing changes this (see 5b: 4 hits from the front, 2 from the rear).
 - **Turret:** traverses at 40°/s *(v17, default)* and fires only once it is on target; the hull no longer swings to the target when firing.
 - **High explosive** (everything else): 10 damage × 100% within 5 m, 50% to 10 m, 20% to 15 m, reduced by cover.
 - **Obstacles:** rounds detonate on trees and buildings they strike.
@@ -228,12 +228,16 @@ Each soldier has suppression from 0 to 1. It decays 0.1 per second (faster with 
 
 ### 5a. Casualty care, morale and experience *(v13, all numbers default)*
 
-**Wounded.** When an infantryman in a squad drops to 0 HP, he is wounded instead of killed 40% of the time.
-- A wounded man lies where he fell, can't shoot, doesn't count for capturing ground, and isn't picked as a rifle or grenade target (blasts still hit him). Any further hit kills him.
-- He is carried along behind the squad at 60% of its pace. When the squad stops, he is brought to within 20 m of a squadmate.
-- **Bleeding out:** untreated, he dies after 120 s.
-- **Stabilising (buddy aid):** once the squad has been out of contact for 10 s (no enemy seen within 320 m, nobody hit in 3 s or suppressed above 0.15), a squadmate within 20 m stabilises him in 8 s. He no longer bleeds out. This works anywhere.
-- **Healing:** only while out of contact **and** with the squad leader in the green (full) supply zone. A wounded man returns to duty at half HP after 45 s of care. Soldiers with partial HP regain 0.2 HP/s.
+**Wounded** *(reworked in v16)*. When an infantryman in a squad drops to 0 HP, he is wounded instead of killed 40% of the time.
+- A wounded man lies where he fell (red cross). He can't move, can't shoot, doesn't count for capturing ground, and isn't picked as a rifle or grenade target (blasts still hit him). Any further hit kills him.
+- **Bleeding out:** untreated, he dies after 120 s. Once a medic reaches him he stops bleeding.
+- **The squad responds:** it halts (shown as COVERING) and gives covering fire: everyone except the medics reloads 30% faster. No bounding while it covers.
+- **Medics:** the nearest squadmates run to the wounded, up to 2 at a time. The squad leader only goes if he's the last man.
+- **Drag to cover:** if the squad is in contact or was hit in the last 3 s and the wounded man isn't in cover (woods, trench, fort, building or crater), the medic drags him to the best cover within 30 m, away from the enemy, at 35% of walking pace.
+- **Treatment:** 30 s (shortened by the rank's healing speed). He returns to duty at **75%** HP. Treatment works anywhere, under fire too.
+- **Leaving the wounded:** a squad that is assaulting, moving in Move fast stance, bounding (moving in contact in Normal stance) or falling back leaves its wounded for now and carries on. Once it halts, it goes back for any of its wounded within 300 m. Wounded left further away bleed out.
+- **Back to 100%:** only out of contact (10 s) with the squad leader within 250 m of an HQ the nation holds. Men there regain 0.2 HP/s.
+- **Orders:** a squad covering a casualty holds until he's treated, even if ordered to move (it moves off afterwards). Switch it to Assault or Move fast to leave him.
 - **Squad wiped:** if no one in a squad is left standing, the nearest friendly squad within 300 m takes in its wounded. If there is none, they are left behind and bleed out.
 - Kills credit goes to the shooter when the man goes down, wounded or dead. The nation's kill tally counts deaths only.
 
@@ -265,12 +269,12 @@ Each soldier has suppression from 0 to 1. It decays 0.1 per second (faster with 
 - **Better cover:** when a squad stops, it searches 8 m wider per rank for cover and weights woods, forest edges and high ground 15% more per rank.
 
 **AI use.**
-- Heals: the AI waits up to 30 s longer before launching an assault while any of its attack squads in the green zone are treating wounded.
+- Heals: the AI waits up to 30 s longer before launching an assault while any of its attack squads is covering a casualty. Between attacks, an attack squad missing 2 or more men's worth of health goes back to its HQ to heal to full, then rejoins.
 - Retreats: broken squads pull back as for the player and are set aside. Once healed with 5 or more men they rejoin the attack; with 3–4 men they garrison the HQ.
 - Merges: every squad with 2 or fewer men merges. It prefers the nearby squad with the closest kill count, so veterans stay together.
 - Values veterans: a Veteran or better attack squad that becomes shaken is pulled back to the HQ to recover instead of being thrown back in.
 
-### 5c. Facing *(v17, all numbers default)*
+### 5b. Facing *(v17, all numbers default)*
 
 - **Order:** with units selected, hold the right mouse button on the destination and drag the way they should face, then release. An arrow, the frontage line and a tick for each unit's spot show while dragging. A drag shorter than 14 screen pixels is an ordinary right-click (move, or focus fire on an enemy). Works in the build phase too, where units are placed at once already facing.
 - **Layout:** the selection forms a line across the facing, centred on the click, in the left-to-right order the units stand now: squads 40 m apart, tanks 20 m, AT guns and artillery 18 m, single soldiers 8 m.
