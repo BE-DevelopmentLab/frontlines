@@ -1,5 +1,19 @@
 # Changelog
 
+## v15: Detailed, animated AT guns and artillery
+- **AT gun crew (3D):** three jointed soldiers serve the gun: the gunner crouches at the sight, the loader swings a shell into the breech during the reload and the ammo bearer kneels by the crates. They duck when it fires and push the gun when it moves. The wheels turn with distance.
+- **Artillery (3D):** rebuilt as a detailed 105 mm howitzer with spoked wheels, double shield, recuperator and split trails with spades. The barrel elevates with range (15° to 60°), recoils and flashes.
+- **Artillery crew:** four soldiers: gunner, loader, ammo bearer and a spotter with binoculars.
+- **Crew losses:** gun crews thin out as the gun takes damage.
+- Visual only: no rules or numbers changed.
+
+## v14: Detailed, animated soldiers and tanks
+- **Soldiers (3D):** rebuilt as jointed figures of about 45 parts, against 8 before: helmets (field caps for Rebels), webbing, pouches, packs, canteens and bolt-action rifles, with a heavier gun for automatic riflemen.
+- **Soldier animation:** they walk, or run on Move fast and Assault. Pinned squads crawl and fire prone. Soldiers kneel to fire with recoil and a muzzle flash, and stand at ease when idle.
+- **Tanks (3D):** a new detailed model with nation-tinted camouflage, skirts, cupola and commander, grille, exhausts, tools and spare track links.
+- **Tank animation:** moving track cleats, turning road wheels, sprocket and idler, hull bob, a turret that turns to its target, and gun recoil with a muzzle flash.
+- **Performance:** small details are skipped when the camera is further than 600 m.
+
 ## v13: Casualty care, morale and experience
 - **Wounded:** 40% of infantrymen who go down are wounded, not killed. They lie down (red cross), are carried behind the squad, and bleed out after 2 minutes unless squadmates stabilise them once out of contact.
 - **Healing:** out of contact in the green supply zone, the wounded return to duty after 45 s and light wounds heal.
