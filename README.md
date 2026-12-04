@@ -2,16 +2,17 @@
 
 A top-down / 3D real-time tactics game in a single HTML file. Three nations (North, South, Rebels) each start with territory and an HQ. You buy forces with 1,000 points, dig in, then fight two AI nations. The last nation that still holds an HQ wins.
 
-- **Play online:** https://claude.ai/artifact/J5zonj14BzfJTUWPw6MM5s
+- **Play in your browser:** https://be-developmentlab.github.io/frontlines/
 - **Play offline:** open `frontlines.html` in Chrome, Edge or Firefox. The page loads two things from the internet: three.js r128 from cdnjs for the 3D view, and Google Fonts. If three.js can't load, the game still runs in 2D.
 
 ## Files
 
 | File | What it is |
 |---|---|
-| `frontlines.html` | The whole game: simulation, AI, 2D and 3D rendering, UI (about 1,400 lines). |
+| `frontlines.html` | The whole game: simulation, AI, 2D and 3D rendering, UI. |
+| `index.html` | Sends GitHub Pages visitors to `frontlines.html`. |
 | `DESIGN.md` | Every rule and number in the game, as built. Use this as the source of truth for balance changes. |
-| `CHANGELOG.md` | What was added in each version, v1–v9. |
+| `CHANGELOG.md` | What was added in each version. |
 | `PROJECT_INSTRUCTIONS.md` | Paste into a claude.ai Project's instructions so new chats start with full context. |
 
 ## How a match runs
@@ -36,6 +37,7 @@ A top-down / 3D real-time tactics game in a single HTML file. Three nations (Nor
 | Right-click ground | Move by best route (roads, around woods, water) |
 | Alt + right-click | Move in a straight line |
 | Shift + click ground | Add a waypoint |
+| Right-click and drag | Move and face the drag direction |
 | Right-click enemy | Focus fire |
 | Right-click trench / fort / building | Man it |
 | G | Send selection to the nearest firing positions |
