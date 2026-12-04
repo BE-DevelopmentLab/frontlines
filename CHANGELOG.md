@@ -1,5 +1,27 @@
 # Changelog
 
+## v20: Battle drills: flanking, clearing buildings, smarter squads
+- **Squad attack:** right-click an enemy soldier or gun (or a building enemies hold) with squads selected. One squad splits: fire team A is the base of fire, the leader takes team B round the better-covered flank under smoke, then assaults. Several squads: the nearest fixes the enemy, the rest flank from alternating sides.
+- **Enter and clear:** grenades in, then a close-quarters fight at the doors and windows; the squad then moves into the building.
+- **React to contact:** squads moving in Normal stance attack light resistance in their way by themselves, then carry on to where you sent them; against a strong position they keep bounding and ask for support.
+- **React to indirect fire:** halted squads not dug in move 100 m out of an artillery bracket.
+- **Enfilade:** fire from along a trench's line (its flank) gets past most of its cover.
+- **AI:** AI squads use all of it, and coordinate fix-and-flank attacks with up to 3 squads during assaults.
+- New labels (BASE OF FIRE, FLANKING, ASSAULTING, CLEARING) and an orange route line for your flanking teams.
+
+## v19: Real explosions
+- **Explosions** replace the old yellow circles in 3D and 2D: a flash that lights up the ground, a fireball that cools from yellow to dark red, earth and dirt clods thrown up and falling back, a dust ring along the ground, sparks, and smoke that drifts with the wind. Each weapon has its own look: 105 mm artillery, tank and AT gun HE, grenades, and sparks when a round strikes armour.
+- **Burning wrecks:** a destroyed tank blows up and then burns, with a column of black smoke for 26–40 s. Destroyed guns go up in black smoke.
+- **Muzzle blasts:** tanks, AT guns and artillery throw flame and grey smoke when they fire; artillery kicks up dust.
+- **Wind:** each battle has a random light wind that carries the smoke.
+- Snow maps throw up white earth. AI and player fire use the same effects.
+
+## v18: Sound and tank machine guns
+- **Sound:** every unit now has its own sounds, synthesised in the browser (no sound files): rifles, automatic rifles, tank MGs, tank cannon, AT guns, artillery firing, incoming shell whistles, impacts and grenades, a clang when a round hits armour, tanks brewing up, smoke, and tank engines and tracks. You hear the fight from the centre of the view: zoom in to get closer, far sounds are duller, and sounds pan by screen position.
+- **Sound controls:** speaker button or **N** to mute, slider for volume; both are remembered.
+- **Tank machine guns** (not modelled): 8-round bursts every 3 s at infantry and gun crews within 300 m, at 30% of a rifleman's accuracy per round, firing on their own alongside the main gun. 600 rounds, refilled in supply. AI and player tanks use them automatically.
+- **Fixes:** artillery no longer crashes when the only targets in range are AT guns; the Quit button no longer leaves the game speed broken.
+
 ## v17: Facing orders
 - **Right-click and drag** with units selected: they move to where you pressed and face the way you dragged. An arrow, the frontage and each unit's spot show while dragging. A plain right-click works as before.
 - **Line abreast:** the selection lines up across the facing (squads 40 m apart, tanks 20 m, guns 18 m).
