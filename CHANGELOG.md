@@ -1,10 +1,14 @@
 # Changelog
 
-## v27: Shorelines
+## v28: Shorelines
 - **A clear bank along every river:** roads, houses, villages, town blocks and trees now keep back from the water instead of dipping into it.
 - **Roads** stay 22 m from the water's edge, about where the bank levels out. They bend back to meet bridges and fords.
 - **Houses** stand at least 22 m back, **villages** are founded at least 70 m from water, and **town blocks** keep 30 m.
 - **Results:** on 25 random maps, 53 buildings used to stand within 10 m of water (22 of them in it). Now there are none. Every HQ is still reachable by vehicle on 40 random maps.
+
+## v27: Team dots and tank wrecks
+- **Team dots:** every unit you can see now has a small dot above it in its team colour (blue, red or yellow), in 2D and 3D, so you can find your units and tell sides apart. Squad leader pips are filled in the team colour.
+- **Tank wrecks:** destroyed tanks stay on the map as burnt-out, blackened hulls with the turret knocked askew, for the rest of the battle. Visual only.
 
 ## v26: Bridges that span the water
 - **Bank to bank:** every bridge is now one straight span from dry ground on one bank to dry ground on the other, instead of 10 m tiles over the water cells that stopped short of the banks and floated in the air in 3D.

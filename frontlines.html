@@ -338,7 +338,7 @@ const WATER=new Uint8Array(FX*FY),WLEV=new Float32Array(FX*FY),GNOISE=new Float3
 let FIELDS=[],ROCKS=[],MAPDEF=null,FORDS=[];
 const FORD=new Uint8Array(FX*FY); // shallow crossing cells on a deep river
 let BRIDGES=[];const BRG=new Int16Array(FX*FY); // v26: bridges as straight spans from dry bank to dry bank; BRG = bridge index+1 on every 10 m cell of its deck
-const SHORE_BUF={road:22,bld:22,village:70,city:30,tree:10,approach:30,ford:70}; // v27 shoreline: clear ground (m) between the water's edge and a road's centre line, a building's walls, a village centre, a town block and a tree; roads near a bridge end or a ford are left alone within the last two
+const SHORE_BUF={road:22,bld:22,village:70,city:30,tree:10,approach:30,ford:70}; // v28 shoreline: clear ground (m) between the water's edge and a road's centre line, a building's walls, a village centre, a town block and a tree; roads near a bridge end or a ford are left alone within the last two
 let SHORE=new Float32Array(FX*FY); // distance (m) from each 10 m cell to the nearest water, ice included
 function computeShore(){const D=SHORE,big=1e6;for(let k=0;k<FX*FY;k++)D[k]=WATER[k]?0:big;const d1=FR,d2=FR*1.4142; // two-pass chamfer distance transform
  for(let y=0;y<FY;y++)for(let x=0;x<FX;x++){const k=y*FX+x;let v=D[k];if(x>0)v=Math.min(v,D[k-1]+d1);if(y>0){v=Math.min(v,D[k-FX]+d1);if(x>0)v=Math.min(v,D[k-FX-1]+d2);if(x<FX-1)v=Math.min(v,D[k-FX+1]+d2);}D[k]=v;}
@@ -382,7 +382,7 @@ function buildBridges(rivers,nStreet){ // every road crossing of open water (not
    const A=end(sa),B=end(sb);for(let i=i0;i<=i1;i++)if(wet(S[i].x,S[i].y))toBank(S[i],i<ic?sa:sb);
    let ca=ic,cb=ic;while(ca>0&&dist(S[ca],A)>dist(S[ca-1],A))ca--;while(cb<S.length-1&&dist(S[cb],B)>dist(S[cb+1],B))cb++; // road samples nearest the two abutments
    if(span(A,B,wl)){S[ca].x=A.x;S[ca].y=A.y;S[cb].x=B.x;S[cb].y=B.y;cuts.push({a:ca,b:cb});}}
-  // v27 shoreline: road points that come within SHORE_BUF.road of a river's edge move back onto their own bank, except on the approach to a bridge or a ford
+  // v28 shoreline: road points that come within SHORE_BUF.road of a river's edge move back onto their own bank, except on the approach to a bridge or a ford
   if(ri<nStreet){const ends=[];for(const c of cuts)ends.push(S[c.a].s,S[c.b].s);const inCut=i=>cuts.some(c=>i>=c.a&&i<=c.b),wasMod=S.map(P=>!!P.mod);
    for(let i=0;i<S.length;i++){const P=S[i];if(P.mod||inCut(i)||P.x<25||P.y<25||P.x>W-25||P.y>H-25||wet(P.x,P.y))continue;
     let ds=Infinity;for(const e of ends)ds=Math.min(ds,Math.abs(P.s-e));for(const f of FORDS)ds=Math.min(ds,dist(f,P)-SHORE_BUF.ford+SHORE_BUF.approach);
@@ -671,7 +671,7 @@ const cellOf=(x,y)=>clamp(Math.floor(x/CELL),0,GX-1)+clamp(Math.floor(y/CELL),0,
 const ownerAt=(x,y)=>G.owner[cellOf(x,y)];
 let CELLROAD;
 function newGame(seed,mapId){mapId=mapId||'random';
- G={seed,mapId,phase:'menu',player:null,units:[],squads:[],nextSq:1,smoke:[],byId:new Map(),trenches:[],segs:[],forts:[],ruins:[],bldVer:0,slots:[],proj:[],fx:[],craters:[],
+ G={seed,mapId,phase:'menu',player:null,units:[],wrecks:[],squads:[],nextSq:1,smoke:[],byId:new Map(),trenches:[],segs:[],forts:[],ruins:[],bldVer:0,slots:[],proj:[],fx:[],craters:[],
   owner:new Int8Array(GX*GY),cap:new Float32Array(GX*GY),capBy:new Int8Array(GX*GY).fill(-1),
   hqOwner:[0,1,2],vis:[new Uint8Array(VN),new Uint8Array(VN),new Uint8Array(VN)],supply:[new Float32Array(GX*GY),new Float32Array(GX*GY),new Float32Array(GX*GY)],
   time:0,acc:0,speed:1,prevSpeed:1,log:[],nextId:1,ai:{},ff:false,sel:new Set(),tool:'select',fireMode:false,losMode:false,supView:false,preview:null,
@@ -1581,7 +1581,8 @@ function promoteLeader(sq,L){if(sq.members.length&&sq.members[0]!==L&&sq.mode===
 function wound(e){const sq=e.squad,L=sq.members[0];e.hp=1;e.wounded=true;e.woundT=G.time;e.bleed=CARE.bleed;e.stab=false;e.care=0;e.sup=0;e.moving=false;if(e.medicFor)freeMedic(e);e.left=leaving(sq);
  release(e);e.route=[];e.focus=null;e.mission=null;e.indiv=false;e.hold=false;e.fhold=false;G.sel.delete(e.id);
  const i=sq.members.indexOf(e);if(i>=0)sq.members.splice(i,1);sq.wounded.push(e);promoteLeader(sq,L);G.sqDirty=true;panelDirty=true;}
-function cleanupDead(){let any=false;for(const u of G.units)if(u.hp<=0){any=true;release(u);G.byId.delete(u.id);G.sel.delete(u.id);G.fx.push({k:'dead',ty:u.type,x:u.x,y:u.y,r:TU(u).size,age:0,life:4,n:u.nation});}
+function cleanupDead(){let any=false;for(const u of G.units)if(u.hp<=0){any=true;release(u);G.byId.delete(u.id);G.sel.delete(u.id);G.fx.push({k:'dead',ty:u.type,x:u.x,y:u.y,r:TU(u).size,age:0,life:4,n:u.nation});
+  if(u.type==='tank')G.wrecks.push({type:'tank',tk:u.tk,wreck:1,id:-1,x:u.x,y:u.y,heading:u.heading,tur:(u.tur??u.heading)+(Math.random()-.5)*1.2,nation:u.nation,firedT:-99,moving:false,hp:0,maxHp:1,_od:Math.random()*9,_lx:u.x,_ly:u.y,_ty:0});}
  if(any){G.units=G.units.filter(u=>u.hp>0);panelDirty=true;
   for(const sq of G.squads){const L=sq.members[0];sq.members=sq.members.filter(u=>u.hp>0);sq.wounded=sq.wounded.filter(u=>u.hp>0);promoteLeader(sq,L);}}
  if(any||G.sqDirty){G.sqDirty=false;
@@ -2430,16 +2431,17 @@ function bodyTilt(u,dt){if(u._pit==null){u._pit=0;u._rol=0;u._lh=u.heading;u._sp
 function update3DUnits(){
  const k=unitScale(),R=R3,models=R.models;for(const t in models)for(const p of models[t])p.n=0;
  const dtG=Math.max(0,Math.min(.5,G.time-(R.lastT??G.time)));R.lastT=G.time;const fine=cam3.D<600;
- for(const u of G.units){if(!visible(u))continue;const parts=models[u.type],gh=groundH(u.x,u.y),lead=u.squad&&u.squad.members[0]===u,sc=MSCALE[u.type]*k*(lead?1.15:1);
+ for(const u of G.wrecks.length?G.units.concat(G.wrecks):G.units){const wk=u.wreck;if(!wk&&!visible(u))continue;const parts=models[u.type],gh=groundH(u.x,u.y)-(wk?.15:0),lead=u.squad&&u.squad.members[0]===u,sc=MSCALE[u.type]*k*(lead?1.15:1);
   if(u._lx==null){u._lx=u.x;u._ly=u.y;u._od=Math.random()*9;u._ty=0;}const mv=Math.hypot(u.x-u._lx,u.y-u._ly);if(mv<20)u._od+=mv;u._lx=u.x;u._ly=u.y;u._dt=dtG;
   const fall=u.wounded?ease01((G.time-(u.woundT??-9))/.55):0;bodyTilt(u,dtG);
   R.q.setFromEuler(R.eT.set(u._rol,-u.heading,u._pit-fall*Math.PI/2,'YZX'));R.M.compose(R.p3.set(u.x,gh+fall*.25*sc,u.y),R.q,R.s3.set(sc,sc,sc));
-  const flash=u.hitT&&G.time-u.hitT<.2,sel=G.sel.has(u.id),n=NAT[u.nation];
-  const br=sel?.58:.5;R.cN.setRGB(u.nation*.5,br,flash?1:0);R.cN2.setRGB(u.nation*.5,br*.86,flash?1:0); // camo-encoded: nation, brightness, flash
-  R.cD.set(n.vdark);R.cH.set(flash?'#ffffff':n.helm);if(sel)R.cH.offsetHSL(0,0,.1);
+  const flash=!wk&&u.hitT&&G.time-u.hitT<.2,sel=!wk&&G.sel.has(u.id),n=NAT[u.nation];
+  const br=wk?.13:sel?.58:.5;R.cN.setRGB(u.nation*.5,br,flash?1:0);R.cN2.setRGB(u.nation*.5,br*.86,flash?1:0); // camo-encoded: nation, brightness, flash
+  R.cD.set(wk?'#1d1b19':n.vdark);R.cH.set(flash?'#ffffff':n.helm);if(sel)R.cH.offsetHSL(0,0,.1);
   const rc=u.firedT!=null?G.time-u.firedT:9,recoil=rc>=0&&rc<.5?-.5*(rc<.05?rc/.05:1-(rc-.05)/.45):0;if(recoil)R.M3.makeTranslation(recoil,0,0);
   const BM=SKEL[u.type]?boneMats(u.type,u,R):null;if(BM){const WB=R.wb;for(let i=1;i<BM.length;i++)WB[i].multiplyMatrices(R.M,BM[i]);}
-  for(const p of parts){if(p.fine&&!fine)continue;if(p.when&&!p.when(u))continue;if(p.n+p.per>p.cap)continue;const c=p.c||(p.col==='nat'?R.cN:p.col==='nat2'?R.cN2:p.col==='helm'?R.cH:R.cD);
+  for(const p of parts){if(p.fine&&!fine)continue;if(p.when&&!p.when(u))continue;if(p.n+p.per>p.cap)continue;if(wk&&(p.when||p.col==='#c9a27e'||p.col==='#1a1a1a'||p.col==='#2b2a26'))continue; // wrecks: no commander, no muzzle flash
+   const c=wk&&p.c?R.cD:p.c||(p.col==='nat'?R.cN:p.col==='nat2'?R.cN2:p.col==='helm'?R.cH:R.cD);
    if(BM&&p.bone)R.M2.copy(R.wb[p.bone]);else R.M2.copy(R.M);if(p.rec&&recoil)R.M2.multiply(R.M3);
    if(p.piv){const a=-u._od/p.rad;R.M4.makeRotationZ(a);
     for(const v of p.piv){R.M5.makeTranslation(v[0],v[1],v[2]).multiply(R.M4);R.M5.premultiply(R.M2);for(const m of p.ms){R.M6.multiplyMatrices(R.M5,m);p.mesh.setMatrixAt(p.n,R.M6);p.mesh.setColorAt(p.n,c);p.n++;}}}
@@ -2732,11 +2734,13 @@ function drawSmoke2D(){for(const c of G.smoke){const a=smokeA(c);for(const[ox,oy
 function drawSmoke3D(){for(const c of G.smoke){const a=smokeA(c);ctx.fillStyle=`rgba(214,214,208,${.35*a})`;pathOnGround(ring(c.x,c.y,c.r,24),1);ctx.fill();
  for(const[ox,oy,k]of PUFFS){const q=proj(c.x+ox*c.r*.8,c.y+oy*c.r*.8,4+k*7);if(!q.ok)continue;ctx.fillStyle=`rgba(226,226,220,${.33*a})`;ctx.beginPath();ctx.arc(q.x,q.y,Math.max(4,c.r*.55*k*pxPerM(c.x,c.y)),0,6.283);ctx.fill();}}}
 const hqLabel=i=>NAT[i].name.toUpperCase()+' HQ'+(G.hqOwner[i]!==i?' · held by '+NAT[G.hqOwner[i]].name:'');
+// team dot (v27): a small dot in the nation's map colour above every unit you can see, so units are easy to find and identify
+function teamDot(x,y,n){ctx.fillStyle=NAT[n].color;ctx.strokeStyle='rgba(0,0,0,.75)';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(x,y,3,0,6.283);ctx.fill();ctx.stroke();}
 function squadMarks(){ // squad leader pip, plus a label when a squad is pinned or bounding under fire
  ctx.font='700 10px "IBM Plex Sans",sans-serif';ctx.textAlign='center';
  for(const sq of G.squads){const L=sq.members[0];if(!L||!visible(L))continue;const q=proj(L.x,L.y,mode3d?7*unitScale()+2:0);if(!q.ok)continue;
   const mine=sq.n===G.player,sel=mine&&G.sel.has(L.id);
-  ctx.fillStyle=sel?'#fff':'rgba(255,255,255,.75)';ctx.strokeStyle='#2a2a24';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(q.x,q.y-11);ctx.lineTo(q.x+4,q.y-6);ctx.lineTo(q.x,q.y-1-0);ctx.lineTo(q.x-4,q.y-6);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.fillStyle=NAT[sq.n].color;ctx.strokeStyle=sel?'#fff':'rgba(0,0,0,.8)';ctx.lineWidth=sel?1.8:1.1;ctx.beginPath();ctx.moveTo(q.x,q.y-11);ctx.lineTo(q.x+4,q.y-6);ctx.lineTo(q.x,q.y-1-0);ctx.lineTo(q.x-4,q.y-6);ctx.closePath();ctx.fill();ctx.stroke();
   for(let r=1;r<=sq.rank;r++){const y=q.y-2-r*3.2;ctx.strokeStyle='rgba(0,0,0,.6)';ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(q.x+6,y);ctx.lineTo(q.x+9,y-2.4);ctx.lineTo(q.x+12,y);ctx.stroke();ctx.strokeStyle='#f2d27a';ctx.lineWidth=1.3;ctx.stroke();} // rank chevrons
   const tag=sq.mergeInto&&mine?'JOINING':sq.retreat?'FALLING BACK':sq.morale==='broken'?'BROKEN':sq.pinned?'PINNED':sq.tending?'COVERING':sq.morale==='shaken'&&(mine||G.phase==='battle')?'SHAKEN':sq.drill||(sq.pend&&mine)?drillTag(sq):sq.mode==='move'&&sq.contact&&sq.stance==='normal'?'BOUNDING':!mine?'':sq.stance==='hold'&&!sq.sprung?'AMBUSH':sq.stance==='assault'?'ASSAULT':sq.stance==='fast'?'FAST':'';
   if(tag&&(mine||G.phase==='battle')){ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.7)';ctx.strokeText(tag,q.x,q.y-15);ctx.fillStyle=sq.pinned||tag==='BROKEN'||tag==='FALLING BACK'?'#ff8a70':tag==='SHAKEN'?'#ffb070':tag==='JOINING'||tag==='COVERING'?'#9fe39a':tag==='AMBUSH'?'#9fd3ff':tag==='ASSAULT'||tag==='ASSAULTING'||tag==='CLEARING'?'#ff9f6b':tag==='FLANKING'||tag==='ATTACKING'||tag==='CONTACT'?'#ffb84d':tag==='BASE OF FIRE'?'#f7e07a':'#ffd27a';ctx.fillText(tag,q.x,q.y-15);}
@@ -2787,6 +2791,9 @@ function render2D(){
  for(const f of G.fx)if(f.k==='dead'&&fxVis(f)){ctx.globalAlpha=.5*(1-f.age/f.life);ctx.strokeStyle='#1a1a1a';ctx.lineWidth=1.5*px;const r=f.r;ctx.beginPath();ctx.moveTo(f.x-r,f.y-r);ctx.lineTo(f.x+r,f.y+r);ctx.moveTo(f.x+r,f.y-r);ctx.lineTo(f.x-r,f.y+r);ctx.stroke();}
  ctx.globalAlpha=1;
  drawMines2D(px);
+ for(const w of G.wrecks){const sz=Math.max(T.tank.size*1.18,5.6*px),c=Math.cos(w.heading),s2=Math.sin(w.heading),P=(f,l)=>[w.x+c*f-s2*l,w.y+s2*f+c*l]; // burnt-out tanks
+  ctx.fillStyle='#262421';ctx.strokeStyle='#0e0d0c';ctx.lineWidth=1.3*px;ctx.beginPath();ctx.moveTo(...P(sz*1.2,0));ctx.lineTo(...P(-sz*.8,sz*.85));ctx.lineTo(...P(-sz*.8,-sz*.85));ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.strokeStyle='#4a4540';ctx.lineWidth=1.6*px;ctx.beginPath();ctx.moveTo(w.x,w.y);ctx.lineTo(w.x+Math.cos(w.tur)*sz*1.5,w.y+Math.sin(w.tur)*sz*1.5);ctx.stroke();}
  for(const u of G.units){if(!visible(u))continue;const t=TU(u),n=NAT[u.nation];const sz=Math.max(t.size*1.18,(u.type==='inf'?3.3:5.6)*px),veh=u.type!=='inf',ink=veh?n.vdark:'#23221c';
   const isSel=G.sel.has(u.id),hit=u.hitT&&G.time-u.hitT<.2;
   if(u.wounded){const r=sz*.8;ctx.fillStyle=n.uni[3];ctx.strokeStyle=n.uni[0];ctx.lineWidth=1*px;ctx.beginPath();ctx.ellipse(u.x,u.y,r*1.3,r*.7,u.heading,0,6.283);ctx.fill();ctx.stroke();
@@ -2813,6 +2820,7 @@ function render2D(){
   else if(f.k==='ping'){ctx.strokeStyle=f.c;ctx.globalAlpha=a;ctx.lineWidth=1.5*px;ctx.beginPath();ctx.arc(f.x,f.y,f.r*(1.4-a*.6),0,6.283);ctx.stroke();ctx.globalAlpha=1;}}
  ctx.setTransform(dpr,0,0,dpr,0,0);
  for(const[b,e]of bldOccupants()){if(e.n!==G.player&&!(bat&&seenBy(G.player,b)))continue;const q=proj(b.x,b.y);badge(q.x,q.y-b.br*s-10,e.n,e.c);}
+ for(const u of G.units){if(!visible(u)||(u.squad&&u.squad.members[0]===u))continue;const q=proj(u.x,u.y);teamDot(q.x,q.y-Math.max(TU(u).size*1.18*s,u.type==='inf'?3.3:5.6)-5,u.nation);}
  for(const u of G.units){if(u.nation===G.player){const q=proj(u.x,u.y);lowAmmoDot(q.x+TU(u).size*s+4,q.y-TU(u).size*s-4,u);}}
  squadMarks();drawProjectiles();
  drawScreenUI();
@@ -2846,7 +2854,7 @@ function render3D(rdt){
  for(const u of G.units){if(!visible(u))continue;const t=TU(u),sz=t.size*(u.type==='inf'?.95:1.5)*k,isSel=G.sel.has(u.id);
   if(isSel){ctx.strokeStyle='#fff';ctx.lineWidth=1.6;pathOnGround(ring(u.x,u.y,sz+3,20),.5);ctx.stroke();}
   if(u.slot&&idle(u)&&u.nation===G.player&&cam3.D<900&&u.slot.k!=='bld'){ctx.strokeStyle='rgba(255,236,180,.7)';ctx.lineWidth=1;pathOnGround(ring(u.x,u.y,sz+1.5,14),.5);ctx.stroke();}
-  const q=proj(u.x,u.y,7*k+4);if(!q.ok)continue;
+  const q=proj(u.x,u.y,7*k+4);if(!q.ok)continue;if(!(u.squad&&u.squad.members[0]===u)){const d=proj(u.x,u.y,(u.type==='inf'?4.6:u.type==='tank'?4.4:3.6)*k+1.5);if(d.ok)teamDot(d.x,d.y-4,u.nation);}
   if(u.hp<u.maxHp&&(isSel||cam3.D<1000)){const f=u.hp/u.maxHp,bw=14;ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(q.x-bw/2,q.y,bw,3);ctx.fillStyle=f>.5?'#7ed46b':f>.25?'#e9c44a':'#e0533f';ctx.fillRect(q.x-bw/2,q.y,bw*f,3);}
   lowAmmoDot(q.x+9,q.y-4,u);}
  drawMines3D();squadMarks();

@@ -1,4 +1,4 @@
-# Frontlines: Fog of War — design reference (v25)
+# Frontlines: Fog of War — design reference (v27)
 
 This document records every rule and number currently in `frontlines.html`. Distances are in metres, times in seconds and damage in hit points (HP).
 
@@ -208,7 +208,8 @@ Troops and vehicles no longer wear bright team colours, so at a glance it is har
 
 - **How it is drawn (3D):** each uniform and vehicle pattern is three layers of blotches laid over a base colour, in that nation's four colours. Uniform blotches are about hand-sized; vehicle blotches are about a metre across. A hit flashes the unit white as before; selected units are drawn slightly lighter.
 - **2D view:** soldiers are discs in the uniform's base colour with a dark outline; tanks, AT guns and artillery are filled with the nation's camouflage pattern at an 8 m repeat.
-- **Neutral markers:** squad leader pips and building-occupant badges are the same neutral colour for every nation. Your selection rings, orders and low-ammo dots still show only on your own units.
+- **Team dots** *(v27, Brad's request)*: every unit you can see has a small dot above it in its nation's map colour (blue North, red South, yellow Rebels), so units are easy to find and tell apart. Squad leaders show their pip filled in the team colour instead. Building-occupant badges stay neutral. Your selection rings, orders and low-ammo dots still show only on your own units.
+- **Wrecks** *(v27)*: a destroyed tank stays on the map for the rest of the battle as a charred, blackened hull with its turret knocked askew (dark triangle in 2D). It burns and smokes as before for 26–40 s. Wrecks are scenery only: they don't block movement, sight or fire, and they show no team dot. AT guns and artillery still vanish when destroyed.
 - **Unit size:** 3D models are drawn about 18% larger than before (soldiers 2.0× life size, tanks 1.35×, AT guns and artillery 1.65×). When you zoom out they grow further, starting at 650 m camera distance (was 800 m) up to 5× (was 4×). In 2D, shapes are 18% larger and never smaller than 3.3 px (soldiers) or 5.6 px (vehicles and guns) on screen.
 - **Rules unchanged:** sizes are visual only; hit chances, cover and spotting still use the real unit sizes.
 
@@ -571,7 +572,7 @@ The historical maps were laid out by hand from the real geography and compressed
   - **Deck:** 9 m wide, planks, kerbs, rail posts every ~4 m and piers every ~12 m down to the bed. It runs from the ground height at one abutment to the other and is lifted (up to 5 m) to keep 1.4 m above the water, easing up over the bank stretch.
   - **Map and routes:** the road is redrawn straight over the span, so the 2D road, the deck and the route grid agree. Every 10 m cell within 6 m of the span is road; road left over open water off the span is not. Routes that cross water within 30 m of a bridge are pulled onto the deck, abutment to abutment. A unit on the deck is held between the parapets, and vehicles can't drive off a bridge or a bank road into a deep river.
   - Buildings are not placed over a bridge. Tooltip: *Bridge*.
-- **Shoreline (v27):** a band of open bank is kept along every stream and river (ice included), measured from the water's edge:
+- **Shoreline (v28):** a band of open bank is kept along every stream and river (ice included), measured from the water's edge:
   - **Roads** keep their centre line 22 m back, which is about where the carved bank levels out. A road that comes closer is moved back onto its own bank and smoothed so it bends gently. It eases back to its own line over the last 12–42 m before a bridge end or within ~70 m of a ford, and roads over ice and at the map edge are left alone.
   - **Buildings:** walls at least 22 m from the water (lot centre ≥ half-diagonal + 22 m). **Village centres** (random maps) at least 70 m. **Town blocks and streets:** at least 30 m and 22 m.
   - **Trees** stay out of the cell next to the water (10 m).
