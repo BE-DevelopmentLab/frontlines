@@ -1,5 +1,9 @@
 # Changelog
 
+## v30.1: Javelin hits cripple tanks
+- A tank that survives a Javelin hit now moves at **15% of its speed** (85% slower) for the rest of the battle. Its turret and guns still work. A repair mechanic will come in a later update.
+- AI tanks that are crippled this way stop and fight from where they are.
+
 ## v30: Modern weapons: Javelin teams, AT4s, faster rifles
 First step of the move to a modern setting. Tanks, models, maps and nation names stay as they are for now.
 - **Javelin team replaces the PaK 40 AT gun** (same 40 points, same slot in every army mix, Rebels included). Two soldiers, 20 HP, 3.6 m/s, 2 s to set up. Fire-and-forget top attack out to **1 km** at tanks and jeeps your side can see; its own thermal sight sees 500 m. The gunner must **hold sight for a 3 s lock**, and smoke, a hill, a building or the target slipping out of view restarts it. The missile climbs and dives on the roof at 140 m/s and follows its target: 90% hit, 30 damage from any side (a medium tank is left on 5 HP, a light tank dies). **3 missiles, one back every 90 s in supply.** With no armour in reach, the assistant fires his rifle. Hard to spot beyond 220 m except for 10 s after a launch.
