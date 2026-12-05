@@ -1,5 +1,9 @@
 # Changelog
 
+## v27: Team dots and tank wrecks
+- **Team dots:** every unit you can see now has a small dot above it in its team colour (blue, red or yellow), in 2D and 3D, so you can find your units and tell sides apart. Squad leader pips are filled in the team colour.
+- **Tank wrecks:** destroyed tanks stay on the map as burnt-out, blackened hulls with the turret knocked askew, for the rest of the battle. Visual only.
+
 ## v26: Bridges that span the water
 - **Bank to bank:** every bridge is now one straight span from dry ground on one bank to dry ground on the other, instead of 10 m tiles over the water cells that stopped short of the banks and floated in the air in 3D.
 - **Looks like a bridge:** in 3D a plank deck with kerbs, rail posts and piers down to the river bed, rising to clear the water; in 2D a crisp deck with parapets and a shadow on the water.
