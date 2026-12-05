@@ -1,4 +1,4 @@
-# Frontlines: Fog of War — design reference (v27)
+# Frontlines: Fog of War — design reference (v29)
 
 This document records every rule and number currently in `frontlines.html`. Distances are in metres, times in seconds and damage in hit points (HP).
 
@@ -35,6 +35,9 @@ The original specification came from the designer. Everything marked *(default)*
 | Frozen stream | 80% | Open |
 | Slope | Speed × clamp(1 − 2.5 × gradient, 0.55, 1.15) | Hills block line of sight |
 | Trench (tanks only) | Tanks crossing slow to 60% | — |
+| Stone wall *(v29)* | Infantry vault it (0.7 s at half pace); tanks knock the piece down; jeeps and guns bump over at 40% | Open (about 1.3 m high); cover from the far side (§4) |
+| Fence *(v29)* | Infantry climb it like a wall; any vehicle flattens it | Open; hides men behind it (§4) |
+| Tank wreck *(v29)* | Blocks everyone; vehicles plan routes round it (3× route cost) and step round its corners | Blocks sight and fire at ground level (§4b) |
 
 **Height advantage:** hit chance × (1 + Δheight / 100), capped at ±15%.
 
@@ -192,6 +195,9 @@ The original specification came from the designer. Everything marked *(default)*
 - **Artillery:** a 105 mm field howitzer: spoked wheels (eight spokes, tyre, hub) that turn as it moves, axle and saddle, a double shield with bevelled top and apron, cradle with recuperator, a long barrel with breech and muzzle. Emplaced, the split trails spread with spades and ammo crates and shells lie behind; moving, the trails close with a towing eye. The barrel elevates with the range of the last target, from 15° up to 60° (18° + 42° per km), turning at 15° a second (4° while moving), recoils 0.7 m and shows a muzzle flash.
 - **Artillery crew:** four soldiers: gunner at the sight, loader with a shell, ammo bearer kneeling by the crates and a spotter standing off to the side with binoculars. They duck when the gun fires and push it when it moves.
 - **Crew losses:** crews thin out as the gun takes damage. With n crew, crewman i (counting from 0) stays while HP is above i/(n+0.5) of maximum: an AT gun loses its ammo bearer below about 57% and its loader below about 29%; the gunner stays until the gun is destroyed.
+- **At a window** *(v29)*: a soldier holding a building position stands at the nearest window of his wall, on his own floor (positions are shared round the floors, up to the 4th), leaning out over the sill with head, shoulders and rifle outside the wall. He faces out, or turns toward his target up to 65° either side, and shoulders and fires with the usual kick and muzzle flash. Drawn 1.7× life size (soldiers outside are 2×) so he fits the window. His team dot sits by his window.
+- **Vaulting** *(v29)*: crossing a wall or fence takes 0.7 s: the body rises about 0.55 m, the torso pitches forward, one hand goes down on the wall and the knees tuck up and over.
+- **Dragging a casualty** *(v29)*: see §5a.
 - **Smooth transitions** *(v25)*: when a soldier or gun crew changes stance (walking to kneeling, running to prone, a crew limbering up or emplacing), the limbs move into the new pose over 0.3 s instead of snapping. A man who is wounded falls over in 0.55 s instead of appearing on his side.
 - **Vehicles on the ground** *(v25)*: tanks, jeeps and guns pitch and roll with the slope under them (at most 26° pitch and 20° roll). Tanks and jeeps squat back as they pull away and dip their nose when they brake; a tank's hull rocks back when its gun fires; jeeps roll out of a turn and running soldiers lean into one. All of it eases in over a fraction of a second. Cosmetic only.
 - **Detail at a distance:** small parts (pouches, straps, hands, wheel bolts, track cleats and similar) are drawn only when the camera is closer than 600 m.
@@ -209,7 +215,7 @@ Troops and vehicles no longer wear bright team colours, so at a glance it is har
 - **How it is drawn (3D):** each uniform and vehicle pattern is three layers of blotches laid over a base colour, in that nation's four colours. Uniform blotches are about hand-sized; vehicle blotches are about a metre across. A hit flashes the unit white as before; selected units are drawn slightly lighter.
 - **2D view:** soldiers are discs in the uniform's base colour with a dark outline; tanks, AT guns and artillery are filled with the nation's camouflage pattern at an 8 m repeat.
 - **Team dots** *(v27, Brad's request)*: every unit you can see has a small dot above it in its nation's map colour (blue North, red South, yellow Rebels), so units are easy to find and tell apart. Squad leaders show their pip filled in the team colour instead. Building-occupant badges stay neutral. Your selection rings, orders and low-ammo dots still show only on your own units.
-- **Wrecks** *(v27)*: a destroyed tank stays on the map for the rest of the battle as a charred, blackened hull with its turret knocked askew (dark triangle in 2D). It burns and smokes as before for 26–40 s. Wrecks are scenery only: they don't block movement, sight or fire, and they show no team dot. AT guns and artillery still vanish when destroyed.
+- **Wrecks** *(v27)*: a destroyed tank stays on the map for the rest of the battle as a charred, blackened hull with its turret knocked askew (dark triangle in 2D). It burns and smokes as before for 26–40 s. Since v29 it is hard cover that blocks sight, fire and movement (§4b). Wrecks show no team dot. AT guns and artillery still vanish when destroyed.
 - **Unit size:** 3D models are drawn about 18% larger than before (soldiers 2.0× life size, tanks 1.35×, AT guns and artillery 1.65×). When you zoom out they grow further, starting at 650 m camera distance (was 800 m) up to 5× (was 4×). In 2D, shapes are 18% larger and never smaller than 3.3 px (soldiers) or 5.6 px (vehicles and guns) on screen.
 - **Rules unchanged:** sizes are visual only; hit chances, cover and spotting still use the real unit sizes.
 
@@ -242,8 +248,12 @@ Effects are particles that move on game time, so pausing freezes them and every 
 | Rubble *(v21)* | × 0.50 | × 0.50 | Infantry, artillery, AT guns; 2–6 positions per wrecked building, 4 per wrecked fort |
 | Fort | × 0.30 | × 0.30 | Infantry, artillery, AT guns; 7 positions |
 | Trench | × 0.50 (× 0.9 from its flank, §5d) | × 0.50 | Infantry, artillery, AT guns; a position every 8 m |
+| Tank wreck *(v29)* | × 0.40 when the wreck is between him and the shooter (within about 69°), else × 1 | × 0.60 | Infantry, artillery, AT guns within 5.5 m of the hull; 6 positions round it (infantry) |
+| Shell crater *(v29)* | × 0.60 | × 0.50 | Anyone in a crater with a radius of 4 m or more (artillery shells), within 84% of its radius; 3 positions each (infantry) |
+| Stone wall *(v29)* | × 0.50 when the shooter is on the other side | × 0.60 | Infantry standing still within 2.5 m |
+| Fence *(v29)* | × 0.85 when the shooter is on the other side (it hides, it doesn't stop rounds) | × 1 | Infantry standing still within 2.5 m |
 
-Tanks never get cover.
+Tanks and jeeps never get cover.
 
 **Building limits:** 800 m of trench and 3 forts per player, inside your own territory, off water and buildings.
 
@@ -252,6 +262,30 @@ Tanks never get cover.
 **3D models:**
 - Trench: a dug floor with sandbagged inner faces and earth outer banks.
 - Fort: a hexagonal concrete wall with a sandbag course, an opening toward the owner's HQ, and a pennant.
+
+### 4b. Wrecks, craters, walls and fences *(v29, all numbers default)*
+
+**Tank wrecks.** A wreck is a 8.4 × 4.2 m block (the hull), lying the way the tank faced.
+- **Movement:** nobody passes through it. A unit whose next leg runs into it steps round the nearer corner; vehicle routes avoid the 20 m route cells with a wreck (3× cost).
+- **Sight:** a line of sight that passes within 2.7 m of the hull, more than 6 m from both ends, is blocked unless it clears the hull by more than 3.5 m (a man on a hill or in a building sees over it). On the fog map a wreck casts a narrow shadow from ground-level observers.
+- **Fire:** a rifle, MG, tank or AT round whose path crosses a wreck (more than 10 m from the shooter and outside the last few metres before the target) is stopped 60% of the time.
+- **Cover:** see the table above. Squads pick the 6 positions round a wreck only on the side away from the enemy.
+
+**Shell craters.** Every impact still leaves a crater (artillery 5.5 m, AT gun HE 2.5, tank HE 2, mines 2.2, grenades 1.6 m radius). Craters of 4 m or more (artillery and building hits) are cover with 3 firing positions each, and are drawn as real hollows with a raised rim in 3D (2 m and up). Up to 600 craters stay on the map; when there are more, the oldest small hole goes first.
+
+**Stone walls and fences.** On every map but the bocage (where the hedgerows do that job), about 45% of field edges get a low wall or fence in 5 m pieces, with a gate gap or two. Stone walls stand near villages and towns and on most of Gettysburg; split-rail fences elsewhere and on all of Brandywine. They keep off roads, water, woods, buildings and 130 m round each HQ. A random map has roughly 2,000 pieces (about 10 km).
+- **Infantry** vault a wall or fence: 0.7 s at half pace, with a vault animation.
+- **Vehicles:** tanks knock down any piece they cross; jeeps and guns flatten fences and bump over stone walls at 40% speed.
+- **Shelling:** an artillery shell knocks down pieces within 5 m, a tank HE round within 2.2 m. Knocked-down stone walls leave a line of scattered stones (no cover).
+- **Cover** is one-sided: see the table above.
+
+**Who uses this cover (player and AI alike):**
+- **Stopping:** a squad that halts now also weighs the lee side of walls facing the threat (stone 4.5, fence 1.2, × how squarely it faces the enemy), crater positions (4.5) and the lee positions of wrecks (5.5), next to trench, fort and building positions (7).
+- **Pinned on the move:** each man not already in cover crawls to the best crater, wreck lee, wall lee or wood edge within 15 m.
+- **Casualties:** a wounded man is dragged to craters, the lee of wrecks and stone walls too (§5a).
+- AI squads move, halt and get pinned through the same code, so they use all of it.
+
+**Tooltip:** hovering shows *Burnt-out tank*, *Shell crater*, *Stone wall* or *Fence* with what it does.
 
 ### 4a. Towns, buildings and destruction *(v21, all numbers default)*
 
@@ -309,7 +343,7 @@ Tanks never get cover.
   - The formation changes only after 1.5 s on the new ground.
 - **Pace:** the leader walks at 90% speed; followers catch up at up to 1.3×.
 - **Spreading out on arrival:** each soldier picks a spot within about 66 m, at least 12 m from his squadmates, in a line facing the threat.
-  - Preferred: free trench, fort or building positions, then forest edges facing the enemy, then high ground, then craters.
+  - Preferred: free trench, fort or building positions, then the far side of wrecks, shell craters and stone walls facing the threat *(v29)*, then forest edges facing the enemy, then high ground.
   - Roads count against a spot, and spots next to other squads are left free.
 - **Individual control:** a soldier ordered on his own goes exactly where sent and doesn't spread. A squad-level order puts him back in formation.
 - **Contact:** an enemy seen within 320 m of the leader.
@@ -349,7 +383,7 @@ Each soldier has suppression from 0 to 1. It decays 0.1 per second (faster with 
 - **Bleeding out:** untreated, he dies after 120 s. Once a medic reaches him he stops bleeding.
 - **The squad responds:** it halts (shown as COVERING) and gives covering fire: everyone except the medics reloads 30% faster. No bounding while it covers.
 - **Medics:** the nearest squadmates run to the wounded, up to 2 at a time. The squad leader only goes if he's the last man.
-- **Drag to cover:** if the squad is in contact or was hit in the last 3 s and the wounded man isn't in cover (woods, trench, fort, building or crater), the medic drags him to the best cover within 30 m, away from the enemy, at 35% of walking pace.
+- **Drag to cover:** if the squad is in contact or was hit in the last 3 s and the wounded man isn't in cover (woods, trench, fort, building, crater, next to a wreck or behind a stone wall), the medic drags him to the best cover within 30 m, away from the enemy, at 35% of walking pace. Since v29 he walks on until the wounded man himself is in the spot. In 3D the medic walks backwards, bent double with both hands on the man's collar, and the casualty slides along on his back, head first *(v29)*.
 - **Treatment:** 30 s (shortened by the rank's healing speed). He returns to duty at **75%** HP. Treatment works anywhere, under fire too.
 - **Leaving the wounded:** a squad that is assaulting, moving in Move fast stance, bounding (moving in contact in Normal stance) or falling back leaves its wounded for now and carries on. Once it halts, it goes back for any of its wounded within 300 m. Wounded left further away bleed out.
 - **Back to 100%:** only out of contact (10 s) with the squad leader within 250 m of an HQ the nation holds. Men there regain 0.2 HP/s.
@@ -548,6 +582,7 @@ After the position is taken it carries on to where it was sent. If the enemy is 
 - **Stances:** Move fast while gathering, Normal while advancing, Assault with smoke within 240 m of the target HQ.
 
 ---
+- **Battlefield cover** *(v29)*: AI squads halt, get pinned and treat casualties through the same code as yours, so they take cover behind wrecks and walls and in shell craters, drag their wounded there, and fire from windows. AI tanks steer round wrecks like any vehicle.
 
 ## 9. Maps
 
@@ -579,7 +614,8 @@ The historical maps were laid out by hand from the real geography and compressed
   - **Buildings:** walls at least 22 m from the water (lot centre ≥ half-diagonal + 22 m). **Village centres** (random maps) at least 70 m. **Town blocks and streets:** at least 30 m and 22 m.
   - **Trees** stay out of the cell next to the water (10 m).
   - All five maps and 40 random seeds were checked: no building within 10 m of water, and all HQs reachable by vehicle.
-- Craters from impacts: scorch ring, rim, pit and debris. Explosion effects: see section 3, *Explosions and battle effects*.
+- Craters from impacts: scorch ring, rim, pit and debris; in 3D, craters 2 m and up are also modelled as a hollow with a raised earth rim *(v29)*. Explosion effects: see section 3, *Explosions and battle effects*.
+- **Stone walls and fences** *(v29)*: grey dry-stone walls with cap stones and brown two-rail fences with posts, in 2D and 3D (§4b).
 
 ---
 
@@ -588,7 +624,6 @@ The historical maps were laid out by hand from the real geography and compressed
 - **Rough edges:**
   - Woods on the historical maps look blob-shaped.
   - Water edges are blocky.
-  - Craters look soft up close in 3D (the ground image is 2 m per pixel).
 - **Not done:** no save / load, no multiplayer.
 - **Suggested next steps:**
   - Machine-gun teams.
