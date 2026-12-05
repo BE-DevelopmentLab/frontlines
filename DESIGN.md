@@ -1,4 +1,4 @@
-# Frontlines: Fog of War — design reference (v25)
+# Frontlines: Fog of War — design reference (v27)
 
 This document records every rule and number currently in `frontlines.html`. Distances are in metres, times in seconds and damage in hit points (HP).
 
@@ -208,7 +208,8 @@ Troops and vehicles no longer wear bright team colours, so at a glance it is har
 
 - **How it is drawn (3D):** each uniform and vehicle pattern is three layers of blotches laid over a base colour, in that nation's four colours. Uniform blotches are about hand-sized; vehicle blotches are about a metre across. A hit flashes the unit white as before; selected units are drawn slightly lighter.
 - **2D view:** soldiers are discs in the uniform's base colour with a dark outline; tanks, AT guns and artillery are filled with the nation's camouflage pattern at an 8 m repeat.
-- **Neutral markers:** squad leader pips and building-occupant badges are the same neutral colour for every nation. Your selection rings, orders and low-ammo dots still show only on your own units.
+- **Team dots** *(v27, Brad's request)*: every unit you can see has a small dot above it in its nation's map colour (blue North, red South, yellow Rebels), so units are easy to find and tell apart. Squad leaders show their pip filled in the team colour instead. Building-occupant badges stay neutral. Your selection rings, orders and low-ammo dots still show only on your own units.
+- **Wrecks** *(v27)*: a destroyed tank stays on the map for the rest of the battle as a charred, blackened hull with its turret knocked askew (dark triangle in 2D). It burns and smokes as before for 26–40 s. Wrecks are scenery only: they don't block movement, sight or fire, and they show no team dot. AT guns and artillery still vanish when destroyed.
 - **Unit size:** 3D models are drawn about 18% larger than before (soldiers 2.0× life size, tanks 1.35×, AT guns and artillery 1.65×). When you zoom out they grow further, starting at 650 m camera distance (was 800 m) up to 5× (was 4×). In 2D, shapes are 18% larger and never smaller than 3.3 px (soldiers) or 5.6 px (vehicles and guns) on screen.
 - **Rules unchanged:** sizes are visual only; hit chances, cover and spotting still use the real unit sizes.
 
