@@ -224,7 +224,8 @@ const AT4={range:300,speed:290,acc:[[0,.95],[100,.85],[200,.65],[300,.4]],movMul
 // at anything its side can see. The gunner must keep the target in sight for JAV.lock s; losing sight restarts the lock. 3 missiles, slow resupply (T.at.resup);
 // JAV.reload s to fit a new tube; 2 s to set up after moving. The missile climbs and dives onto the roof at 140 m/s: hits JAV.hit of the time for JAV.dmg damage
 // whatever way the tank faces (medium tank 35 HP, light tank 26); kills a jeep. Hard to spot beyond JAV.spot m unless it fired in the last JAV.reveal s (backblast).
-const JAV={lock:3,reload:8,speed:140,hit:.9,dmg:30,spot:220,reveal:10};
+// v30.1: a tank that survives a Javelin hit is crippled: it moves at JAV.slow of its speed for the rest of the battle (repairs come later).
+const JAV={lock:3,reload:8,speed:140,hit:.9,dmg:30,spot:220,reveal:10,slow:.15};
 const SMOKE={r:16,life:45,throw:25};
 const HQVIS=700; // every HQ reveals this radius to whoever holds it: no fog there, troops or not
 const INF_ACC=[[0,.9],[50,.8],[100,.55],[200,.25],[300,.1]];
@@ -1064,7 +1065,7 @@ function moveUnit(u,dt){
    const wt=WATER[fi];
    if(RUBBLE[fi])f*=u.type==='inf'?BLDG.slowInf:BLDG.slowVeh;else if(ROAD[fi])f*=1.15;else if(wt===3)f*=.8;else if(wt)f*=u.type==='inf'?.35:.25;else if(TREE[fi])f*=TREE_SLOW[u.type];
    if(u.type!=='inf'&&!BRG[fi]){const ni=fIdx(u.x+ux*6,u.y+uy*6);if(WATER[ni]===2&&!ROAD[ni]&&wt!==2){u.stuckT=(u.stuckT||0)+dt;if(u.stuckT>4){u.route=[];u.stuckT=0;}return;}}
-   if(u.type==='tank'&&u.onTrench)f*=.6;if(u.tracked)f*=.5;
+   if(u.type==='tank'&&u.onTrench)f*=.6;if(u.tracked)f*=.5;if(u.javHit)f*=JAV.slow;
    if(G.wrecks.length&&goal===u.route[0]&&!goal.wd&&G.time-(u._wdT??-9)>.5){u._wdT=G.time;const q=wreckDetour(u,goal,u.type==='inf'?.5:t.size*.4);if(q){u.route.unshift(q);return;}}
    if(WALLP.length){const wc=wallCross(u.x,u.y,u.x+ux*1.6,u.y+uy*1.6); // v29: low walls and fences
     if(u.type==='inf'){if(wc&&(u.vaultP!==wc||G.time-u.vaultT>2)){u.vaultP=wc;u.vaultT=G.time;}}
@@ -1548,7 +1549,7 @@ function explode(p){
  if(p.kind==='smoke'){sfx('smoke',p.x,p.y);const c={x:p.x,y:p.y,r:SMOKE.r,age:0,life:SMOKE.life};G.smoke.push(c);smokeChanged(c);return;}
  if(p.kind==='at4'||p.kind==='jav'){const tk=p.tgt!=null&&(p.kind==='at4'||p.hit)?G.byId.get(p.tgt):null,ok=tk&&tk.hp>0&&Math.hypot(tk.x-p.x,tk.y-p.y)<tk_r(tk);
   if(ok){if(tk.type==='jeep')damage(tk,tk.hp+1,p.n);
-   else if(p.kind==='jav')damage(tk,JAV.dmg,p.n);
+   else if(p.kind==='jav'){damage(tk,JAV.dmg,p.n);if(tk.hp>0&&!tk.javHit){tk.javHit=true;if(tk.nation===G.player||p.n===G.player)log(tk.nation===G.player?'Javelin hit: one of your tanks is crippled (15% speed).':'Javelin hit: enemy tank crippled.',G.player);}}
    else{const asp=aspectOf(tk,p.sx,p.sy);damage(tk,tk.maxHp*AT4.dmg[asp],p.n);
     if(asp==='rear'&&tk.hp>0&&!tk.engineOut){tk.engineOut=true;tk.route=[];if(tk.nation===G.player||p.n===G.player)log(tk.nation===G.player?'AT4 hit in the rear: one of your tanks has lost its engine.':'AT4 rear hit: enemy tank immobilised.',G.player);}}
    G.fx.push({k:'boom',t:'hit',x:p.x,y:p.y,r:p.kind==='jav'?14:10,age:0,life:.6});armourSfx(tk,p);}
@@ -2037,7 +2038,7 @@ function aiThink(n){
  for(const u of atk){if(u.type!=='tank')continue;
   if(ai.phase==='gather'&&intruders.length){const e=intruders.reduce((a,b)=>dist(u,a)<dist(u,b)?a:b);order(u,e.x,e.y);u.engaging=true;}
   else if(u.engaging){u.engaging=false;ai.routeKey=null;}
-  u.hold=ai.phase==='advance'&&ctr&&dist(ctr,thq)-dist(u,thq)>220;}
+  u.hold=(ai.phase==='advance'&&ctr&&dist(ctr,thq)-dist(u,thq)>220)||!!u.javHit;} // v30.1: a crippled tank stops and fights where it is
  const defs=mine.filter(u=>u.role==='def'&&u.home&&!u.wounded&&!(u.squad&&(u.squad.retreat||u.squad.mergeInto)));
  if(threatAt.length){const tp=NAT[threatAt[0].h].hq,near=defs.filter(u=>dist(u,tp)<650);if(near.length&&!ai.rally){ai.rally=true;garrison(near,tp,false);}}
  else if(ai.rally){ai.rally=false;for(const u of defs){release(u);garrison([u],u.home,false);}}
