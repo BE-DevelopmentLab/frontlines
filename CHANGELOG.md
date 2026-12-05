@@ -10,6 +10,11 @@
 - **Rebel AI** lays mines in front of its trenches and on the roads toward its HQ, ambushes columns with timed IEDs, and mines a threatened HQ.
 - **Fix:** your own tanks and jeeps can now drive across a trench line your infantry is manning instead of being pushed back by it.
 
+## v23: Fog of War
+- **New name:** the game is now *Frontlines: Fog of War*.
+- **Realistic uniforms and camouflage:** no more red, blue and yellow troops. North wears field grey with splinter smocks and drives dark-yellow armour with olive and red-brown blotches; South wears plain olive drab with olive, black and brown banded vehicles; Rebels wear mismatched khaki with field caps and drive sand vehicles with green and grey patches. Friend and foe now take a second look to tell apart. Team colours stay on the map, flags and interface only.
+- **Bigger units:** soldiers, tanks and guns are drawn about 18% larger, and grow sooner and further as you zoom out, so they are easier to find on the map. Rules are unchanged.
+
 ## v22: HQ sight zone
 - **No fog round your HQ:** each nation always sees everything within 700 m of each HQ it holds, even with no troops there, and including hidden AT guns and still veterans. Only the holder sees it; take an enemy HQ and its zone becomes yours. AI nations get the same.
 
