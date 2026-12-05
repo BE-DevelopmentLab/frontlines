@@ -1,6 +1,6 @@
 # Frontlines: Three Nations
 
-A top-down / 3D real-time tactics game in a single HTML file. Three nations (North, South, Rebels) each start with territory and an HQ. You buy forces with 1,000 points, dig in, then fight two AI nations. The last nation that still holds an HQ wins.
+A top-down / 3D real-time tactics game in a single HTML file. Three nations (North, South, Rebels) each start with territory and an HQ. You buy forces with 1,000 points (Rebels 1,500), dig in, then fight two AI nations. Every 2 minutes land held pays out points for reinforcements. The last nation that still holds an HQ wins.
 
 - **Play in your browser:** https://be-developmentlab.github.io/frontlines/
 - **Play offline:** open `frontlines.html` in Chrome, Edge or Firefox. The page loads two things from the internet: three.js r128 from cdnjs for the 3D view, and Google Fonts. If three.js can't load, the game still runs in 2D.
@@ -18,13 +18,14 @@ A top-down / 3D real-time tactics game in a single HTML file. Three nations (Nor
 ## How a match runs
 
 1. **Menu:** pick a map (Random, Gettysburg, Normandy bocage, Ardennes, Brandywine) and a nation.
-2. **Requisition:** the AI nations choose their forces first (hidden by fog), then you spend 1,000 points.
+2. **Requisition:** the AI nations choose their forces first (hidden by fog), then you spend 1,000 points (Rebels 1,500). Points you keep carry into the battle.
    - Squad of 9 soldiers: 25 points
    - AT gun: 40 points
-   - Artillery: 100 points
-   - Tank: 150 points
+   - Artillery: 100 points (not Rebels)
+   - Tank: 150 points (Rebel light tank: 110)
+   - Recon jeep: 40 points (Rebels only)
 3. **Dig in:** place troops, dig up to 800 m of trench, build up to 3 forts and set squad stances, then press **READY**.
-4. **Battle:** capture ground and HQs. Taking a nation's last HQ eliminates it and pays a 500-point bounty. **Quit** ends the match at any time.
+4. **Battle:** capture ground and HQs. Every 2 minutes 100 points are shared out by land held; call in reinforcements from the Command panel any time. Taking a nation's last HQ eliminates it and pays a 500-point bounty. **Quit** ends the match at any time.
 
 ## Controls
 
@@ -45,7 +46,8 @@ A top-down / 3D real-time tactics game in a single HTML file. Three nations (Nor
 | H | Halt |
 | K | Throw smoke |
 | T | Cycle squad stance |
-| 1 / 2 / 3, Ctrl+A | Select all infantry / artillery / tanks, or everything |
+| 1 / 2 / 3 / 4, Ctrl+A | Select all infantry / artillery / tanks / jeeps, or everything |
+| B / J | Rebels: plant a landmine / a timed IED |
 | L | Sight preview |
 | U | Supply map |
 | V | Switch 2D / 3D |

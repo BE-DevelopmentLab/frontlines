@@ -1885,7 +1885,7 @@ function callUI(n){const left=G.pts[n]-spentOf(G.call,n),land=[0,0,0];for(let i=
  <div class="row"><button id="callin" ${spentOf(G.call,n)&&spentOf(G.call,n)<=G.pts[n]?'':'disabled'}>Call in ${spentOf(G.call,n)||''}${spentOf(G.call,n)?' pts':''}</button><button id="callclr">Clear</button></div>`;}
 function mineUI(){if(G.player!==2)return'';const sel=selUnits(),os=new Set();sel.forEach(u=>{const o=planter(u);if(o)os.add(o);});
  const mines=[...os].reduce((a,o)=>a+(o.mines||0),0),ieds=[...os].reduce((a,o)=>a+(o.ieds||0),0),own=G.mines.filter(m=>m.n===G.player).length;
- return`<h3>Mines and IEDs</h3><div class="row"><button id="pmine" ${mines?'':'disabled'}>Plant mine <kbd>B</kbd></button>${G.phase==='battle'?`<button id="pied" ${ieds?'':'disabled'}>Plant IED <kbd>J</kbd></button><button id="fusem" title="Shorter IED timer">−</button><span class="cnt">fuse ${G.iedFuse} s</span><button id="fusep" title="Longer IED timer">+</button>`:''}</div>
+ return`<h3>Mines and IEDs</h3><div class="row"><button id="pmine" ${mines?'':'disabled'}>Plant mine <kbd>B</kbd></button>${G.phase==='battle'?`<button id="pied" ${ieds?'':'disabled'}>Plant IED <kbd>J</kbd></button>`:''}</div>${G.phase==='battle'?`<div class="row"><span class="stats">IED timer</span><button id="fusem" title="Shorter IED timer">−</button><b>${G.iedFuse} s</b><button id="fusep" title="Longer IED timer">+</button></div>`:''}
  <p class="stats">Selected: ${mines} mine${mines===1?'':'s'}${G.phase==='battle'?`, ${ieds} IED${ieds===1?'':'s'}`:''}. ${own} of yours in the ground. Squads carry ${MINE.sq} mines, recon jeeps ${MINE.jeep} mines and ${MINE.jeepIed} IEDs; all restock near your HQ. Planting takes ${MINE.plant} s halted. A mine goes off under the first enemy to cross it (tanks lose their tracks); an IED goes off when its timer runs out, as big as a shell. Enemies who spot one step round it.</p>`;}
 function adjBuy(b,budget,k,d,n){const c=costOf(n,k),v0=b[k]||0;let v=Math.max(0,v0+d);while(v>v0&&spentOf(b,n)+(v-v0)*c>budget)v--;b[k]=v;}
 side.addEventListener('toggle',e=>{if(e.target.id==='calld')G.callOpen=e.target.open;},true);
@@ -2582,7 +2582,7 @@ function drawMine(c,x,y,r,m){const own=m.n===G.player,col=NAT[m.n].color;c.lineW
   if(!own){c.beginPath();c.moveTo(x-r*1.6,y-r*1.6);c.lineTo(x+r*1.6,y+r*1.6);c.moveTo(x+r*1.6,y-r*1.6);c.lineTo(x-r*1.6,y+r*1.6);c.stroke();}
   else if(G.time<m.arm){c.fillStyle='#ffcf5a';c.beginPath();c.arc(x,y,r*.4,0,6.283);c.fill();}}}
 function drawMines2D(px){for(const m of G.mines)if(mineShown(m))drawMine(ctx,m.x,m.y,Math.max(2,3.2*px),m);}
-function drawMines3D(){for(const m of G.mines){if(!mineShown(m))continue;const q=proj(m.x,m.y,.6);if(q.ok)drawMine(ctx,q.x,q.y,4,m);}}
+function drawMines3D(){for(const m of G.mines){if(!mineShown(m))continue;const q=proj(m.x,m.y,.6);if(q.ok)drawMine(ctx,q.x,q.y,5,m);}}
 function render2D(){
  const w=SW,h=SH,s=cam.s,px=1/s,bat=isBat();
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#101314';ctx.fillRect(0,0,w,h);

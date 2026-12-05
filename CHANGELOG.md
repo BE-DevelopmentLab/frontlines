@@ -1,5 +1,15 @@
 # Changelog
 
+## v24: Territory income, call-ins and the Rebel rework
+- **Territory income:** every 2 minutes 100 points are shared among the nations still alive by how much land each holds. Spend them at any time on reinforcements, which arrive at your HQ. Points left over from requisition carry over, and eliminating a nation still pays 500 (the battle no longer pauses for it). The top bar shows your points and the next payout.
+- **AI commanders** play by the same rules: they spend their income toward their army mix, buy squads at once when their HQ is threatened and AT guns when they see more tanks than they can stop.
+- **Rebels:** start with 1,500 points, have no artillery, light tanks 25% worse in every stat (110 points), and infantry 15% faster.
+- **Recon jeeps** (Rebels, 40 points): fast, fragile, see 420 m, all-round MG, carry 3 landmines and 2 timed IEDs.
+- **Landmines:** Rebel squads carry 2 each. A mine goes off under the first enemy to cross it; tanks lose their tracks. Enemies who spot one step round it.
+- **Timed IEDs:** jeeps plant them with a 10 s to 2 minute fuse; the blast is as big as an artillery shell.
+- **Rebel AI** lays mines in front of its trenches and on the roads toward its HQ, ambushes columns with timed IEDs, and mines a threatened HQ.
+- **Fix:** your own tanks and jeeps can now drive across a trench line your infantry is manning instead of being pushed back by it.
+
 ## v22: HQ sight zone
 - **No fog round your HQ:** each nation always sees everything within 700 m of each HQ it holds, even with no troops there, and including hidden AT guns and still veterans. Only the holder sees it; take an enemy HQ and its zone becomes yours. AI nations get the same.
 
