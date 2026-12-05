@@ -337,6 +337,56 @@ const DEFAULT_HQ=[{x:1350,y:320},{x:1170,y:1780},{x:2670,y:1080}];
 const WATER=new Uint8Array(FX*FY),WLEV=new Float32Array(FX*FY),GNOISE=new Float32Array(VN);
 let FIELDS=[],ROCKS=[],MAPDEF=null,FORDS=[];
 const FORD=new Uint8Array(FX*FY); // shallow crossing cells on a deep river
+let BRIDGES=[];const BRG=new Int16Array(FX*FY); // v26: bridges as straight spans from dry bank to dry bank; BRG = bridge index+1 on every 10 m cell of its deck
+const BRIDGE={w:9,foot:6,bank:1,clear:1.4,reach:45,min:6,dry:15}; // deck width, footprint half-width, abutment must stand this far above the water, deck clearance over water, max search past the water, min run onto dry land, run onto low dry ground that counts as a bank (m)
+function deckT(b,x,y){return clamp(((x-b.ax)*(b.bx-b.ax)+(y-b.ay)*(b.by-b.ay))/(b.len*b.len),0,1);}
+function deckShape(b,t){const d=Math.min(t,1-t)*b.len/b.ramp;return d>=1?1:d*d*(3-2*d);} // 0 at the abutments, 1 from where the water starts
+function deckH(b,t){return b.ha+(b.hb-b.ha)*t+b.lift*deckShape(b,t);}
+function keepOnDeck(u,t){const b=bridgeAt(u.x,u.y);if(!b)return; // v26: whoever is on a bridge stays between its parapets
+ const ux=(b.bx-b.ax)/b.len,uy=(b.by-b.ay)/b.len,along=(u.x-b.ax)*ux+(u.y-b.ay)*uy;if(along<0||along>b.len)return;const off=-(u.x-b.ax)*uy+(u.y-b.ay)*ux,lim=BRIDGE.w/2-(u.type==='inf'?.6:Math.min(3,t.size*.5+.5));
+ if(Math.abs(off)>lim&&Math.abs(off)<BRIDGE.w/2+3){const o=Math.sign(off)*lim;u.x=b.ax+ux*along-uy*o;u.y=b.ay+uy*along+ux*o;}}
+function bridgeAt(x,y){const i=BRG[fIdx(x,y)];return i?BRIDGES[i-1]:null;}
+function buildBridges(rivers){ // every road crossing of open water (not ice, not a ford) gets one straight span that lands on dry bank at both ends
+ BRIDGES=[];BRG.fill(0);const wet=(x,y)=>{const k=fIdx(x,y),w=WATER[k];return w&&w!==3&&!FORD[k];};
+ const near=p=>{let best=null;for(const v of rivers){if(v.ice)continue;for(let i=1;i<v.pts.length;i++){const a=v.pts[i-1],b=v.pts[i],vx=b.x-a.x,vy=b.y-a.y,L=Math.hypot(vx,vy)||1,t=clamp(((p.x-a.x)*vx+(p.y-a.y)*vy)/(L*L),0,1),cx=a.x+vx*t,cy=a.y+vy*t,nx=-vy/L,ny=vx/L,d=Math.hypot(p.x-cx,p.y-cy);
+   if(!best||d<best.d)best={d,sd:(p.x-cx)*nx+(p.y-cy)*ny,nx,ny,cx,cy,half:v.w/2};}}return best;}; // nearest river: signed distance and the normal to its course
+ const toBank=(p,sg)=>{const q=near(p);if(!q)return;const off=sg*(q.half+9)-q.sd;p.x=clamp(p.x+q.nx*off,4,W-4);p.y=clamp(p.y+q.ny*off,4,H-4);p.mod=1;}; // move a road point out of the water onto its own bank
+ const span=(A,B,wl)=>{const len=Math.max(1,dist(A,B)),br={ax:A.x,ay:A.y,bx:B.x,by:B.y,len,ha:hAt(A.x,A.y),hb:hAt(B.x,B.y),wl,lift:0,ramp:4};
+  if(wet(A.x,A.y)||wet(B.x,B.y))return null; // no dry bank to land on: no bridge
+  let w0=len,w1=0;for(let d=0;d<=len;d+=2){const x=A.x+(B.x-A.x)*d/len,y=A.y+(B.y-A.y)*d/len;if(wet(x,y)){w0=Math.min(w0,d);w1=d;}}br.ramp=clamp(Math.min(w0,len-w1),4,25);
+  for(let t=0;t<=1;t+=2/len){const x=A.x+(B.x-A.x)*t,y=A.y+(B.y-A.y)*t,k=fIdx(x,y);const need=Math.max(WATER[k]&&WATER[k]!==3?WLEV[k]+BRIDGE.clear:-1e9,hAt(x,y)+.3)-(br.ha+(br.hb-br.ha)*t);
+   if(need>0&&deckShape(br,t)>.3)br.lift=Math.max(br.lift,need/deckShape(br,t));}
+  br.lift=Math.min(br.lift,5);BRIDGES.push(br);return br;};
+ ROADS=ROADS.map(rd=>{const S=[];let s=0;S.push({x:rd[0].x,y:rd[0].y,s:0,v:1});
+  for(let i=1;i<rd.length;i++){const a=rd[i-1],b=rd[i],L=dist(a,b),n=Math.max(1,Math.ceil(L/2));for(let k=1;k<=n;k++)S.push({x:a.x+(b.x-a.x)*k/n,y:a.y+(b.y-a.y)*k/n,s:s+L*k/n,v:k===n?1:0});s+=L;}
+  const runs=[];for(let i=0;i<S.length;i++){if(!wet(S[i].x,S[i].y))continue;const R=runs[runs.length-1];if(R&&S[i].s-S[R[1]].s<14)R[1]=i;else runs.push([i,i]);}
+  if(!runs.length)return rd;const cuts=[];
+  for(const[i0,i1]of runs){let wl=-1e9;for(let i=i0;i<=i1;i++)if(wet(S[i].x,S[i].y))wl=Math.max(wl,WLEV[fIdx(S[i].x,S[i].y)]);
+   const dry=(i,i2)=>!wet(S[i].x,S[i].y)&&(hAt(S[i].x,S[i].y)>=wl+BRIDGE.bank||Math.abs(S[i].s-S[i2].s)>=BRIDGE.dry);
+   let a=i0;while(a>0&&S[i0].s-S[a].s<BRIDGE.reach&&(S[i0].s-S[a].s<BRIDGE.min||!dry(a,i0)))a--;
+   let b=i1;while(b<S.length-1&&S[b].s-S[i1].s<BRIDGE.reach&&(S[b].s-S[i1].s<BRIDGE.min||!dry(b,i1)))b++;
+   let edge=false;for(let i=i0;i<=i1;i++){const P=S[i];if(P.x<25||P.y<25||P.x>W-25||P.y>H-25)edge=true;}if(edge)continue; // the road leaves the map in the water: no bridge off the edge
+   const qa=near(S[Math.max(0,i0-1)]),qb=near(S[Math.min(S.length-1,i1+1)]),sa=qa?Math.sign(qa.sd)||1:1,sb=qb?Math.sign(qb.sd)||1:-sa;
+   if(sa===sb){for(let i=i0;i<=i1;i++)if(wet(S[i].x,S[i].y))toBank(S[i],sa);continue;} // the road only grazes the water: it keeps to its bank, no bridge
+   const qm=near(S[(i0+i1)>>1]),sq=qm?Math.abs(((S[b].x-S[a].x)*qm.nx+(S[b].y-S[a].y)*qm.ny)/(dist(S[a],S[b])||1)):1; // 1 = the road meets the stream square on
+   if(S[i1].s-S[i0].s<=70&&sq>.7){if(span(S[a],S[b],wl))cuts.push({a,b});continue;}         // a direct crossing, within 45 degrees of square: the span follows the road
+   // the road wanders along the river before crossing it: it keeps to the bank, then crosses square to the stream where it meets the centre line
+   let ic=i0,bd=Infinity;for(let i=i0;i<=i1;i++){const q=near(S[i]);if(q&&Math.abs(q.sd)<bd){bd=Math.abs(q.sd);ic=i;}}
+   const q=near(S[ic]),C={x:q.cx,y:q.cy},end=sg=>{let d=q.half+BRIDGE.min;for(;d<q.half+BRIDGE.reach;d+=2){const x=C.x+q.nx*sg*d,y=C.y+q.ny*sg*d;if(!wet(x,y)&&(hAt(x,y)>=wl+BRIDGE.bank||d-q.half>=BRIDGE.dry))break;}return{x:clamp(C.x+q.nx*sg*d,4,W-4),y:clamp(C.y+q.ny*sg*d,4,H-4)};};
+   const A=end(sa),B=end(sb);for(let i=i0;i<=i1;i++)if(wet(S[i].x,S[i].y))toBank(S[i],i<ic?sa:sb);
+   let ca=ic,cb=ic;while(ca>0&&dist(S[ca],A)>dist(S[ca-1],A))ca--;while(cb<S.length-1&&dist(S[cb],B)>dist(S[cb+1],B))cb++; // road samples nearest the two abutments
+   if(span(A,B,wl)){S[ca].x=A.x;S[ca].y=A.y;S[cb].x=B.x;S[cb].y=B.y;cuts.push({a:ca,b:cb});}}
+  // rebuild the road: original bends, moved points (every 10 m), and each span as one straight leg so the drawn road, the deck and the route grid agree
+  const out=[];let ci=0,lastMod=-99;cuts.sort((x,y)=>x.a-y.a);
+  for(let i=0;i<S.length;i++){const c=cuts[ci];if(c&&i>=c.a){if(i===c.a)out.push({x:S[i].x,y:S[i].y});if(i>=c.b){out.push({x:S[c.b].x,y:S[c.b].y});ci++;}continue;}
+   const P=S[i];if(P.v||(P.mod&&i-lastMod>=5)||(!P.mod&&lastMod===i-1)||i===S.length-1){out.push({x:P.x,y:P.y});if(P.mod)lastMod=i;}}
+  return out;});
+ // re-rasterise roads that moved off the water
+ for(const rd of ROADS)for(let i=1;i<rd.length;i++){const a=rd[i-1],b=rd[i];for(let y=Math.max(0,Math.floor((Math.min(a.y,b.y)-10)/FR));y<=Math.min(FY-1,Math.floor((Math.max(a.y,b.y)+10)/FR));y++)for(let x=Math.max(0,Math.floor((Math.min(a.x,b.x)-10)/FR));x<=Math.min(FX-1,Math.floor((Math.max(a.x,b.x)+10)/FR));x++)if(segDist({x:(x+.5)*FR,y:(y+.5)*FR},a,b)<7)ROAD[y*FX+x]=1;}
+ // a road stub left over open water off the straight span is no longer road; every deck cell is road
+ for(let k=0;k<FX*FY;k++)if(ROAD[k]&&WATER[k]&&WATER[k]!==3)ROAD[k]=0;
+ BRIDGES.forEach((b,bi)=>{const x0=Math.floor((Math.min(b.ax,b.bx)-10)/FR),x1=Math.floor((Math.max(b.ax,b.bx)+10)/FR),y0=Math.floor((Math.min(b.ay,b.by)-10)/FR),y1=Math.floor((Math.max(b.ay,b.by)+10)/FR);
+  for(let y=Math.max(0,y0);y<=Math.min(FY-1,y1);y++)for(let x=Math.max(0,x0);x<=Math.min(FX-1,x1);x++)if(segDist({x:(x+.5)*FR,y:(y+.5)*FR},{x:b.ax,y:b.ay},{x:b.bx,y:b.by})<BRIDGE.foot){const k=y*FX+x;BRG[k]=bi+1;ROAD[k]=1;}});}
 const waterAt=(x,y)=>WATER[fIdx(x,y)];
 function polyDist(x,y,pts){let b=Infinity;for(let i=1;i<pts.length;i++){const d=segDist({x,y},{x:pts[i-1][0],y:pts[i-1][1]},{x:pts[i][0],y:pts[i][1]});if(d<b)b=d;}return b;}
 function meander(r,a,b,n,amp){const pts=[],dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy),px=-dy/L,py=dx/L,ph=r()*6.3,ph2=r()*6.3;
@@ -353,7 +403,7 @@ function carveRiver(pts,w,depth,ice){const kind=ice?3:w>=20?2:1; // bed falls mo
 function genWorld(seed,mapId){
  const r=mulberry32(seed),def=MAPS[mapId]||MAPS.random;MAPDEF=def;
  const hqs=def.hq||DEFAULT_HQ;NAT.forEach((n,i)=>n.hq={x:hqs[i].x,y:hqs[i].y});
- TREE.fill(0);ROAD.fill(0);BLD.fill(0);RUBBLE.fill(0);WATER.fill(0);WLEV.fill(0);FORD.fill(0);FORDS=[];ROADS=[];BUILDINGS=[];TREES=[];FIELDS=[];ROCKS=[];PLAZAS=[];CITIES=[];
+ TREE.fill(0);ROAD.fill(0);BLD.fill(0);RUBBLE.fill(0);WATER.fill(0);WLEV.fill(0);FORD.fill(0);BRG.fill(0);BRIDGES=[];FORDS=[];ROADS=[];BUILDINGS=[];TREES=[];FIELDS=[];ROCKS=[];PLAZAS=[];CITIES=[];
  // ---- elevation ----
  if(mapId==='random'||!def.hq){const h=noiseField(r,[[800,1],[400,.5],[200,.25],[100,.12]],HNX,HNY,HR);for(let i=0;i<h.length;i++)HGT[i]=Math.pow(h[i],1.25)*MAXH;}
  else{const base=noiseField(r,[[700,1],[300,.5],[120,.25]],HNX,HNY,HR);
@@ -396,9 +446,10 @@ function genWorld(seed,mapId){
     const k=y*FX+x,d=Math.hypot((x+.5)*FR-fx,(y+.5)*FR-fy);if(WATER[k]&&(d<=30||ROAD[k])){WATER[k]=1;ROAD[k]=0;FORD[k]=1;}}
    for(let j=Math.floor((fy-30)/HR);j<=Math.ceil((fy+30)/HR);j++)for(let i=Math.floor((fx-30)/HR);i<=Math.ceil((fx+30)/HR);i++){if(i<0||j<0||i>=HNX||j>=HNY)continue;
     const fk=fIdx(i*HR,j*HR);if(FORD[fk])HGT[j*HNX+i]=Math.max(HGT[j*HNX+i],WLEV[fk]-.7);}}}
+ buildBridges(rivers);
  // ---- buildings: villages strung along roads, towns with blocks around a centre ----
  const inCity=b=>CITIES.some(C=>Math.hypot(C.x-b.x,C.y-b.y)<C.R+60),cornerRoad=b=>{const c=Math.cos(b.a||0),s=Math.sin(b.a||0);return[[-1,-1],[1,-1],[-1,1],[1,1]].some(([u,v])=>{const lx=u*(b.w/2+3),ly=v*(b.h/2+3);return ROAD[fIdx(b.x+lx*c-ly*s,b.y+lx*s+ly*c)];});};
- const okLot=b=>inMap(b.x,b.y)&&!PLAZAS.some(q=>b.x>q.x-b.br&&b.x<q.x+q.w+b.br&&b.y>q.y-b.br&&b.y<q.y+q.h+b.br)&&!ROAD[fIdx(b.x,b.y)]&&!WATER[fIdx(b.x,b.y)]&&!(inCity(b)&&cornerRoad(b))&&!NAT.some(n=>dist(n.hq,b)<70)&&!BUILDINGS.some(o=>Math.hypot(o.x-b.x,o.y-b.y)<(o.br||9)+Math.hypot(b.w,b.h)/2+2);
+ const okLot=b=>inMap(b.x,b.y)&&!PLAZAS.some(q=>b.x>q.x-b.br&&b.x<q.x+q.w+b.br&&b.y>q.y-b.br&&b.y<q.y+q.h+b.br)&&!ROAD[fIdx(b.x,b.y)]&&!WATER[fIdx(b.x,b.y)]&&!BRIDGES.some(q=>segDist(b,{x:q.ax,y:q.ay},{x:q.bx,y:q.by})<Math.hypot(b.w,b.h)/2+BRIDGE.w/2+2)&&!(inCity(b)&&cornerRoad(b))&&!NAT.some(n=>dist(n.hq,b)<70)&&!BUILDINGS.some(o=>Math.hypot(o.x-b.x,o.y-b.y)<(o.br||9)+Math.hypot(b.w,b.h)/2+2);
  const roofs=['#8a5a44','#6f6b66','#9b7b5a','#7a4e3e','#5e5a55'];
  const nearRoad=(x,y)=>{let best=null,bd=Infinity;for(const rd of ROADS)for(let i=1;i<rd.length;i++){const d=segDist({x,y},rd[i-1],rd[i]);if(d<bd){bd=d;best=Math.atan2(rd[i].y-rd[i-1].y,rd[i].x-rd[i-1].x);}}return{d:bd,a:best||0};};
  const town=(cx,cy,R,n)=>{for(let t=0,c=0;t<n*8&&c<n;t++){const a=r()*6.283,m=Math.sqrt(r())*R,x=cx+Math.cos(a)*m,y=cy+Math.sin(a)*m,nr=nearRoad(x,y);
@@ -525,7 +576,7 @@ function renderTerrain(){
  // fords: shallow water over the road, with a pale gravel bar
  for(let i=0;i<FX*FY;i++)if(FORD[i]){const x=(i%FX)*FR,y=Math.floor(i/FX)*FR;c.fillStyle='rgba(92,132,138,.78)';c.fillRect(x,y,FR,FR);c.fillStyle='rgba(205,195,165,.28)';c.fillRect(x+2,y+3,FR-4,FR-6);}
  // bridges where roads cross water
- for(let i=0;i<FX*FY;i++)if(ROAD[i]&&WATER[i]&&WATER[i]!==3){const x=(i%FX)*FR,y=Math.floor(i/FX)*FR;c.fillStyle='#8d8577';c.fillRect(x-1,y-1,FR+2,FR+2);}
+ // bridges are drawn crisp over the ground each frame (drawBridges)
  for(const k of ROCKS){c.fillStyle=snow?'rgba(110,110,112,.8)':'rgba(120,116,104,.85)';c.beginPath();c.arc(k.x,k.y,k.s*1.3,0,6.283);c.fill();c.fillStyle='rgba(255,255,255,.18)';c.beginPath();c.arc(k.x-k.s*.4,k.y-k.s*.4,k.s*.6,0,6.283);c.fill();}
  for(const q of PLAZAS){c.fillStyle=snow?'#c9c6bf':'#a39a88';c.fillRect(q.x,q.y,q.w,q.h);c.strokeStyle='rgba(60,50,40,.25)';c.lineWidth=.6;for(let k=4;k<q.w;k+=4){c.beginPath();c.moveTo(q.x+k,q.y);c.lineTo(q.x+k,q.y+q.h);c.stroke();}}
  for(const b of BUILDINGS)drawBld(c,b,snow);
@@ -572,6 +623,20 @@ function astar(a,b,type){
  const P=cells.map(k=>({x:(k%VX+.5)*VR,y:(((k/VX)|0)+.5)*VR})),Gc=cells.map(k=>g[k]);P[0]={x:a.x,y:a.y};
  // string-pull: skip corners whenever the straight line costs no more than the grid path
  const out=[];let i=0;while(i<P.length-1){let j=Math.min(P.length-1,i+18);for(;j>i+1;j--)if(lineCost(P[i],P[j],type)<=(Gc[j]-Gc[i])*1.04+4)break;out.push(P[j]);i=j;}
+ return snapBridges(out,a);}
+function snapBridges(path,a){ // v26: the 20 m route grid only knows a cell holds some road; a route that crosses water beside a bridge is pulled onto the deck, abutment to abutment
+ if(!BRIDGES.length)return path;const wetP=p=>{const f=fIdx(p.x,p.y);return WATER[f]&&WATER[f]!==3&&!FORD[f];};
+ const dAx=(p,b)=>segDist(p,{x:b.ax,y:b.ay},{x:b.bx,y:b.by}),near=(p,b)=>dAx(p,b)<30&&(wetP(p)||BRG[fIdx(p.x,p.y)]);
+ const out=[];let prev=a;
+ for(let i=0;i<path.length;i++){const q=path[i];let hit=null;const n=Math.max(1,Math.ceil(dist(prev,q)/4));
+  for(let k=0;k<=n&&!hit;k++){const x=prev.x+(q.x-prev.x)*k/n,y=prev.y+(q.y-prev.y)*k/n,f=fIdx(x,y);if(BRG[f])hit=BRIDGES[BRG[f]-1];else if(WATER[f]&&WATER[f]!==3&&!FORD[f])hit=BRIDGES.find(b=>dAx({x,y},b)<30)||null;}
+  if(!hit){out.push(q);prev=q;continue;}
+  let j=i;while(j<path.length&&near(path[j],hit))j++;
+  const A={x:hit.ax,y:hit.ay},B={x:hit.bx,y:hit.by},nxt=j<path.length?path[j]:path[path.length-1];
+  const fromA=dist(prev,A)+dist(B,nxt)<=dist(prev,B)+dist(A,nxt),E0=fromA?A:B,E1=fromA?B:A;
+  if(j>=path.length&&dAx(nxt,hit)<BRIDGE.w/2){if(dAx(prev,hit)>BRIDGE.w/2)out.push(E0);out.push(nxt);break;} // the destination is on the deck
+  if(dAx(prev,hit)>BRIDGE.w/2)out.push(E0);out.push(E1);prev=E1;if(j===i){out.push(q);prev=q;continue;}i=j-1;
+  if(j>=path.length){const L=path[path.length-1];if(!wetP(L))out.push(L);}}
  return out;}
 function bldBetween(a,b){const sk=bldUnder(b.x,b.y),d=dist(a,b),n=Math.floor(d/4); // houses on the straight line: route through the streets instead
  for(let i=2;i<n;i++){const t=i/n,x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t;if(BLD[fIdx(x,y)]&&!(sk&&insideBld(sk,x,y,5))&&bldUnder(x,y))return true;}return false;}
@@ -891,7 +956,7 @@ function moveUnit(u,dt){
    let f=slopeF(slope);const fi=fIdx(u.x,u.y);
    const wt=WATER[fi];
    if(RUBBLE[fi])f*=u.type==='inf'?BLDG.slowInf:BLDG.slowVeh;else if(ROAD[fi])f*=1.15;else if(wt===3)f*=.8;else if(wt)f*=u.type==='inf'?.35:.25;else if(TREE[fi])f*=TREE_SLOW[u.type];
-   if(u.type!=='inf'&&!ROAD[fi]){const ni=fIdx(u.x+ux*6,u.y+uy*6);if(WATER[ni]===2&&!ROAD[ni]&&wt!==2){u.stuckT=(u.stuckT||0)+dt;if(u.stuckT>4){u.route=[];u.stuckT=0;}return;}}
+   if(u.type!=='inf'&&!BRG[fi]){const ni=fIdx(u.x+ux*6,u.y+uy*6);if(WATER[ni]===2&&!ROAD[ni]&&wt!==2){u.stuckT=(u.stuckT||0)+dt;if(u.stuckT>4){u.route=[];u.stuckT=0;}return;}}
    if(u.type==='tank'&&u.onTrench)f*=.6;if(u.tracked)f*=.5;
    f*=(1-.35*u.sup)*(fol?clamp(.85+d/12,.85,1.3):1)*(lead?.9:1)*(u.dragging?CARE.drag:1)*(sq&&sq.drill&&sq.drill.man.has(u.id)?DRILL.rush:1)*(sq&&sq.mode==='move'?(sq.stance==='assault'?1.12:sq.stance==='fast'?1.05:1):1);
    // v25: vehicles and guns steer at a limited rate and move the way they face (tanks and guns pivot on the spot for sharp turns); everyone accelerates and brakes
@@ -901,7 +966,7 @@ function moveUnit(u,dt){
     tf=off>MOVE.pivot[ty]?(MOVE.minSpd[ty]||0):Math.max(MOVE.minSpd[ty]||0,Math.cos(off));ux=Math.cos(u.heading);uy=Math.sin(u.heading);}
    let tgt=tf*(yl?yl.f:1);if(!fol&&!u.focus&&u.route.length===1)tgt*=clamp(Math.sqrt(Math.max(0,d-stopR*.5)/MOVE.brake[ty]),.2,1);
    const sp=u.spd||0;u.spd=tgt>sp?Math.min(tgt,sp+MOVE.acc[ty]*dt):Math.max(tgt,sp-MOVE.dec[ty]*dt);
-   const st=Math.min(d,t.speed*f*u.spd*dt);u.x+=ux*st;u.y+=uy*st;u.moving=true;u.deployT=0;if(turning||yl)u._pt=G.time;
+   const st=Math.min(d,t.speed*f*u.spd*dt);u.x+=ux*st;u.y+=uy*st;keepOnDeck(u,t);u.moving=true;u.deployT=0;if(turning||yl)u._pt=G.time;
    pushOutBld(u,t.size*.8,u.slot&&u.slot.k==='bld'?u.slot.b:null);
    if(goal===u.route[0]&&!fol){const dd=dist(u,goal); // snagged on a building corner (no progress for 2 s): sidestep 8 m and go on
     if(u._pd==null||u._pg!==goal||dd<u._pd-.5||G.time<u._pt){u._pg=goal;u._pd=dd;u._pt=G.time;}else if(G.time-u._pt>2){u._pd=null;u._sd=-(u._sd||1);
@@ -2223,8 +2288,8 @@ function init3D(){
  init3DParts(R3);
 }
 function onNewWorld(){if(R3)build3DWorld();}
-function bridgeH(x,y){const k=fIdx(x,y);return Math.max(WLEV[k]+2.2,hAt(x,y)+.5);}
-function groundH(x,y){const k=fIdx(x,y);return ROAD[k]&&WATER[k]&&WATER[k]!==3?bridgeH(x,y)+.2:WATER[k]&&WATER[k]!==3?Math.max(hAt(x,y),WLEV[k]-1):hAt(x,y);}
+function groundH(x,y){const b=bridgeAt(x,y);if(b){const t=deckT(b,x,y);if(segDist({x,y},{x:b.ax,y:b.ay},{x:b.bx,y:b.by})<BRIDGE.w/2+1.5)return Math.max(hAt(x,y),deckH(b,t)+.2);}
+ const k=fIdx(x,y);return WATER[k]&&WATER[k]!==3?Math.max(hAt(x,y),WLEV[k]-1):hAt(x,y);}
 function build3DWorld(){
  if(!R3)return;const old=R3.world;
  if(old){R3.scene.remove(old);old.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});}
@@ -2255,8 +2320,19 @@ function build3DWorld(){
    P.push(x0,lv,y0,x1,lv,y0,x0,lv,y1,x1,lv,y1);I.push(b,b+2,b+1,b+1,b+2,b+3);}
   const quad=(P,I,mat)=>{if(!P.length)return;const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setIndex(I);geo.computeVertexNormals();g.add(new THREE.Mesh(geo,mat));};
   quad(wp,wi,new THREE.MeshLambertMaterial({color:0x3b6676,transparent:true,opacity:.82}));quad(ip,ii,new THREE.MeshLambertMaterial({color:0xd5e3ea}));quad(fp,fi,new THREE.MeshLambertMaterial({color:0x7fa5a3,transparent:true,opacity:.5})); // fords: shallow, the gravel bar shows through
-  const br=[];for(let k=0;k<FX*FY;k++)if(ROAD[k]&&WATER[k]&&WATER[k]!==3)br.push(k);
-  inst(new THREE.BoxGeometry(1,1,1),br.map(k=>({k})),o=>{const x=(o.k%FX+.5)*FR,y=(Math.floor(o.k/FX)+.5)*FR;D.position.set(x,bridgeH(x,y)-.5,y);D.rotation.set(0,0,0);D.scale.set(FR+1,1,FR+1);col.set('#857c6c');});
+  // bridges (v26): a deck of short planks following the span's profile bank to bank, kerbs and rails, and piers down to the river bed
+  const deck=[],kerb=[],post=[],pier=[];
+  for(const b of BRIDGES){const n=Math.max(2,Math.ceil(b.len/3)),ang=Math.atan2(b.by-b.ay,b.bx-b.ax),ux=Math.cos(ang),uy=Math.sin(ang);
+   for(let i=0;i<n;i++){const t0=i/n,t1=(i+1)/n,h0=deckH(b,t0),h1=deckH(b,t1),tm=(t0+t1)/2,x=b.ax+(b.bx-b.ax)*tm,y=b.ay+(b.by-b.ay)*tm,L=b.len/n,pitch=Math.atan2(h1-h0,L);
+    deck.push({x,y,h:(h0+h1)/2,ang,pitch,L});for(const sd of[-1,1])kerb.push({x:x-uy*sd*(BRIDGE.w/2-.3),y:y+ux*sd*(BRIDGE.w/2-.3),h:(h0+h1)/2,ang,pitch,L});}
+   const np=Math.max(2,Math.round(b.len/4));for(let i=0;i<=np;i++){const t=i/np,x=b.ax+(b.bx-b.ax)*t,y=b.ay+(b.by-b.ay)*t,h=deckH(b,t);for(const sd of[-1,1])post.push({x:x-uy*sd*(BRIDGE.w/2-.3),y:y+ux*sd*(BRIDGE.w/2-.3),h});}
+   const nq=Math.max(1,Math.round(b.len/12));for(let i=1;i<nq;i++){const t=i/nq,x=b.ax+(b.bx-b.ax)*t,y=b.ay+(b.by-b.ay)*t,top=deckH(b,t)-.7,bot=hAt(x,y)-.5;if(top-bot>1)pier.push({x,y,top,bot,ang});}}
+  const seg=(o,thk,wid,yoff)=>{D.position.set(o.x,o.h+yoff,o.y);D.rotation.set(0,-o.ang,o.pitch,'YZX');D.scale.set(o.L+.25,thk,wid);};
+  inst(new THREE.BoxGeometry(1,1,1),deck,o=>{seg(o,.7,BRIDGE.w,-.35);col.set('#8a8172');});
+  inst(new THREE.BoxGeometry(1,1,1),kerb,o=>{seg(o,.5,.45,.75);col.set('#6e6658');});
+  inst(new THREE.BoxGeometry(1,1,1),post,o=>{D.position.set(o.x,o.h+.6,o.y);D.rotation.set(0,0,0);D.scale.set(.35,1.2,.35);col.set('#5d564b');});
+  inst(new THREE.BoxGeometry(1,1,1),pier,o=>{D.position.set(o.x,(o.top+o.bot)/2,o.y);D.rotation.set(0,-o.ang,0);D.scale.set(1.6,o.top-o.bot,BRIDGE.w-1);col.set('#6f685c');});
+  D.rotation.set(0,0,0,'XYZ');
  }
  R3.flags=NAT.map(n=>{const f=new THREE.Group(),gh=hAt(n.hq.x,n.hq.y);
   const pole=new THREE.Mesh(new THREE.CylinderGeometry(.9,.9,34,6),new THREE.MeshLambertMaterial({color:0x2a2a2a}));pole.position.set(0,17,0);
@@ -2581,9 +2657,16 @@ function drawFog(){const v=G.vis[G.player],d=fogImg.data;for(let i=0;i<VN;i++){d
 const isBat=()=>G.phase==='battle'||G.phase==='over';
 const showS=o=>o.n===G.player||G.phase==='over'||(isBat()&&(o.seen||(o.seen=o.pts?o.pts.some(p=>seenBy(G.player,p)):seenBy(G.player,o))));
 const fxVis=f=>!isBat()||G.phase==='over'||f.n===G.player||seenBy(G.player,f.x!=null?f:{x:f.x2,y:f.y2})||(f.x1!=null&&seenBy(G.player,{x:f.x1,y:f.y1}));
+function drawBridges(c){const snow=MAPDEF&&MAPDEF.snow; // v26: deck from bank to bank, parapets, plank lines and a shadow on the water
+ for(const b of BRIDGES){const ang=Math.atan2(b.by-b.ay,b.bx-b.ax),hw=BRIDGE.w/2;c.save();c.translate(b.ax,b.ay);c.rotate(ang);
+  c.fillStyle='rgba(20,25,28,.35)';c.fillRect(1.5,-hw+1.5,b.len,BRIDGE.w);                       // shadow on the water
+  c.fillStyle=snow?'#9c9588':'#7d7466';c.fillRect(-1,-hw,b.len+2,BRIDGE.w);                        // deck, a little past each abutment
+  c.fillStyle=snow?'#d6d0c4':'#c9bc9e';c.fillRect(-1,-hw+1.6,b.len+2,BRIDGE.w-3.2);
+  c.fillStyle='#4f483d';c.fillRect(-1,-hw,b.len+2,1.1);c.fillRect(-1,hw-1.1,b.len+2,1.1);              // parapets
+  c.strokeStyle='rgba(90,75,55,.22)';c.lineWidth=.35;c.beginPath();for(let u=3;u<b.len;u+=3){c.moveTo(u,-hw+1.1);c.lineTo(u,hw-1.1);}c.stroke();c.restore();}}
 function drawGround(c,px,bare){ // everything painted onto the ground, in world metres
  c.imageSmoothingEnabled=true;c.drawImage(bare?bareCv:terrainCv,0,0,W,H);
- drawCraters(c);
+ if(!bare)drawBridges(c);drawCraters(c);
  for(let i=0;i<GX*GY;i++){const x=(i%GX)*CELL,y=Math.floor(i/GX)*CELL;c.fillStyle=NAT[G.owner[i]].color;c.globalAlpha=.13;c.fillRect(x,y,CELL,CELL);
   if(G.cap[i]>0&&G.capBy[i]>=0){c.globalAlpha=.4;c.fillStyle=NAT[G.capBy[i]].color;const hq=NAT.findIndex(n=>cellOf(n.hq.x,n.hq.y)===i);const need=hq>=0&&G.owner[i]===hq?20:6;c.fillRect(x,y+CELL*(1-G.cap[i]/need),CELL,CELL*G.cap[i]/need);}}
  c.globalAlpha=1;
@@ -2770,7 +2853,7 @@ function hud(){const terr=[0,0,0];for(let i=0;i<GX*GY;i++)terr[G.owner[i]]++;
  chipsEl.innerHTML=NAT.map((n,i)=>{const cnt=G.units.filter(u=>u.nation===i).length;const mine=i===G.player;
   return`<span class="chip" style="${G.alive[i]?'':'opacity:.4;text-decoration:line-through'}"><span class="dot" style="background:${n.color}"></span>${n.name}${mine?' (you)':''} · ${Math.round(100*terr[i]/(GX*GY))}% land${mine||G.phase==='over'?' · '+cnt+' units':''}${mine&&(G.phase==='battle'||G.phase==='build')?` · ${Math.floor(G.pts[i])} pts${G.incT!=null?' · income in '+fmtTime(Math.max(0,G.incT)):''}`:''}</span>`;}).join(' ');
  clockEl.textContent=G.phase==='battle'||G.phase==='over'?fmtTime(G.time):'';document.getElementById('quit').style.display=G.phase==='build'||G.phase==='battle'||G.phase==='buy'?'':'none';
- const p={x:mouse.x,y:mouse.y};if(inMap(p.x,p.y)){const fi=fIdx(p.x,p.y);const terr2=BLD[fi]?bldTip(p):RUBBLE[fi]?'Rubble (cover; slow going)':FORD[fi]?((FORDS.find(f=>dist(f,p)<70)||{name:'Ford'}).name+' (shallow: slow, vehicles can cross)'):ROAD[fi]&&WATER[fi]&&WATER[fi]!==3?'Bridge':ROAD[fi]?'Road':WATER[fi]===3?'Frozen stream':WATER[fi]===2?'River (vehicles need a bridge)':WATER[fi]?'Stream (fordable)':TREE[fi]?'Woods':FIELDS.length&&inField(p.x,p.y)?'Field':'Open ground';
+ const p={x:mouse.x,y:mouse.y};if(inMap(p.x,p.y)){const fi=fIdx(p.x,p.y);const terr2=BLD[fi]?bldTip(p):RUBBLE[fi]?'Rubble (cover; slow going)':FORD[fi]?((FORDS.find(f=>dist(f,p)<70)||{name:'Ford'}).name+' (shallow: slow, vehicles can cross)'):bridgeAt(p.x,p.y)?'Bridge':ROAD[fi]?'Road':WATER[fi]===3?'Frozen stream':WATER[fi]===2?'River (vehicles need a bridge)':WATER[fi]?'Stream (fordable)':TREE[fi]?'Woods':FIELDS.length&&inField(p.x,p.y)?'Field':'Open ground';
   const sup=G.player!=null&&(G.phase==='battle'||G.phase==='build')?` · supply ${Math.round(supplyAt(G.player,p.x,p.y)*100)}%`:'';
   tip.textContent=`${terr2} · elevation ${Math.round(hAt(p.x,p.y))} m · ${NAT[ownerAt(p.x,p.y)].name} territory${sup}${fogOn()&&!G.vis[G.player][vIdx(p.x,p.y)]?' · not in sight':''}${G.preview?` · sight preview: ${T[G.preview.type].name.toLowerCase()}${G.preview.b?' in building':''}`:''}`;}else tip.textContent='';
 }
