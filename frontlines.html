@@ -253,6 +253,15 @@ const ART_PCT={inf:r=>r<=10?1:r<=20?.75:r<=35?.5:r<=40?.2:0,gun:r=>r<=10?.75:r<=
 const CARE={woundP:.4,bleed:120,calm:10,medics:2,treat:30,field:.75,dragR:30,drag:.35,coverFire:.7,fetch:300,regen:.2,hqR:250};
 // Morale counts men out of action (dead or wounded) against a full squad of 9: 5+ lost is shaken, 7+ lost is broken.
 // Shaken: pinned more easily, 15% less accurate, and on each new contact may fall back MORALE.fall m. Broken: pulls back to its HQ and ignores move orders until it gets there.
+// v29 battlefield cover (all numbers default). Burnt-out wrecks: a WRECK.hl x WRECK.hw m (half-sizes) block that units go round, that stops sight
+// along the ground (an eye more than WRECK.over m above it sees over) and stops WRECK.block of the rounds that pass through it. A man within WRECK.coverR m
+// of a wreck takes hits x WRECK.hit when the wreck lies between him and the shooter (within WRECK.arc rad), and blasts x WRECK.splash.
+// Shell craters (radius CRATER.minR m and up, i.e. artillery): hits x CRATER.hit, blasts x CRATER.splash, CRATER.men firing positions each.
+// Low walls and fences (LOWW): a stone wall between a man and the shooter: hits x stoneHit, blasts x stoneSplash; a fence only hides him (x fenceHit).
+// Infantry vault them (LOWW.vault s at LOWW.vaultSlow pace); tanks flatten both; jeeps and guns flatten fences and bump over stone walls at LOWW.vehSlow.
+const WRECK={hl:4.2,hw:2.1,over:3.5,block:.6,coverR:5.5,hit:.4,arc:1.2,splash:.6,pathMul:3};
+const CRATER={minR:4,hit:.6,splash:.5,men:3,cap:600,dive:15};
+const LOWW={piece:5,stoneHit:.5,stoneSplash:.6,fenceHit:.85,coverR:2.5,vault:.7,vaultSlow:.5,vehSlow:.4,artR:5,heR:2.2,h3:{stone:1.3,fence:1.5}};
 const MORALE={shaken:5,broken:7,acc:.85,pin:.15,fall:250,merge:2,mergeR:600};
 // Experience: graded by kills (an enemy soldier put out of action = 1, gun or artillery piece = 2, tank = 3). Merged squads average their kills by head count.
 // acc: hit-chance multiplier · cover: share of hits that still land while the squad is stationary (better use of cover) · conceal: when still and silent, seen only within this range (m)
@@ -345,7 +354,7 @@ const MAPS={
 };
 const DEFAULT_HQ=[{x:1350,y:320},{x:1170,y:1780},{x:2670,y:1080}];
 const WATER=new Uint8Array(FX*FY),WLEV=new Float32Array(FX*FY),GNOISE=new Float32Array(VN);
-let FIELDS=[],ROCKS=[],MAPDEF=null,FORDS=[];
+let FIELDS=[],ROCKS=[],MAPDEF=null,FORDS=[],WALLP=[],WALLG=new Map(),PWRK=null;
 const FORD=new Uint8Array(FX*FY); // shallow crossing cells on a deep river
 let BRIDGES=[];const BRG=new Int16Array(FX*FY); // v26: bridges as straight spans from dry bank to dry bank; BRG = bridge index+1 on every 10 m cell of its deck
 const SHORE_BUF={road:22,bld:22,village:70,city:30,tree:10,approach:30,ford:70}; // v28 shoreline: clear ground (m) between the water's edge and a road's centre line, a building's walls, a village centre, a town block and a tree; roads near a bridge end or a ford are left alone within the last two
@@ -428,7 +437,7 @@ function carveRiver(pts,w,depth,ice){const kind=ice?3:w>=20?2:1; // bed falls mo
 function genWorld(seed,mapId){
  const r=mulberry32(seed),def=MAPS[mapId]||MAPS.random;MAPDEF=def;
  const hqs=def.hq||DEFAULT_HQ;NAT.forEach((n,i)=>n.hq={x:hqs[i].x,y:hqs[i].y});
- TREE.fill(0);ROAD.fill(0);BLD.fill(0);RUBBLE.fill(0);WATER.fill(0);WLEV.fill(0);FORD.fill(0);BRG.fill(0);BRIDGES=[];FORDS=[];ROADS=[];BUILDINGS=[];TREES=[];FIELDS=[];ROCKS=[];PLAZAS=[];CITIES=[];
+ TREE.fill(0);ROAD.fill(0);BLD.fill(0);RUBBLE.fill(0);WATER.fill(0);WLEV.fill(0);FORD.fill(0);BRG.fill(0);BRIDGES=[];FORDS=[];ROADS=[];BUILDINGS=[];TREES=[];FIELDS=[];ROCKS=[];WALLP=[];WALLG=new Map();PLAZAS=[];CITIES=[];
  // ---- elevation ----
  if(mapId==='random'||!def.hq){const h=noiseField(r,[[800,1],[400,.5],[200,.25],[100,.12]],HNX,HNY,HR);for(let i=0;i<h.length;i++)HGT[i]=Math.pow(h[i],1.25)*MAXH;}
  else{const base=noiseField(r,[[700,1],[300,.5],[120,.25]],HNX,HNY,HR);
@@ -535,6 +544,7 @@ function genWorld(seed,mapId){
    if(!flatOpen(x,y)||NAT.some(n=>dist(n.hq,{x,y})<150))continue;const big=def.bigFields?2.2:1,w=(80+r()*140)*big,h=(60+r()*110)*big,a=r()*Math.PI,ca=Math.cos(a),sa=Math.sin(a);
    const pts=[[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2]].map(([u,v])=>({x:x+u*ca-v*sa,y:y+u*sa+v*ca}));
    if(pts.some(p=>!flatOpen(p.x,p.y))||FIELDS.some(F=>Math.hypot(F.cx-x,F.cy-y)<(F.sz+Math.min(w,h))*.5))continue;FIELDS.push({pts,crop:Math.floor(r()*4),a,cx:x,cy:y,sz:Math.min(w,h)});c++;}}
+ genWalls(seed,mapId,def);
  for(let k=0;k<200;k++){const x=r()*W,y=r()*H,i=fIdx(x,y);if(ROAD[i]||BLD[i]||SHORE[i]<SHORE_BUF.tree||NAT.some(n=>dist(n.hq,{x,y})<170))continue;TREE[i]=1;plant(x,y,3+r()*2,kindAt(x,y));}
  // ---- rocks on steep ground ----
  for(let k=0;k<4000&&ROCKS.length<500;k++){const x=r()*W,y=r()*H,g=Math.hypot(hAt(x+5,y)-hAt(x-5,y),hAt(x,y+5)-hAt(x,y-5))/10;if(g>.22&&!WATER[fIdx(x,y)]&&!ROAD[fIdx(x,y)])ROCKS.push({x,y,s:.6+r()*1.6,rot:r()*6});}
@@ -542,6 +552,48 @@ function genWorld(seed,mapId){
  const gn=noiseField(r,[[160,1],[60,.6],[25,.4]],VX,VY,VR);GNOISE.set(gn);
  buildPathGrid();
 }
+// v29: low stone walls and fences round some field edges (own random stream, so the rest of each map is unchanged).
+// Stone near buildings and on Gettysburg, split-rail fences elsewhere and on Brandywine; none on the bocage (its hedgerows do that job).
+function genWalls(seed,mapId,def){if(def.bocage)return;const r=mulberry32((seed^0x5a17c0de)>>>0),stoneMap=mapId==='gettysburg',railMap=mapId==='brandywine';
+ for(const F of FIELDS){const P=F.pts;for(let e=0;e<4;e++){if(r()>.45)continue;const a=P[e],b=P[(e+1)%4],L=dist(a,b),m={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+  const k=railMap?1:stoneMap?(r()<.75?0:1):BUILDINGS.some(q=>Math.abs(q.x-m.x)<260&&Math.abs(q.y-m.y)<260)?(r()<.7?0:1):(r()<.25?0:1);
+  const n=Math.max(1,Math.round(L/LOWW.piece)),gate=Math.floor(r()*n);
+  for(let i=0;i<n;i++){if(i===gate||(n>6&&i===(gate+Math.floor(n/2))%n))continue;const t0=i/n,t1=(i+1)/n,ax=a.x+(b.x-a.x)*t0,ay=a.y+(b.y-a.y)*t0,bx=a.x+(b.x-a.x)*t1,by=a.y+(b.y-a.y)*t1;
+   const ok=q=>{const j=fIdx(q.x,q.y);return inMap(q.x,q.y)&&!ROAD[j]&&!BLD[j]&&!WATER[j]&&!TREE[j]&&SHORE[j]>=12;};
+   if(!ok({x:ax,y:ay})||!ok({x:bx,y:by})||!ok({x:(ax+bx)/2,y:(ay+by)/2})||NAT.some(q=>Math.hypot(q.hq.x-ax,q.hq.y-ay)<130))continue;
+   addWall({ax,ay,bx,by,k,dead:false,rs:r()});}}}}
+function addWall(w){w.id=WALLP.length;WALLP.push(w);const x0=Math.min(w.ax,w.bx),x1=Math.max(w.ax,w.bx),y0=Math.min(w.ay,w.by),y1=Math.max(w.ay,w.by);
+ for(let y=Math.floor(y0/FR);y<=Math.floor(y1/FR);y++)for(let x=Math.floor(x0/FR);x<=Math.floor(x1/FR);x++){const k=x+y*FX;let a=WALLG.get(k);if(!a)WALLG.set(k,a=[]);a.push(w);}}
+function wallsNear(x,y,R){const out=[],cx=Math.floor(x/FR),cy=Math.floor(y/FR),n=Math.ceil(R/FR);
+ for(let j=cy-n;j<=cy+n;j++)for(let i=cx-n;i<=cx+n;i++){const a=WALLG.get(i+j*FX);if(a)for(const w of a)if(!w.dead&&!out.includes(w))out.push(w);}return out;}
+const wSeg=w=>[{x:w.ax,y:w.ay},{x:w.bx,y:w.by}];
+const segX=(ax,ay,bx,by,cx,cy,dx,dy)=>{const d=(bx-ax)*(dy-cy)-(by-ay)*(dx-cx);if(!d)return false;const t=((cx-ax)*(dy-cy)-(cy-ay)*(dx-cx))/d,u=((cx-ax)*(by-ay)-(cy-ay)*(bx-ax))/d;return t>=0&&t<=1&&u>=0&&u<=1;};
+function wallCross(x0,y0,x1,y1){for(const w of wallsNear(x1,y1,FR))if(segX(x0,y0,x1,y1,w.ax,w.ay,w.bx,w.by))return w;return null;}
+const wallSide=(w,p)=>Math.sign((w.bx-w.ax)*(p.y-w.ay)-(w.by-w.ay)*(p.x-w.ax));
+function wallBlast(x,y,R){let any=false;for(const w of wallsNear(x,y,R+3)){const[a,b]=wSeg(w);if(segDist({x,y},a,b)<R){w.dead=true;any=true;}}if(any)G.wallVer=(G.wallVer||0)+1;}
+function flattenWall(w){w.dead=true;G.wallVer=(G.wallVer||0)+1;}
+// v29: burnt-out wrecks. Local frame of the hull (along, across) and helpers for sight, fire and movement.
+const wLocal=(w,x,y)=>{const c=Math.cos(w.heading),s=Math.sin(w.heading),dx=x-w.x,dy=y-w.y;return[dx*c+dy*s,-dx*s+dy*c];};
+function wreckOnLine(ax,ay,bx,by,skipA,skipB,ha,hb){const L=Math.hypot(bx-ax,by-ay);if(L<1||!G.wrecks.length)return null;const ux=(bx-ax)/L,uy=(by-ay)/L;
+ for(const w of G.wrecks){const al=(w.x-ax)*ux+(w.y-ay)*uy;if(al<skipA||al>L-skipB)continue;const pp=Math.abs((w.x-ax)*uy-(w.y-ay)*ux);if(pp>WRECK.hw+.6)continue;
+  if(ha!=null){const lh=ha+(hb-ha)*al/L;if(lh-hAt(w.x,w.y)>WRECK.over)continue;}return{x:ax+ux*al,y:ay+uy*al,w};}return null;}
+function pushOutWreck(p,m){for(const w of G.wrecks){if(Math.abs(p.x-w.x)>WRECK.hl+m+1||Math.abs(p.y-w.y)>WRECK.hl+m+1)continue;let[lx,ly]=wLocal(w,p.x,p.y);
+ const ex=WRECK.hl+m-Math.abs(lx),ey=WRECK.hw+m-Math.abs(ly);if(ex<=0||ey<=0)continue;if(ex<ey)lx+=Math.sign(lx||1)*ex;else ly+=Math.sign(ly||1)*ey;
+ const c=Math.cos(w.heading),s=Math.sin(w.heading);p.x=w.x+lx*c-ly*s;p.y=w.y+lx*s+ly*c;}}
+// does the segment a-b cross wreck w's footprint grown by m? (Liang-Barsky in the hull's frame)
+function segHitsWreck(w,ax,ay,bx,by,m){const[x0,y0]=wLocal(w,ax,ay),[x1,y1]=wLocal(w,bx,by),hx=WRECK.hl+m,hy=WRECK.hw+m;let t0=0,t1=1;const dx=x1-x0,dy=y1-y0;
+ for(const[p,q]of[[-dx,x0+hx],[dx,hx-x0],[-dy,y0+hy],[dy,hy-y0]]){if(!p){if(q<0)return false;continue;}const r=q/p;if(p<0){if(r>t1)return false;if(r>t0)t0=r;}else{if(r<t0)return false;if(r<t1)t1=r;}}return true;}
+// v29: a unit whose next leg runs into a wreck steps round it by the shorter corner
+function wreckDetour(u,goal,m){for(const w of G.wrecks){if(Math.abs(w.x-u.x)>60&&Math.abs(w.x-goal.x)>60)continue;if(!segHitsWreck(w,u.x,u.y,goal.x,goal.y,m))continue;
+ let best=null,bc=Infinity;const c=Math.cos(w.heading),s=Math.sin(w.heading);
+ for(const[sx,sy]of[[1,1],[1,-1],[-1,1],[-1,-1],[0,1],[0,-1],[1,0],[-1,0]]){const lx=sx*(WRECK.hl+m+1.5),ly=sy*(WRECK.hw+m+1.5),p={x:w.x+lx*c-ly*s,y:w.y+lx*s+ly*c,wd:1};
+  if(!inMap(p.x,p.y)||BLD[fIdx(p.x,p.y)]||segHitsWreck(w,u.x,u.y,p.x,p.y,m*.8))continue;const cst=dist(u,p)+dist(p,goal)+(segHitsWreck(w,p.x,p.y,goal.x,goal.y,m*.8)?40:0);if(cst<bc){bc=cst;best=p;}}
+ return best;}return null;}
+function wreckSlots(w){const c=Math.cos(w.heading),s=Math.sin(w.heading);for(const[lx,ly]of[[1.8,WRECK.hw+1.3],[-1.8,WRECK.hw+1.3],[1.8,-WRECK.hw-1.3],[-1.8,-WRECK.hw-1.3],[WRECK.hl+1.3,0],[-WRECK.hl-1.3,0]]){
+ const x=w.x+lx*c-ly*s,y=w.y+lx*s+ly*c;if(inMap(x,y)&&!BLD[fIdx(x,y)]&&WATER[fIdx(x,y)]!==2)G.slots.push({x,y,k:'wreck',b:w,occ:null});}}
+function craterSlots(k){if(k.r<CRATER.minR||WATER[fIdx(k.x,k.y)]||BLD[fIdx(k.x,k.y)])return;const a0=Math.random()*6.283;
+ for(let i=0;i<CRATER.men;i++){const a=a0+i*2.094,x=k.x+Math.cos(a)*k.r*.38,y=k.y+Math.sin(a)*k.r*.38;if(G.slots.some(s=>Math.abs(s.x-x)<3&&Math.abs(s.y-y)<3))continue;G.slots.push({x,y,k:'crater',b:k,occ:null});}}
+function addWreck(w){G.wrecks.push(w);wreckSlots(w);smokeChanged(w);if(PWRK){const k=vIdx(w.x,w.y);PWRK[k]=1;}}
 function insideBld(b,x,y,m){const c=Math.cos(-b.a),s=Math.sin(-b.a),dx=x-b.x,dy=y-b.y,lx=dx*c-dy*s,ly=dx*s+dy*c;return Math.abs(lx)<b.w/2+m&&Math.abs(ly)<b.h/2+m;}
 function bldUnder(x,y){for(const b of BUILDINGS)if(!b.dead&&Math.abs(x-b.x)<b.br+2&&Math.abs(y-b.y)<b.br+2&&insideBld(b,x,y,2))return b;return null;}
 function pushOutBld(p,m,skip){for(const b of BUILDINGS){if(b===skip||b.dead)continue;if(Math.abs(p.x-b.x)>b.br+m||Math.abs(p.y-b.y)>b.br+m)continue;
@@ -618,7 +670,7 @@ function renderTerrain(){
 // ================= route finding (A* on 20 m cells) =================
 let PBLK,PROAD,PTREE,PH;
 let PDEEP,PWET,PRUB;
-function buildPathGrid(){PBLK=new Uint8Array(VN);PROAD=new Uint8Array(VN);PTREE=new Float32Array(VN);PH=new Float32Array(VN);PDEEP=new Float32Array(VN);PWET=new Float32Array(VN);PRUB=new Float32Array(VN);
+function buildPathGrid(){PWRK=new Uint8Array(VN);PBLK=new Uint8Array(VN);PROAD=new Uint8Array(VN);PTREE=new Float32Array(VN);PH=new Float32Array(VN);PDEEP=new Float32Array(VN);PWET=new Float32Array(VN);PRUB=new Float32Array(VN);
  for(let j=0;j<VY;j++)for(let i=0;i<VX;i++)pathCell(i,j);}
 function pathCell(i,j){const k=j*VX+i;let b=0,r=0,t=0,rb=0;PDEEP[k]=0;PWET[k]=0;
  for(let dy=0;dy<2;dy++)for(let dx=0;dx<2;dx++){const f=(j*2+dy)*FX+(i*2+dx);b+=BLD[f];r+=ROAD[f];t+=TREE[f];rb+=RUBBLE[f];if(WATER[f]===2)PDEEP[k]+=.25;else if(WATER[f]===1)PWET[k]+=.25;}
@@ -627,6 +679,7 @@ const TREE_SLOW={inf:.85,tank:.65,art:.6,at:.6,jeep:.5};
 function cellCost(k,type){if(PBLK[k])return Infinity;let c=PROAD[k]?1/1.15:1;
  if(!PROAD[k]){if(PDEEP[k]>=.5)return type==='inf'?3.5:Infinity; // deep rivers: infantry swim slowly, vehicles need a bridge
   if(PWET[k]+PDEEP[k]>=.5)c*=type==='inf'?2.5:4;}                 // fordable streams
+ if(PWRK&&PWRK[k]&&type!=='inf')c*=WRECK.pathMul; // v29: steer round wrecks
  return c*(1-PTREE[k]+PTREE[k]/TREE_SLOW[type])*(1+PRUB[k]*(type==='inf'?1/BLDG.slowInf-1:1/BLDG.slowVeh-1));}
 const slopeF=s=>clamp(1-s*2.5,.55,1.15);
 function lineCost(a,b,type){const d=dist(a,b),n=Math.max(1,Math.ceil(d/10)),L=d/n;let c=0,ph=hAt(a.x,a.y);
@@ -733,6 +786,7 @@ function rebuildStructs(){
  for(const u of G.units)u.slot=null;G.slots=[];
  for(const b of BUILDINGS){if(b.dead)rubbleSlots(b);else bldSlots(b);}
  for(const f of G.ruins)rubbleSlots(f);
+ for(const w of G.wrecks)wreckSlots(w);for(const k of G.craters)craterSlots(k); // v29
  for(const f of G.forts){G.slots.push({x:f.x,y:f.y,k:'fort',occ:null});for(let k=0;k<6;k++){const a=k*Math.PI/3+.5;G.slots.push({x:f.x+Math.cos(a)*7.5,y:f.y+Math.sin(a)*7.5,k:'fort',occ:null});}}
  for(const t of G.trenches){let carry=SLOT_SP/2;
   for(let i=1;i<t.pts.length;i++){const a=t.pts[i-1],b=t.pts[i],L=dist(a,b);let s=carry;
@@ -744,12 +798,12 @@ function release(u){if(u.slot){u.slot.occ=null;u.slot=null;}}
 function bldSlots(b){const n=clamp(Math.round(b.w*b.h/28*(1+.5*(Math.min(b.floors,4)-1))),2,BLDG.maxSlots),c=Math.cos(b.a),s=Math.sin(b.a);
  const iw=Math.max(1,b.w-4.4),ih=Math.max(1,b.h-4.4),P=2*(iw+ih);
  for(let i=0;i<n;i++){let t=(i+.5)/n*P,lx,ly;if(t<iw){lx=-iw/2+t;ly=-ih/2;}else if((t-=iw)<ih){lx=iw/2;ly=-ih/2+t;}else if((t-=ih)<iw){lx=iw/2-t;ly=ih/2;}else{t-=iw;lx=-iw/2;ly=ih/2-t;}
-  G.slots.push({x:b.x+lx*c-ly*s,y:b.y+lx*s+ly*c,k:'bld',b,occ:null});}}
+  G.slots.push({x:b.x+lx*c-ly*s,y:b.y+lx*s+ly*c,k:'bld',b,occ:null,fl:i%Math.min(b.floors||1,4)});}}
 function rubbleSlots(o){const pts=[];if(o.w){const c=Math.cos(o.a),s=Math.sin(o.a),n=clamp(Math.round(o.w*o.h/60),2,6);
   for(let i=0;i<n;i++){const lx=((i+.5)/n-.5)*(o.w-2),ly=(i%2?.25:-.25)*o.h;pts.push({x:o.x+lx*c-ly*s,y:o.y+lx*s+ly*c});}}
  else for(let k=0;k<4;k++){const a=k*Math.PI/2+.4;pts.push({x:o.x+Math.cos(a)*7,y:o.y+Math.sin(a)*7});}
  for(const p of pts)G.slots.push({x:p.x,y:p.y,k:'rubble',b:o,occ:null});}
-const canUse=(u,s)=>u.type==='inf'||((u.type==='art'||u.type==='at')&&s.k!=='bld');
+const canUse=(u,s)=>u.type==='inf'||((u.type==='art'||u.type==='at')&&s.k!=='bld'&&s.k!=='wreck'&&s.k!=='crater');
 function garrison(list,p,instant,ownOnly){
  const els=list.filter(u=>u.type!=='tank'),rest=list.filter(u=>u.type==='tank');els.forEach(release);
  const free=G.slots.filter(s=>!s.occ&&dist(s,p)<700&&(!ownOnly||ownerAt(s.x,s.y)===G.player)).sort((a,b)=>dist(a,p)-dist(b,p));
@@ -765,7 +819,18 @@ function updateCover(){for(const u of G.units){u.cover=null;u.onTrench=false;u.t
  for(const f of G.forts)if(dist(u,f)<FORT_R){u.cover='fort';break;}
  for(const[a,b]of G.segs)if(Math.abs(u.x-a.x)<70&&Math.abs(u.y-a.y)<70&&segDist(u,a,b)<TRENCH_HALF){u.onTrench=true;u.trSeg=[a,b];if(!u.cover)u.cover='trench';break;}
  if(!u.cover&&RUBBLE[fIdx(u.x,u.y)])u.cover='rubble';
- if(u.type==='tank')u.cover=null;}}
+ if(!u.cover&&(u.type==='inf'||u.type==='at'||u.type==='art'))coverV29(u);
+ if(u.type==='tank'||u.type==='jeep')u.cover=null;}}
+// v29: a shell crater he is lying in, a burnt-out wreck he is next to, or (infantry) a low wall or fence he is right behind
+function coverV29(u){u.cvW=null;u.cvL=null;
+ for(const k of G.craters)if(k.r>=CRATER.minR&&Math.abs(k.x-u.x)<k.r&&Math.abs(k.y-u.y)<k.r&&(k.x-u.x)**2+(k.y-u.y)**2<k.r*k.r*.7){u.cover='crater';return;}
+ for(const w of G.wrecks)if(Math.abs(w.x-u.x)<WRECK.hl+WRECK.coverR&&Math.abs(w.y-u.y)<WRECK.hl+WRECK.coverR){const[lx,ly]=wLocal(w,u.x,u.y);
+  if(Math.max(0,Math.abs(lx)-WRECK.hl)**2+Math.max(0,Math.abs(ly)-WRECK.hw)**2<(WRECK.coverR-WRECK.hw)**2){u.cover='wreck';u.cvW=w;return;}}
+ if(u.type!=='inf'||u.moving)return;let best=null,bd=LOWW.coverR;for(const w of wallsNear(u.x,u.y,FR)){const[a,b]=wSeg(w),d=segDist(u,a,b);if(d<bd){bd=d;best=w;}}
+ if(best){u.cover='wall';u.cvL=best;}}
+// does the wreck / wall he is using lie between him and the shooter?
+function wreckShields(t,w,s){if(!w||!s)return false;const a=Math.atan2(w.y-t.y,w.x-t.x),b=Math.atan2(s.y-t.y,s.x-t.x);return Math.abs(angDiff(a,b))<WRECK.arc&&dist(s,t)>dist(w,t);}
+function wallShields(t,w,s){if(!w||!s||w.dead)return false;return wallSide(w,t)!==wallSide(w,s)&&dist(s,t)>3;}
 
 // ================= supply =================
 function computeSupply(){
@@ -790,8 +855,10 @@ function resupply(dt){for(const u of G.units){const t=TU(u),s=supplyAt(u.nation,
 // ================= vision / line of sight =================
 function visionFrom(x,y,type,b){
  const t=T[type],eye=hAt(x,y)+t.eye+(b?bEye(b):0),cells=new Set([vIdx(x,y)]),rays=Math.ceil(2*Math.PI*t.sight/14);
- for(let k=0;k<rays;k++){const a=k/rays*2*Math.PI,dx=Math.cos(a),dy=Math.sin(a);let maxS=-Infinity,trees=0;
-  for(let d=10;d<=t.sight;d+=10){const px=x+dx*d,py=y+dy*d;if(px<0||py<0||px>W||py>H)break;const g=hAt(px,py);
+ const wks=G.wrecks.filter(w=>Math.abs(w.x-x)<t.sight&&Math.abs(w.y-y)<t.sight&&Math.hypot(w.x-x,w.y-y)>6&&eye-hAt(w.x,w.y)<=WRECK.over); // v29: wrecks cast a sight shadow
+ for(let k=0;k<rays;k++){const a=k/rays*2*Math.PI,dx=Math.cos(a),dy=Math.sin(a);let maxS=-Infinity,trees=0,wEnd=Infinity;
+  for(const w of wks){const al=(w.x-x)*dx+(w.y-y)*dy;if(al>0&&Math.abs((w.x-x)*dy-(w.y-y)*dx)<WRECK.hw+.6)wEnd=Math.min(wEnd,al+5);}
+  for(let d=10;d<=t.sight;d+=10){if(d>wEnd)break;const px=x+dx*d,py=y+dy*d;if(px<0||py<0||px>W||py>H)break;const g=hAt(px,py);
    if(G.smoke.length&&d>6&&inSmoke(px,py))break;
    if((g+1.6-eye)/d>=maxS||d<=30)cells.add(vIdx(px,py));
    const fi=fIdx(px,py);if(BLD[fi]&&!(b&&insideBld(b,px,py,4)))break;if(TREE[fi]&&++trees>=4)break;
@@ -817,11 +884,13 @@ function los(a,b,eyeH){
  const ha=hAt(a.x,a.y)+eyeH,hb=hAt(b.x,b.y)+1.5,d=dist(a,b),n=Math.floor(d/10),ba=ownBld(a),bb=ownBld(b);
  for(let i=1;i<n;i++){const t=i/n,x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t;if(hAt(x,y)>ha+(hb-ha)*t)return false;const dd=t*d;if(G.smoke.length&&dd>6&&inSmoke(x,y))return false;
   if(dd>10&&d-dd>10&&BLD[fIdx(x,y)]&&!(ba&&insideBld(ba,x,y,4))&&!(bb&&insideBld(bb,x,y,4)))return false;}
+ if(G.wrecks.length&&wreckOnLine(a.x,a.y,b.x,b.y,6,6,ha,hb))return false; // v29: a wreck hides what is behind it from eyes at ground level
  return true;}
 function intercept(a,b,endSkip,tb){
  const d=dist(a,b),n=Math.floor(d/5),ba=ownBld(a);
  for(let i=1;i<n;i++){const dd=i*5;if(dd<10||d-dd<endSkip)continue;const t=dd/d,x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t,fi=fIdx(x,y);
   if(BLD[fi]&&!(ba&&insideBld(ba,x,y,4))&&!(tb&&insideBld(tb,x,y,4)))return{x,y};if(TREE[fi]&&Math.random()<.25)return{x,y};}
+ if(G.wrecks.length){const h=wreckOnLine(a.x,a.y,b.x,b.y,10,endSkip,null,null);if(h&&Math.random()<WRECK.block)return{x:h.x,y:h.y};} // v29: rounds stopped by a wreck
  return null;}
 
 // ================= AI setup =================
@@ -969,7 +1038,7 @@ function step(dt){
 function moveUnit(u,dt){
  if(u.wounded){u.moving=false;return;} // only a medic dragging him moves a wounded man
  const t=TU(u),sq=u.squad,lead=sq&&sq.members[0]===u&&sq.mode==='move',fol=sq&&sq.mode==='move'&&!u.indiv&&!lead&&!u.focus;
- let goal=null;const last=u.route.length<=1;let stopR=last?(u.slot?1:t.size*1.2):7;
+ let goal=null;const last=u.route.length<=1;let stopR=last?(u.slot||(u.route[0]&&u.route[0].ex)?1:t.size*1.2):u.route[0]&&u.route[0].wd?3:7;
  if(fol){if(!u.fhold&&u.ft)goal=u.ft;stopR=1.5;}
  else if(u.focus){const f=G.byId.get(u.focus);
   if(!f||!seenBy(u.nation,f)){u.focus=null;}
@@ -985,6 +1054,11 @@ function moveUnit(u,dt){
    if(RUBBLE[fi])f*=u.type==='inf'?BLDG.slowInf:BLDG.slowVeh;else if(ROAD[fi])f*=1.15;else if(wt===3)f*=.8;else if(wt)f*=u.type==='inf'?.35:.25;else if(TREE[fi])f*=TREE_SLOW[u.type];
    if(u.type!=='inf'&&!BRG[fi]){const ni=fIdx(u.x+ux*6,u.y+uy*6);if(WATER[ni]===2&&!ROAD[ni]&&wt!==2){u.stuckT=(u.stuckT||0)+dt;if(u.stuckT>4){u.route=[];u.stuckT=0;}return;}}
    if(u.type==='tank'&&u.onTrench)f*=.6;if(u.tracked)f*=.5;
+   if(G.wrecks.length&&goal===u.route[0]&&!goal.wd&&G.time-(u._wdT??-9)>.5){u._wdT=G.time;const q=wreckDetour(u,goal,u.type==='inf'?.5:t.size*.4);if(q){u.route.unshift(q);return;}}
+   if(WALLP.length){const wc=wallCross(u.x,u.y,u.x+ux*1.6,u.y+uy*1.6); // v29: low walls and fences
+    if(u.type==='inf'){if(wc&&(u.vaultP!==wc||G.time-u.vaultT>2)){u.vaultP=wc;u.vaultT=G.time;}}
+    else if(wc){if(u.type==='tank'||wc.k)flattenWall(wc);else f*=LOWW.vehSlow;}}
+   if(u.type==='inf'&&G.time-(u.vaultT??-9)<LOWW.vault)f*=LOWW.vaultSlow;
    f*=(1-.35*u.sup)*(fol?clamp(.85+d/12,.85,1.3):1)*(lead?.9:1)*(u.dragging?CARE.drag:1)*(sq&&sq.drill&&sq.drill.man.has(u.id)?DRILL.rush:1)*(sq&&sq.mode==='move'?(sq.stance==='assault'?1.12:sq.stance==='fast'?1.05:1):1);
    // v25: vehicles and guns steer at a limited rate and move the way they face (tanks and guns pivot on the spot for sharp turns); everyone accelerates and brakes
    const ty=u.type,want=Math.atan2(uy,ux);let tf=1,turning=false;
@@ -994,7 +1068,7 @@ function moveUnit(u,dt){
    let tgt=tf*(yl?yl.f:1);if(!fol&&!u.focus&&u.route.length===1)tgt*=clamp(Math.sqrt(Math.max(0,d-stopR*.5)/MOVE.brake[ty]),.2,1);
    const sp=u.spd||0;u.spd=tgt>sp?Math.min(tgt,sp+MOVE.acc[ty]*dt):Math.max(tgt,sp-MOVE.dec[ty]*dt);
    const st=Math.min(d,t.speed*f*u.spd*dt);u.x+=ux*st;u.y+=uy*st;keepOnDeck(u,t);u.moving=true;u.deployT=0;if(turning||yl)u._pt=G.time;
-   pushOutBld(u,t.size*.8,u.slot&&u.slot.k==='bld'?u.slot.b:null);
+   pushOutBld(u,t.size*.8,u.slot&&u.slot.k==='bld'?u.slot.b:null);if(G.wrecks.length)pushOutWreck(u,u.type==='inf'?.4:t.size*.35);
    if(goal===u.route[0]&&!fol){const dd=dist(u,goal); // snagged on a building corner (no progress for 2 s): sidestep 8 m and go on
     if(u._pd==null||u._pg!==goal||dd<u._pd-.5||G.time<u._pt){u._pg=goal;u._pd=dd;u._pt=G.time;}else if(G.time-u._pt>2){u._pd=null;u._sd=-(u._sd||1);
      if(G.time-(u._rrT??-99)>8&&u.route.length>1){u._rrT=G.time;const fin=u.route[u.route.length-1],np=astar(u,fin,u.type); // v25: snagged: plan a fresh route from where it stands first
@@ -1051,9 +1125,9 @@ function squadTick(dt){
   if((sq.ct-=dt)<=0){sq.ct=1;
    sq.contact=G.units.some(e=>e.nation!==sq.n&&Math.abs(e.x-L.x)<330&&Math.abs(e.y-L.y)<330&&seenBy(sq.n,e)&&dist(e,L)<320);
    const avg=sq.members.reduce((a,u)=>a+u.sup,0)/sq.members.length,pinAt=(sq.stance==='fast'||sq.stance==='assault'?.85:.55)+RANKS[sq.rank].pin-(sq.morale==='steady'?0:MORALE.pin);
-   if(!sq.pinned&&avg>pinAt&&sq.mode==='move'){sq.pinned=true;if(sq.n===G.player)log(`Squad ${sq.id} is pinned down and taking cover.`,sq.n);
+   if(!sq.pinned&&avg>pinAt&&sq.mode==='move'){sq.pinned=true;if(sq.n===G.player)log(`Squad ${sq.id} is pinned down and taking cover.`,sq.n);diveForCover(sq);
     if(G.time-sq.smokedAt>20&&popSmoke(sq,threatDir(sq.n,L,sq.hd))&&sq.n===G.player)log(`Squad ${sq.id} pops smoke.`,sq.n);}
-   else if(sq.pinned&&avg<.3)sq.pinned=false;
+   else if(sq.pinned&&avg<.3){sq.pinned=false;sq.members.forEach(u=>u.dive=null);}
    if(sq.stance==='hold'&&!sq.sprung){const near=G.units.some(e=>e.nation!==sq.n&&Math.abs(e.x-L.x)<110&&Math.abs(e.y-L.y)<110&&seenBy(sq.n,e)&&dist(e,L)<100),hit=sq.members.some(u=>u.sup>.08||(u.hitT&&G.time-u.hitT<1.5));
     if(near||hit){sq.sprung=true;sq.members.forEach(u=>u.cool=Math.random()*.6);if(sq.n===G.player)log(`Squad ${sq.id} springs its ambush.`,sq.n);}}
    if(sq.drill)drillTick(sq);else if(sq.pend)drillPend(sq);else if(sq.mode==='move'&&sq.contact)drillReact(sq); // battle drills
@@ -1069,8 +1143,19 @@ function squadTick(dt){
   if(L.moving)sq.hd=turnTo(sq.hd,L.heading,MOVE.formTurn*dt); // the formation wheels round corners instead of snapping
   const c=Math.cos(sq.hd),s=Math.sin(sq.hd);
   sq.members.forEach((u,i)=>{if(!i||u.indiv)return;const[f,r]=formOffset(sq.form,i);const p={x:clamp(L.x+c*f-s*r,6,W-6),y:clamp(L.y+s*f+c*r,6,H-6)};pushOutBld(p,3);u.ft=p;
-   u.fhold=sq.pinned||sq.tending||(holdTeam>=0&&(i<=4?0:1)===holdTeam);});}
+   u.fhold=sq.pinned||sq.tending||(holdTeam>=0&&(i<=4?0:1)===holdTeam);
+   if(sq.pinned&&u.dive){u.ft=u.dive;u.fhold=dist(u,u.dive)<1.2;}});}
 }
+// v29: a squad that is pinned on the move: each man not already in cover crawls to the best crater, wreck, wall or wood edge within CRATER.dive m
+function diveForCover(sq){const L=sq.members[0];if(!L)return;const dir=threatDir(sq.n,L,sq.hd),taken=[];
+ for(const u of sq.members){u.dive=null;if(u===L||u.medicFor||u.indiv||inCoverAt(u.x,u.y))continue;
+  let best=null,bs=.5;for(let dy=-CRATER.dive;dy<=CRATER.dive;dy+=3)for(let dx=-CRATER.dive;dx<=CRATER.dive;dx+=3){const d=Math.hypot(dx,dy);if(d>CRATER.dive)continue;const x=u.x+dx,y=u.y+dy;
+   if(!inMap(x,y)||BLD[fIdx(x,y)]||WATER[fIdx(x,y)]||taken.some(q=>Math.abs(q.x-x)<3&&Math.abs(q.y-y)<3))continue;let sc=0;
+   for(const k of G.craters)if(k.r>=CRATER.minR&&Math.abs(k.x-x)<k.r*.8&&Math.abs(k.y-y)<k.r*.8){sc=5;break;}
+   if(!sc)for(const w of G.wrecks){const r=Math.hypot(w.x-x,w.y-y);if(r>WRECK.hw+.8&&r<WRECK.coverR+1&&(w.x-x)*dir.x+(w.y-y)*dir.y>0){sc=5;break;}}
+   if(!sc)for(const wl of wallsNear(x,y,FR))if(segDist({x,y},...wSeg(wl))<1.8&&wallSide(wl,{x,y})!==wallSide(wl,{x:x+dir.x*30,y:y+dir.y*30})){sc=wl.k?1.5:5;break;}
+   if(!sc&&TREE[fIdx(x,y)])sc=2.5;if(!sc)continue;sc-=d/8;if(sc>bs){bs=sc;best={x,y};}}
+  if(best){u.dive=best;taken.push(best);}}}
 function threatDir(n,from,fallback){const seen=G.units.filter(e=>e.nation!==n&&Math.abs(e.x-from.x)<800&&Math.abs(e.y-from.y)<800&&seenBy(n,e));
  if(seen.length){const e=seen.reduce((a,b)=>dist(a,from)<dist(b,from)?a:b),d=dist(e,from)||1;return{x:(e.x-from.x)/d,y:(e.y-from.y)/d};}return{x:Math.cos(fallback),y:Math.sin(fallback)};}
 function arrive(sq){sq.mode='idle';if(sq.restoreStance){sq.stance=sq.restoreStance;sq.restoreStance=null;}const L=sq.members[0];L.hold=false;L.route=[];sq.route=[];
@@ -1086,12 +1171,18 @@ function spreadToCover(list,c,dir,rank){const ext=(rank||0)*8,cw=1+(rank||0)*.15
   sc+=clamp((hAt(x,y)-h0)/3,-2,3)*cw;if(RUBBLE[fi])sc+=3*cw;else if(ROAD[fi])sc-=1.5;
   for(const k of G.craters)if(Math.abs(k.x-x)<8&&Math.abs(k.y-y)<8){sc+=1;break;}
   cands.push({x,y,sc});}
- for(const s of G.slots){if(s.occ||dist(s,c)>70)continue;cands.push({x:s.x,y:s.y,sc:7-dist(s,c)/18,slot:s});}
+ for(const w of wallsNear(c.x,c.y,66+ext)){const L=Math.hypot(w.bx-w.ax,w.by-w.ay)||1,nx=-(w.by-w.ay)/L,ny=(w.bx-w.ax)/L,f=nx*dir.x+ny*dir.y;if(Math.abs(f)<.45)continue; // v29: get behind a wall that faces the threat
+  const sg=f>0?-1:1,x=(w.ax+w.bx)/2+nx*sg*1.2,y=(w.ay+w.by)/2+ny*sg*1.2,d=dist({x,y},c);if(d>66+ext||others.some(o=>Math.abs(o.x-x)<9&&Math.abs(o.y-y)<9))continue;
+  cands.push({x,y,ex:1,sc:(w.k?1.2:4.5)*cw*Math.abs(f)-d/22-Math.abs((x-c.x)*dir.x+(y-c.y)*dir.y)/28});}
+ for(const s of G.slots){if(s.occ||dist(s,c)>70)continue;let sc=7-dist(s,c)/18;
+  if(s.k==='wreck'){const lee=(s.b.x-s.x)*dir.x+(s.b.y-s.y)*dir.y;sc=lee>1?5.5*cw-dist(s,c)/18:-9;} // only the side of a wreck away from the enemy
+  else if(s.k==='crater')sc=4.5*cw-dist(s,c)/18;
+  cands.push({x:s.x,y:s.y,sc,slot:s});}
  cands.sort((a,b)=>b.sc-a.sc);const picks=[];
  for(const p of cands){if(picks.length>=list.length)break;if(picks.some(q=>dist(q,p)<(p.slot&&q.slot?3:12)))continue;picks.push(p);}
  const pool=list.slice();
  for(const p of picks){let bi=-1,bd=Infinity;pool.forEach((u,i)=>{if(p.slot&&!canUse(u,p.slot))return;const d=dist(u,p);if(d<bd){bd=d;bi=i;}});if(bi<0)continue;
-  const u=pool.splice(bi,1)[0];if(p.slot){p.slot.occ=u.id;u.slot=p.slot;}u.route=[{x:p.x,y:p.y}];}}
+  const u=pool.splice(bi,1)[0];if(p.slot){p.slot.occ=u.id;u.slot=p.slot;}u.route=[{x:p.x,y:p.y,ex:p.ex}];}}
 function squadMove(sq,dest,direct,via){const L=sq.members[0];if(!L)return;clearDrill(sq);
  sq.members.forEach(u=>{if(u.medicFor)return;release(u);u.indiv=false;u.route=[];u.focus=null;u.mission=null;u.hold=false;u.fhold=false;u.face=null;u.aimId=null;});sq.face=null;
  const fin={x:clamp(dest.x,8,W-8),y:clamp(dest.y,8,H-8)};pushOutBld(fin,4);
@@ -1234,10 +1325,10 @@ function drillTag(sq){const d=sq.drill;if(!d)return 'ATTACKING';return d.role===
 const heightMod=(s,t)=>(1+clamp((hAt(s.x,s.y)-hAt(t.x,t.y))/100,-.15,.15))*aimMod(s); // aimMod: squad experience and morale
 const aimMod=s=>s.squad?RANKS[s.squad.rank].acc*(s.squad.morale==='steady'?1:MORALE.acc):1;
 const bldDmg=t=>t.slot&&t.slot.b&&t.slot.b.state==='damaged';
-const hitMod=(t,s)=>t.type==='tank'?1:t.cover==='bld'?(bldDmg(t)?BLDG.dmgHit:BLDG.hit):t.cover==='fort'?.3:t.cover==='trench'?(s&&enfilade(t,s)?DRILL.enfil:.5):t.cover==='rubble'?BLDG.rubHit:1;
+const hitMod=(t,s)=>t.type==='tank'?1:t.cover==='bld'?(bldDmg(t)?BLDG.dmgHit:BLDG.hit):t.cover==='fort'?.3:t.cover==='trench'?(s&&enfilade(t,s)?DRILL.enfil:.5):t.cover==='rubble'?BLDG.rubHit:t.cover==='crater'?CRATER.hit:t.cover==='wreck'?(wreckShields(t,t.cvW,s)?WRECK.hit:1):t.cover==='wall'?(wallShields(t,t.cvL,s)?(t.cvL.k?LOWW.fenceHit:LOWW.stoneHit):1):1;
 // Enfilade: fire from within DRILL.enfAng of a trench's own line (from its flank) sweeps along it, so the trench barely protects (hit x DRILL.enfil instead of x .5).
 function enfilade(t,s){const g=t.trSeg;if(!g)return false;const[a,b]=g,lx=b.x-a.x,ly=b.y-a.y,sx=s.x-t.x,sy=s.y-t.y,l=Math.hypot(lx,ly)*Math.hypot(sx,sy);return l>0&&Math.hypot(sx,sy)>8&&Math.abs(lx*sy-ly*sx)/l<Math.sin(DRILL.enfAng);}
-const splashMod=t=>t.type==='tank'?1:t.cover==='bld'?(bldDmg(t)?BLDG.dmgSplash:BLDG.splash):t.cover==='fort'?.3:t.cover==='trench'?.5:t.cover==='rubble'?BLDG.rubSplash:1;
+const splashMod=t=>t.type==='tank'?1:t.cover==='bld'?(bldDmg(t)?BLDG.dmgSplash:BLDG.splash):t.cover==='fort'?.3:t.cover==='trench'?.5:t.cover==='rubble'?BLDG.rubSplash:t.cover==='crater'?CRATER.splash:t.cover==='wreck'?WRECK.splash:t.cover==='wall'&&t.cvL&&!t.cvL.k&&!t.cvL.dead?LOWW.stoneSplash:1;
 function inRange(u,e,t){const d=dist(u,e);return d<=t.range&&(!t.minRange||d>=t.minRange);}
 function pickTarget(u,t){
  const c=[];for(const e of G.units){if(e.nation===u.nation||e.wounded)continue;if((u.type==='inf'||u.type==='jeep')&&e.type==='tank')continue;const d=dist(u,e);if(d>t.range)continue;if(!seenBy(u.nation,e))continue;c.push([d,e]);}
@@ -1434,12 +1525,25 @@ function explode(p){
    if(e.nation===p.n&&!G.ff)continue;if(r>40)continue;
    const pct=(e.type==='inf'?ART_PCT.inf:e.type==='tank'?ART_PCT.tank:ART_PCT.gun)(r);
    if(pct)damage(e,pct*e.maxHp*splashMod(e),p.n);}
-  G.fx.push({k:'boom',t:'art',x:p.x,y:p.y,r:40,age:0,life:.9});sfx('big',p.x,p.y);addCrater(p.x,p.y,5.5);hitStructs(p.x,p.y,BLDG.art,BLDG.artR,p.n);
+  G.fx.push({k:'boom',t:'art',x:p.x,y:p.y,r:40,age:0,life:.9});sfx('big',p.x,p.y);addCrater(p.x,p.y,5.5);hitStructs(p.x,p.y,BLDG.art,BLDG.artR,p.n);wallBlast(p.x,p.y,LOWW.artR);
  }else{let hitT=0;
   for(const e of G.units){const r=Math.hypot(e.x-p.x,e.y-p.y);if(r<20&&e.type!=='tank')e.sup=Math.min(1,e.sup+.35*(1-r/20));if(e.nation===p.n&&!G.ff)continue;if(e.type==='tank'){if(r<=5){damage(e,TANKGUN.ap*(p.m||1)*armourMul(e,p.sx,p.sy),p.n);armourSfx(e,p);hitT=1;}}else{const q=HE_FALL(r);if(q)damage(e,10*q*(p.m||1)*splashMod(e),p.n);}}
-  G.fx.push({k:'boom',t:hitT?'hit':'he',x:p.x,y:p.y,r:7,age:0,life:.45});sfx('boom',p.x,p.y);addCrater(p.x,p.y,2);hitStructs(p.x,p.y,BLDG.tank,0,p.n);}
+  G.fx.push({k:'boom',t:hitT?'hit':'he',x:p.x,y:p.y,r:7,age:0,life:.45});sfx('boom',p.x,p.y);addCrater(p.x,p.y,2);hitStructs(p.x,p.y,BLDG.tank,0,p.n);wallBlast(p.x,p.y,LOWW.heR);}
 }
-function addCrater(x,y,r){const deb=[];for(let i=0;i<7;i++)deb.push([Math.random()*6.283,1.3+Math.random()*1.1,.35+Math.random()*.25*r]);G.craters.push({x,y,r,deb});if(G.craters.length>600)G.craters.shift();}
+function addCrater(x,y,r){const deb=[];for(let i=0;i<7;i++)deb.push([Math.random()*6.283,1.3+Math.random()*1.1,.35+Math.random()*.25*r]);const k={x,y,r,deb};G.craters.push(k);G.craterVer=(G.craterVer||0)+1;
+ if(r>=CRATER.minR)craterSlots(k);
+ if(G.craters.length>CRATER.cap){let i=G.craters.findIndex(q=>q.r<CRATER.minR);if(i<0)i=0;const old=G.craters.splice(i,1)[0]; // v29: small holes go first; shell craters last
+  if(old.r>=CRATER.minR){for(const s of G.slots)if(s.b===old&&s.occ){const u=G.byId.get(s.occ);if(u)u.slot=null;}G.slots=G.slots.filter(s=>s.b!==old);}}}
+function v29Tip(p){for(const w of G.wrecks)if(dist(w,p)<WRECK.hl+1)return'Burnt-out tank (cover from the far side; blocks sight, fire and movement)';
+ for(const k of G.craters)if(k.r>=CRATER.minR&&dist(k,p)<k.r)return'Shell crater (cover)';
+ for(const w of wallsNear(p.x,p.y,FR))if(segDist(p,...wSeg(w))<2.5)return w.k?'Fence (hides men behind it; infantry climb over, vehicles flatten it)':'Stone wall (cover from the far side; infantry vault it, tanks knock it down)';return null;}
+function drawWalls(c){if(!WALLP.length)return; // v29: stone walls grey, fences brown with posts; knocked-down stone walls leave a scatter of stones
+ c.lineCap='butt';c.strokeStyle='rgba(30,26,20,.35)';c.lineWidth=1.6;c.beginPath();for(const w of WALLP)if(!w.dead&&!w.k){c.moveTo(w.ax+.4,w.ay+.4);c.lineTo(w.bx+.4,w.by+.4);}c.stroke();
+ c.strokeStyle='#9c958a';c.lineWidth=1.1;c.beginPath();for(const w of WALLP)if(!w.dead&&!w.k){c.moveTo(w.ax,w.ay);c.lineTo(w.bx,w.by);}c.stroke();
+ c.strokeStyle='#6b5233';c.lineWidth=.45;c.beginPath();for(const w of WALLP)if(!w.dead&&w.k){c.moveTo(w.ax,w.ay);c.lineTo(w.bx,w.by);}c.stroke();
+ c.fillStyle='#4e3b24';for(const w of WALLP)if(!w.dead&&w.k)c.fillRect(w.ax-.45,w.ay-.45,.9,.9);
+ c.fillStyle='rgba(140,132,118,.75)';for(const w of WALLP)if(w.dead&&!w.k)for(let j=0;j<4;j++){const t=(j+.5)/4;c.fillRect(w.ax+(w.bx-w.ax)*t+(w.rs-.5)*2*(j%2?1:-1)-.6,w.ay+(w.by-w.ay)*t+(w.rs-.5)*2-.6,1.2,1.2);}
+ c.lineCap='round';}
 function drawCraters(c){for(const k of G.craters){const r=k.r;
  c.fillStyle='rgba(40,30,18,.22)';c.beginPath();c.arc(k.x,k.y,r*1.9,0,6.283);c.fill();            // scorch
  c.fillStyle='rgba(152,132,96,.5)';c.beginPath();c.arc(k.x,k.y,r*1.15,0,6.283);c.fill();           // thrown-up rim
@@ -1593,7 +1697,7 @@ function wound(e){const sq=e.squad,L=sq.members[0];e.hp=1;e.wounded=true;e.wound
  release(e);e.route=[];e.focus=null;e.mission=null;e.indiv=false;e.hold=false;e.fhold=false;G.sel.delete(e.id);
  const i=sq.members.indexOf(e);if(i>=0)sq.members.splice(i,1);sq.wounded.push(e);promoteLeader(sq,L);G.sqDirty=true;panelDirty=true;}
 function cleanupDead(){let any=false;for(const u of G.units)if(u.hp<=0){any=true;release(u);G.byId.delete(u.id);G.sel.delete(u.id);G.fx.push({k:'dead',ty:u.type,x:u.x,y:u.y,r:TU(u).size,age:0,life:4,n:u.nation});
-  if(u.type==='tank')G.wrecks.push({type:'tank',tk:u.tk,wreck:1,id:-1,x:u.x,y:u.y,heading:u.heading,tur:(u.tur??u.heading)+(Math.random()-.5)*1.2,nation:u.nation,firedT:-99,moving:false,hp:0,maxHp:1,_od:Math.random()*9,_lx:u.x,_ly:u.y,_ty:0});}
+  if(u.type==='tank')addWreck({type:'tank',tk:u.tk,wreck:1,id:-1,x:u.x,y:u.y,heading:u.heading,tur:(u.tur??u.heading)+(Math.random()-.5)*1.2,nation:u.nation,firedT:-99,moving:false,hp:0,maxHp:1,_od:Math.random()*9,_lx:u.x,_ly:u.y,_ty:0});}
  if(any){G.units=G.units.filter(u=>u.hp>0);panelDirty=true;
   for(const sq of G.squads){const L=sq.members[0];sq.members=sq.members.filter(u=>u.hp>0);sq.wounded=sq.wounded.filter(u=>u.hp>0);promoteLeader(sq,L);}}
  if(any||G.sqDirty){G.sqDirty=false;
@@ -1603,12 +1707,16 @@ function cleanupDead(){let any=false;for(const u of G.units)if(u.hp<=0){any=true
   G.squads=G.squads.filter(sq=>sq.members.length);}}
 
 // ================= casualty care, morale, merging =================
-const inCoverAt=(x,y)=>TREE[fIdx(x,y)]||structNear({x,y})||G.craters.some(k=>Math.abs(k.x-x)<k.r+1&&Math.abs(k.y-y)<k.r+1);
+const inCoverAt=(x,y)=>TREE[fIdx(x,y)]||structNear({x,y})||G.craters.some(k=>Math.abs(k.x-x)<k.r+1&&Math.abs(k.y-y)<k.r+1&&Math.hypot(k.x-x,k.y-y)<(k.r>=CRATER.minR?k.r*.8:k.r+1))||G.wrecks.some(w=>Math.hypot(w.x-x,w.y-y)<WRECK.coverR+2)||wallsNear(x,y,FR).some(w=>!w.k&&segDist({x,y},...wSeg(w))<LOWW.coverR);
 function coverSpot(w,dir){let best=null,bs=.5; // the nearest real cover within CARE.dragR m, preferring spots away from the enemy
  for(let dy=-CARE.dragR;dy<=CARE.dragR;dy+=4)for(let dx=-CARE.dragR;dx<=CARE.dragR;dx+=4){const d=Math.hypot(dx,dy);if(d>CARE.dragR)continue;const x=w.x+dx,y=w.y+dy;if(!inMap(x,y)||BLD[fIdx(x,y)]||WATER[fIdx(x,y)])continue;
-  let sc=0;if(TREE[fIdx(x,y)])sc+=3;if(structNear({x,y}))sc+=4;for(const k of G.craters)if(Math.abs(k.x-x)<k.r+1&&Math.abs(k.y-y)<k.r+1){sc+=2.5;break;}if(!sc)continue;
+  let sc=0;if(TREE[fIdx(x,y)])sc+=3;if(structNear({x,y}))sc+=4;for(const k of G.craters)if(Math.abs(k.x-x)<k.r+1&&Math.abs(k.y-y)<k.r+1){sc+=k.r>=CRATER.minR?3.5:2.5;break;}
+  for(const wk of G.wrecks)if(Math.abs(wk.x-x)<9&&Math.abs(wk.y-y)<9&&Math.hypot(wk.x-x,wk.y-y)>WRECK.hw+.8&&Math.hypot(wk.x-x,wk.y-y)<WRECK.coverR+1&&(wk.x-x)*dir.x+(wk.y-y)*dir.y>0){sc+=4.5;break;} // v29: lee of a wreck
+  for(const wl of wallsNear(x,y,FR))if(!wl.k&&segDist({x,y},...wSeg(wl))<2.2&&wallSide(wl,{x,y})!==wallSide(wl,{x:x+dir.x*30,y:y+dir.y*30})){sc+=4;break;} // behind a stone wall
+  if(!sc)continue;
   sc+=-(dx*dir.x+dy*dir.y)/15-d/12;if(sc>bs){bs=sc;best={x,y};}}return best;}
 const leaving=sq=>sq.stance==='assault'||(sq.stance==='fast'&&sq.mode==='move')||!!sq.retreat||!!sq.mergeInto||(sq.mode==='move'&&sq.contact&&sq.stance==='normal'&&!sq.tending); // assaulting, moving fast, bounding or falling back: the wounded are left for now
+const dragGoal=(w,p)=>{const d=dist(w,p)||1;return{x:p.x+(p.x-w.x)/d*1.7,y:p.y+(p.y-w.y)/d*1.7,ex:1};}; // v29: the dragger walks 1.7 m past the spot so the casualty ends up in it
 function freeMedic(m){m.medicFor=null;m.dragging=false;m.treating=false;m.dragTo=null;m.indiv=false;m.route=[];}
 function careTick(dt){
  for(const sq of G.squads){const L=sq.members[0];if(!L)continue;const rk=RANKS[sq.rank];
@@ -1620,10 +1728,10 @@ function careTick(dt){
    if(m.treating){m.route=[];m.heading=Math.atan2(w.y-m.y,w.x-m.x);if((w.care+=dt*rk.aid)>=CARE.treat){ // patched up: back to duty at 75%
      w.wounded=false;w.hp=w.maxHp*CARE.field;w.care=0;w.left=false;w.stab=false;sq.wounded.splice(sq.wounded.indexOf(w),1);sq.members.push(w);freeMedic(m);panelDirty=true;
      if(sq.n===G.player)log(`Squad ${sq.id}: a wounded soldier is patched up and back in the fight.`,sq.n);}continue;}
-   if(m.dragging){const b=m.heading+Math.PI;w.x=m.x+Math.cos(b)*1.6;w.y=m.y+Math.sin(b)*1.6;w.heading=m.heading;
-    if(dist(m,m.dragTo)<4.5){m.dragging=false;m.treating=true;}else if(!m.route.length)m.route=[m.dragTo];continue;}
+   if(m.dragging){const b=m.heading+Math.PI;w.x=m.x+Math.cos(b)*1.6;w.y=m.y+Math.sin(b)*1.6;w.heading=m.heading;w._dragT=G.time;w._dragM=m.id;
+    if(dist(w,m.dragTo)<1.5||dist(m,m.dragTo)<4.5&&!m.route.length){m.dragging=false;m.treating=true;m.route=[];}else if(!m.route.length)m.route=[dragGoal(w,m.dragTo)];continue;}
    if(dist(m,w)<5){w.stab=true;const hot=G.time-sq.engT<3||sq.contact;
-    const p=hot&&!inCoverAt(w.x,w.y)?coverSpot(w,threatDir(sq.n,w,sq.hd)):null;if(p){m.dragging=true;m.dragTo=p;m.route=[p];}else{m.treating=true;m.route=[];}}
+    const p=hot&&!inCoverAt(w.x,w.y)?coverSpot(w,threatDir(sq.n,w,sq.hd)):null;if(p){m.dragging=true;m.dragTo=p;m.route=[dragGoal(w,p)];}else{m.treating=true;m.route=[];}}
    else if(!m.route.length||dist(m.route[m.route.length-1],w)>2)m.route=[{x:w.x+Math.cos(m.heading+Math.PI)*2,y:w.y+Math.sin(m.heading+Math.PI)*2}];}
   let busy=sq.members.filter(m=>m.medicFor).length; // send up to CARE.medics men at a time, never the leader unless he is alone
   for(const w of sq.wounded){if(busy>=CARE.medics)break;if(w.left||sq.members.some(m=>m.medicFor===w.id))continue;
@@ -2106,6 +2214,12 @@ function poseMan(A,h,st,ph,kick,sw){
   s(4,22+sn*4,-10);s(5,78);s(7,38-sn*4,14);s(8,62);s(6,-58,8);s(3,run?12:2);return;}
  if(st==='push'){stride(30);A.ty[h]-=.1;A.rz[h+1]=-28;s(4,75,-6);s(5,15);s(7,75,6);s(8,15);s(3,20);return;}   // leaning into the gun's trail or wheel
  if(st==='kneelfire'){kneel();A.rz[h+1]=-10+kick*6;aim();return;}
+ if(st==='vault'){const up=Math.sin(sw*Math.PI),tk=Math.sin(Math.min(1,sw*1.25)*Math.PI);A.ty[h]+=up*.55;A.rz[h+1]=-30*up-8;      // up and over: hand on the wall, knees tucked
+  s(9,75*tk);s(10,-95*tk);s(11,40*tk+10*(1-tk));s(12,-70*tk);s(7,60-50*sw,10);s(8,10);s(4,30,-10);s(5,70);s(6,-58,8);s(3,10*up);return;}
+ if(st==='drag'){const sn=Math.sin(ph),cs=Math.cos(ph);A.ty[h]-=.22;A.rz[h+1]=-42;s(3,25);                            // bent over, hands on the casualty's collar
+  s(9,20+sn*18);s(11,20-sn*18);s(10,-35-Math.max(0,-cs)*25);s(12,-35-Math.max(0,cs)*25);s(4,72,-8);s(5,14);s(7,72,8);s(8,14);s(6,-150);return;}
+ if(st==='window'||st==='winfire'){A.rz[h+1]=st==='winfire'?-30+kick*6:-28;s(3,18);s(9,2);s(11,-2);s(10,-2);s(12,-2);            // standing at the sill
+  if(st==='winfire')aim();else{s(4,45,-10);s(5,60);s(7,55,14);s(8,50);s(6,-75,8);}return;}
  if(st==='kneel'){kneel();A.rz[h+1]=-6;s(4,22,-10);s(5,78);s(7,38,14);s(8,62);s(6,-58,8);return;}
  if(st==='gunner'){kneel();A.rz[h+1]=-12+kick*8;s(4,62,-8);s(5,28);s(7,62,8);s(8,28);s(3,-10);return;}       // hands on the elevation and traverse wheels
  if(st==='load'){A.ty[h]-=.12;A.rz[h+1]=-20-sw*15;const a=30+sw*60;s(4,a,-14);s(5,70-sw*40);s(7,a,14);s(8,70-sw*40);s(9,10);s(11,-6);s(10,-18);s(12,-18);return;} // crouched, swinging a round into the breech
@@ -2116,6 +2230,10 @@ function poseMan(A,h,st,ph,kick,sw){
 function poseInf(u,A){
  const sq=u.squad,rc=G.time-u.firedT,kick=rc>=0&&rc<.3?(rc<.05?rc/.05:1-(rc-.05)/.25):0,firing=rc>=0&&rc<4,ph=u._od*3.2;
  const prone=sq&&sq.pinned,run=sq&&(sq.stance==='fast'||sq.stance==='assault');
+ const vq=(G.time-(u.vaultT??-9))/LOWW.vault;
+ if(u.moving&&vq>=0&&vq<1){u._pk='vault';poseMan(A,1,'vault',ph,0,vq);return;}          // v29: vaulting a wall or fence
+ if(u.dragging&&u.moving){u._pk='drag';poseMan(A,1,'drag',-ph,0,0);return;}          // v29: dragging a casualty, walking backwards
+ if(u._win&&!u.moving){const st=firing?'winfire':'window';u._pk=st;poseMan(A,1,st,ph,kick,0);return;} // v29: at a window
  const st=u.wounded?'wounded':u.treating?'kneel':prone?(u.moving?'crawl':firing?'pronefire':'prone'):u.moving?(run?'run':'walk'):firing?'kneelfire':(u.onTrench||u.cover)?'kneel':'ease';u._pk=st;
  poseMan(A,1,st,ph,kick,0);
 }
@@ -2397,7 +2515,7 @@ function build3DBuildings(){
     const L=side%2?b.h:b.w,o=(r()-.5)*L*(1-f);if(side%2)box(...[P((side===1?1:-1)*(hw-.4),o,0)[0],P((side===1?1:-1)*(hw-.4),o,0)[2]],b.a,.7,L*f,base,hi+hh,col);
     else box(...[P(o,(side===0?-1:1)*(hd-.4),0)[0],P(o,(side===0?-1:1)*(hd-.4),0)[2]],b.a,L*f,.7,base,hi+hh,col);}
    b.top=hi+2.5;continue;}
-  const dmg=b.state==='damaged',fh=b.kind==='barn'?0:b.kind==='church'?ht:b.kind==='factory'?ht/2:BLDG.floor;
+  b._hi=hi;const dmg=b.state==='damaged',fh=b.kind==='barn'?0:b.kind==='church'?ht:b.kind==='factory'?ht/2:BLDG.floor;
   col.set(b.wall);if(dmg)col.multiplyScalar(.68);c2.copy(col).multiplyScalar(.78);
   const corners=[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]];
   for(let i=0;i<4;i++){const[ax,az]=corners[i],[bx,bz]=corners[(i+1)%4],A=P(ax,az,0),B=P(bx,bz,0);
@@ -2442,10 +2560,18 @@ function bodyTilt(u,dt){if(u._pit==null){u._pit=0;u._rol=0;u._lh=u.heading;u._sp
 function update3DUnits(){
  const k=unitScale(),R=R3,models=R.models;for(const t in models)for(const p of models[t])p.n=0;
  const dtG=Math.max(0,Math.min(.5,G.time-(R.lastT??G.time)));R.lastT=G.time;const fine=cam3.D<600;
+ if(!R.sills){R.sills=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshLambertMaterial(),400);R.sills.count0=400;R.sills.frustumCulled=false;R.sills.setColorAt(0,new THREE.Color('#fff'));R.scene.add(R.sills);R.O=new THREE.Object3D();R.cS=new THREE.Color();}R.nSill=0;
  for(const u of G.wrecks.length?G.units.concat(G.wrecks):G.units){const wk=u.wreck;if(!wk&&!visible(u))continue;const parts=models[u.type],gh=groundH(u.x,u.y)-(wk?.15:0),lead=u.squad&&u.squad.members[0]===u,sc=MSCALE[u.type]*k*(lead?1.15:1);
   if(u._lx==null){u._lx=u.x;u._ly=u.y;u._od=Math.random()*9;u._ty=0;}const mv=Math.hypot(u.x-u._lx,u.y-u._ly);if(mv<20)u._od+=mv;u._lx=u.x;u._ly=u.y;u._dt=dtG;
   const fall=u.wounded?ease01((G.time-(u.woundT??-9))/.55):0;bodyTilt(u,dtG);
-  R.q.setFromEuler(R.eT.set(u._rol,-u.heading,u._pit-fall*Math.PI/2,'YZX'));R.M.compose(R.p3.set(u.x,gh+fall*.25*sc,u.y),R.q,R.s3.set(sc,sc,sc));
+  let px=u.x,py=u.y,ph=gh+fall*.25*sc,hd=u.heading,s2=sc;
+  if(u.type==='inf'&&u.cover==='bld'&&u.slot&&u.slot.b&&!u.slot.b.dead){const w=windowSpot(u),wa=Math.atan2(w.ny,w.nx); // v29: at the window, facing out (or toward his target, within 65 degrees)
+   s2=sc*.85;px=w.x-w.nx*.32*s2;py=w.y-w.ny*.32*s2;ph=w.floor+.95-.8*s2;hd=wa+clamp(angDiff(u.heading,wa),-1.13,1.13);u._win=w;
+   if(R.nSill<R.sills.count0){R.O.position.set(w.x+w.nx*.1,w.floor+.78,w.y+w.ny*.1);R.O.rotation.set(0,-wa,0);R.O.scale.set(.22,.16,1.75);R.O.updateMatrix();R.sills.setMatrixAt(R.nSill,R.O.matrix);R.sills.setColorAt(R.nSill,R.cS.set(w.col).multiplyScalar(.9));R.nSill++;}}
+  else u._win=null;
+  if(u.dragging&&u.moving)hd+=Math.PI; // v29: a man dragging a casualty walks backwards, facing him
+  if(u.wounded&&G.time-(u._dragT??-9)<.3){const m=G.byId.get(u._dragM);if(m){const sm=MSCALE.inf*k,fx=Math.cos(m.heading),fy=Math.sin(m.heading);px=m.x-fx*(.55*sm+1.72*sc);py=m.y-fy*(.55*sm+1.72*sc);ph=groundH(px,py)+fall*.25*sc;}}
+  R.q.setFromEuler(R.eT.set(u._rol,-hd,u._pit-fall*Math.PI/2,'YZX'));R.M.compose(R.p3.set(px,ph,py),R.q,R.s3.set(s2,s2,s2));
   const flash=!wk&&u.hitT&&G.time-u.hitT<.2,sel=!wk&&G.sel.has(u.id),n=NAT[u.nation];
   const br=wk?.13:sel?.58:.5;R.cN.setRGB(u.nation*.5,br,flash?1:0);R.cN2.setRGB(u.nation*.5,br*.86,flash?1:0); // camo-encoded: nation, brightness, flash
   R.cD.set(wk?'#1d1b19':n.vdark);R.cH.set(flash?'#ffffff':n.helm);if(sel)R.cH.offsetHSL(0,0,.1);
@@ -2458,6 +2584,7 @@ function update3DUnits(){
     for(const v of p.piv){R.M5.makeTranslation(v[0],v[1],v[2]).multiply(R.M4);R.M5.premultiply(R.M2);for(const m of p.ms){R.M6.multiplyMatrices(R.M5,m);p.mesh.setMatrixAt(p.n,R.M6);p.mesh.setColorAt(p.n,c);p.n++;}}}
    else for(const m of p.ms){R.M6.multiplyMatrices(R.M2,m);p.mesh.setMatrixAt(p.n,R.M6);p.mesh.setColorAt(p.n,c);p.n++;}}}
  for(const t in models)for(const p of models[t]){p.mesh.count=p.n;p.mesh.instanceMatrix.needsUpdate=true;if(p.mesh.instanceColor)p.mesh.instanceColor.needsUpdate=true;}
+ R.sills.count=R.nSill;R.sills.instanceMatrix.needsUpdate=true;if(R.sills.instanceColor)R.sills.instanceColor.needsUpdate=true;
  R3.flags.forEach((f,i)=>f.userData.mat.color.set(NAT[G.hqOwner[i]].color));
 }
 // ---- 3D trenches (dug floor + sandbagged parapets) and forts (hexagonal concrete emplacements) ----
@@ -2485,6 +2612,36 @@ function fortMesh(f){
  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,7,5),m.pole);const px=f.x-Math.cos(toHome)*-ap*.6,py=f.y-Math.sin(toHome)*-ap*.6;pole.position.set(px,hAt(px,py)+3.5,py);grp.add(pole);
  const flag=new THREE.Mesh(box,new THREE.MeshLambertMaterial({color:new THREE.Color(NAT[f.n].color)}));flag.position.set(px+1.4,hAt(px,py)+6.2,py);flag.scale.set(2.8,1.6,.15);grp.add(flag);
  return grp;}
+// v29: low stone walls and split-rail fences (instanced boxes, rebuilt when one is knocked down), and shell craters as real dished hollows with a thrown-up rim
+function build3DWalls(){if(!R3)return;R3.wallKey=WALLP;R3.wallVer=G.wallVer;
+ if(R3.walls){R3.scene.remove(R3.walls);R3.walls.children.forEach(m=>m.geometry.dispose());}
+ const live=WALLP.filter(w=>!w.dead),stone=live.filter(w=>!w.k),fence=live.filter(w=>w.k),rub=WALLP.filter(w=>w.dead&&!w.k);
+ const g=new THREE.Group(),box=()=>new THREE.BoxGeometry(1,1,1),mat=R3.wallMat||(R3.wallMat=new THREE.MeshLambertMaterial({vertexColors:false}));
+ const O=new THREE.Object3D(),C=new THREE.Color(),snow=MAPDEF&&MAPDEF.snow;
+ const inst=(list,per,fn)=>{if(!list.length)return;const m=new THREE.InstancedMesh(box(),mat,list.length*per);let n=0;for(const w of list)for(let j=0;j<per;j++){if(fn(w,j,O,C)===false)continue;O.updateMatrix();m.setMatrixAt(n,O.matrix);m.setColorAt(n,C);n++;}m.count=n;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;g.add(m);};
+ const place=(w,y,h,wd,ext)=>{const L=Math.hypot(w.bx-w.ax,w.by-w.ay)+(ext||0),mx=(w.ax+w.bx)/2,my=(w.ay+w.by)/2,h0=hAt(w.ax,w.ay),h1=hAt(w.bx,w.by);
+  O.position.set(mx,(h0+h1)/2+y,my);O.rotation.set(0,-Math.atan2(w.by-w.ay,w.bx-w.ax),Math.atan2(h1-h0,L));O.scale.set(L,h,wd);};
+ const H=LOWW.h3;
+ inst(stone,1,(w,j,O,C)=>{place(w,H.stone/2-.15,H.stone+.3,.75,.3);C.set(snow?'#a9a49a':'#8e877a').offsetHSL(0,0,(w.rs-.5)*.12);});                         // dry-stone wall
+ inst(stone,1,(w,j,O,C)=>{place(w,H.stone+.12,.12,.85,.3);C.set(snow?'#e6e8ea':'#77705f').offsetHSL(0,0,(w.rs-.5)*.1);});                                  // cap stones
+ inst(fence,2,(w,j,O,C)=>{place(w,j?H.fence*.82:H.fence*.45,.14,.12,.2);C.set('#6f5636').offsetHSL(0,0,(w.rs-.5)*.1);});                                     // two rails
+ inst(fence,1,(w,j,O,C)=>{const h=hAt(w.ax,w.ay);O.position.set(w.ax,h+H.fence/2-.1,w.ay);O.rotation.set(0,w.rs*3,0);O.scale.set(.22,H.fence+.2,.22);C.set('#5a452b');}); // posts
+ inst(rub,3,(w,j,O,C)=>{const t=(j+.5)/3,x=w.ax+(w.bx-w.ax)*t+(w.rs-.5)*1.5,y=w.ay+(w.by-w.ay)*t+(j-1)*.6*w.rs;O.position.set(x,hAt(x,y)+.15,y);O.rotation.set(w.rs*j,w.rs*5+j,0);O.scale.set(1.4,.5,1);C.set('#837c70').offsetHSL(0,0,(j-1)*.05);}); // knocked-down stones
+ R3.scene.add(g);R3.walls=g;}
+function craterGeo(){const pr=[[0,-.36],[.3,-.33],[.6,-.2],[.85,.04],[1.02,.16],[1.2,.12],[1.5,.02],[1.85,-.06]],pts=pr.map(([x,y])=>new THREE.Vector2(x,y)),geo=new THREE.LatheGeometry(pts,14);
+ const cols=[],pos=geo.attributes.position,c=new THREE.Color();for(let i=0;i<pos.count;i++){const r=Math.hypot(pos.getX(i),pos.getZ(i));c.set(r<.6?'#2f261c':r<.9?'#4a3c2c':r<1.3?'#6f5d45':'#5d4f3b');cols.push(c.r,c.g,c.b);}
+ geo.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));geo.computeVertexNormals();return geo;}
+function build3DCraters(){if(!R3)return;R3.craterVer=G.craterVer;R3.craterG=G;
+ if(!R3.craters){R3.craters=new THREE.InstancedMesh(craterGeo(),new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),CRATER.cap+4);R3.craters.frustumCulled=false;R3.scene.add(R3.craters);}
+ const m=R3.craters,O=new THREE.Object3D();let n=0;
+ for(const k of G.craters){if(k.r<2)continue;O.position.set(k.x,hAt(k.x,k.y)-.04,k.y);O.rotation.set(0,k.deb[0][0],0);O.scale.set(k.r,k.r*.5,k.r);O.updateMatrix();m.setMatrixAt(n++,O.matrix);if(n>=CRATER.cap)break;}
+ m.count=n;m.instanceMatrix.needsUpdate=true;}
+// v29: a soldier at a window: where he stands (snapped to the nearest window of the facade, on his floor) and which way the window faces
+function windowSpot(u){const s=u.slot,b=s.b;if(s._w&&s._wb===b.state)return s._w;const c=Math.cos(b.a),sn=Math.sin(b.a),dx=s.x-b.x,dy=s.y-b.y,lx=dx*c+dy*sn,ly=-dx*sn+dy*c,hw=b.w/2,hd=b.h/2;
+ let px,py,nx,ny;const snap=(v,L)=>{const n=Math.max(1,Math.round(L/4));let i=Math.floor((v+L/2)/(L/n));i=clamp(i,0,n-1);return -L/2+(i+.5)*L/n;};
+ if(hw-Math.abs(lx)<hd-Math.abs(ly)){nx=Math.sign(lx)||1;ny=0;px=nx*hw;py=snap(ly,b.h);}else{nx=0;ny=Math.sign(ly)||1;py=ny*hd;px=snap(lx,b.w);}
+ const fl=b.state==='damaged'?0:Math.min(s.fl||0,(b.floors||1)-1),y=(b._hi??hAt(b.x,b.y))+(b.kind==='church'||b.kind==='barn'?0:fl*BLDG.floor);
+ s._wb=b.state;return s._w={x:b.x+px*c-py*sn,y:b.y+px*sn+py*c,nx:nx*c-ny*sn,ny:nx*sn+ny*c,floor:y,col:b.wall||'#9a9284'};}
 function build3DStructs(){
  if(!R3)return;if(R3.structs){R3.scene.remove(R3.structs);R3.structs.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&!Object.values(R3.smat).includes(o.material))o.material.dispose();});}
  const g=new THREE.Group();R3.structMeshes=[];
@@ -2695,7 +2852,7 @@ function drawBridges(c){const snow=MAPDEF&&MAPDEF.snow; // v26: deck from bank t
   c.strokeStyle='rgba(90,75,55,.22)';c.lineWidth=.35;c.beginPath();for(let u=3;u<b.len;u+=3){c.moveTo(u,-hw+1.1);c.lineTo(u,hw-1.1);}c.stroke();c.restore();}}
 function drawGround(c,px,bare){ // everything painted onto the ground, in world metres
  c.imageSmoothingEnabled=true;c.drawImage(bare?bareCv:terrainCv,0,0,W,H);
- if(!bare)drawBridges(c);drawCraters(c);
+ if(!bare)drawBridges(c);drawCraters(c);if(!bare)drawWalls(c);
  for(let i=0;i<GX*GY;i++){const x=(i%GX)*CELL,y=Math.floor(i/GX)*CELL;c.fillStyle=NAT[G.owner[i]].color;c.globalAlpha=.13;c.fillRect(x,y,CELL,CELL);
   if(G.cap[i]>0&&G.capBy[i]>=0){c.globalAlpha=.4;c.fillStyle=NAT[G.capBy[i]].color;const hq=NAT.findIndex(n=>cellOf(n.hq.x,n.hq.y)===i);const need=hq>=0&&G.owner[i]===hq?20:6;c.fillRect(x,y+CELL*(1-G.cap[i]/need),CELL,CELL*G.cap[i]/need);}}
  c.globalAlpha=1;
@@ -2844,7 +3001,7 @@ function pxPerM(x,y){const a=proj(x,y,0),b=proj(x+10,y,0),c=proj(x,y+10,0);retur
 function densify(pts){const o=[];for(let i=0;i<pts.length;i++){if(i){const a=pts[i-1],b=pts[i],n=Math.min(40,Math.ceil(dist(a,b)/30));for(let k=1;k<n;k++)o.push({x:a.x+(b.x-a.x)*k/n,y:a.y+(b.y-a.y)*k/n});}o.push(pts[i]);}return o;}
 function render3D(rdt){
  if((R3.gT+=rdt)>.15){R3.gT=0;const g=R3.gctx,sc=R3.gcv.width/W;g.setTransform(sc,0,0,sc,0,0);drawGround(g,1/sc,true);R3.tex.needsUpdate=true;}
- if(R3.structVer!==G.structVer)build3DStructs();if(R3.bldVer!==G.bldVer)build3DBuildings();for(const me of R3.structMeshes)me.visible=showS(me.userData.s);
+ if(R3.structVer!==G.structVer)build3DStructs();if(R3.bldVer!==G.bldVer)build3DBuildings();if(R3.wallKey!==WALLP||R3.wallVer!==G.wallVer)build3DWalls();if(R3.craterVer!==G.craterVer||R3.craterG!==G)build3DCraters();for(const me of R3.structMeshes)me.visible=showS(me.userData.s);
  update3DCam();update3DUnits();update3DParts();R3.renderer.render(R3.scene,R3.camera);
  const bat=isBat(),k=unitScale();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,SW,SH);ctx.lineCap='round';ctx.lineJoin='round';
  if(G.sel.size){ctx.strokeStyle='rgba(255,236,180,.6)';ctx.lineWidth=1;for(const sl of G.slots){if(sl.occ||sl.k==='bld')continue;if(G.phase==='build'&&ownerAt(sl.x,sl.y)!==G.player)continue;if(bat&&!seenBy(G.player,sl))continue;const q=proj(sl.x,sl.y,1);if(!q.ok)continue;ctx.beginPath();ctx.arc(q.x,q.y,2,0,6.283);ctx.stroke();}}
@@ -2865,7 +3022,8 @@ function render3D(rdt){
  for(const u of G.units){if(!visible(u))continue;const t=TU(u),sz=t.size*(u.type==='inf'?.95:1.5)*k,isSel=G.sel.has(u.id);
   if(isSel){ctx.strokeStyle='#fff';ctx.lineWidth=1.6;pathOnGround(ring(u.x,u.y,sz+3,20),.5);ctx.stroke();}
   if(u.slot&&idle(u)&&u.nation===G.player&&cam3.D<900&&u.slot.k!=='bld'){ctx.strokeStyle='rgba(255,236,180,.7)';ctx.lineWidth=1;pathOnGround(ring(u.x,u.y,sz+1.5,14),.5);ctx.stroke();}
-  const q=proj(u.x,u.y,7*k+4);if(!q.ok)continue;if(!(u.squad&&u.squad.members[0]===u)){const d=proj(u.x,u.y,(u.type==='inf'?4.6:u.type==='tank'?4.4:3.6)*k+1.5);if(d.ok)teamDot(d.x,d.y-4,u.nation);}
+  const Wn=u._win,ox=Wn?Wn.x+Wn.nx:u.x,oy=Wn?Wn.y+Wn.ny:u.y,oh=Wn?Wn.floor-hAt(ox,oy):0; // v29: marks over a man at a window sit by that window
+  const q=proj(ox,oy,oh+7*k+4);if(!q.ok)continue;if(!(u.squad&&u.squad.members[0]===u)){const d=Wn?proj(ox,oy,oh+3.2):proj(ox,oy,(u.type==='inf'?4.6:u.type==='tank'?4.4:3.6)*k+1.5);if(d.ok)teamDot(d.x,d.y-4,u.nation);}
   if(u.hp<u.maxHp&&(isSel||cam3.D<1000)){const f=u.hp/u.maxHp,bw=14;ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(q.x-bw/2,q.y,bw,3);ctx.fillStyle=f>.5?'#7ed46b':f>.25?'#e9c44a':'#e0533f';ctx.fillRect(q.x-bw/2,q.y,bw*f,3);}
   lowAmmoDot(q.x+9,q.y-4,u);}
  drawMines3D();squadMarks();
@@ -2888,7 +3046,7 @@ function hud(){const terr=[0,0,0];for(let i=0;i<GX*GY;i++)terr[G.owner[i]]++;
  chipsEl.innerHTML=NAT.map((n,i)=>{const cnt=G.units.filter(u=>u.nation===i).length;const mine=i===G.player;
   return`<span class="chip" style="${G.alive[i]?'':'opacity:.4;text-decoration:line-through'}"><span class="dot" style="background:${n.color}"></span>${n.name}${mine?' (you)':''} · ${Math.round(100*terr[i]/(GX*GY))}% land${mine||G.phase==='over'?' · '+cnt+' units':''}${mine&&(G.phase==='battle'||G.phase==='build')?` · ${Math.floor(G.pts[i])} pts${G.incT!=null?' · income in '+fmtTime(Math.max(0,G.incT)):''}`:''}</span>`;}).join(' ');
  clockEl.textContent=G.phase==='battle'||G.phase==='over'?fmtTime(G.time):'';document.getElementById('quit').style.display=G.phase==='build'||G.phase==='battle'||G.phase==='buy'?'':'none';
- const p={x:mouse.x,y:mouse.y};if(inMap(p.x,p.y)){const fi=fIdx(p.x,p.y);const terr2=BLD[fi]?bldTip(p):RUBBLE[fi]?'Rubble (cover; slow going)':FORD[fi]?((FORDS.find(f=>dist(f,p)<70)||{name:'Ford'}).name+' (shallow: slow, vehicles can cross)'):bridgeAt(p.x,p.y)?'Bridge':ROAD[fi]?'Road':WATER[fi]===3?'Frozen stream':WATER[fi]===2?'River (vehicles need a bridge)':WATER[fi]?'Stream (fordable)':TREE[fi]?'Woods':FIELDS.length&&inField(p.x,p.y)?'Field':'Open ground';
+ const p={x:mouse.x,y:mouse.y};if(inMap(p.x,p.y)){const fi=fIdx(p.x,p.y);const v29t=v29Tip(p),terr2=v29t?v29t:BLD[fi]?bldTip(p):RUBBLE[fi]?'Rubble (cover; slow going)':FORD[fi]?((FORDS.find(f=>dist(f,p)<70)||{name:'Ford'}).name+' (shallow: slow, vehicles can cross)'):bridgeAt(p.x,p.y)?'Bridge':ROAD[fi]?'Road':WATER[fi]===3?'Frozen stream':WATER[fi]===2?'River (vehicles need a bridge)':WATER[fi]?'Stream (fordable)':TREE[fi]?'Woods':FIELDS.length&&inField(p.x,p.y)?'Field':'Open ground';
   const sup=G.player!=null&&(G.phase==='battle'||G.phase==='build')?` · supply ${Math.round(supplyAt(G.player,p.x,p.y)*100)}%`:'';
   tip.textContent=`${terr2} · elevation ${Math.round(hAt(p.x,p.y))} m · ${NAT[ownerAt(p.x,p.y)].name} territory${sup}${fogOn()&&!G.vis[G.player][vIdx(p.x,p.y)]?' · not in sight':''}${G.preview?` · sight preview: ${T[G.preview.type].name.toLowerCase()}${G.preview.b?' in building':''}`:''}`;}else tip.textContent='';
 }
