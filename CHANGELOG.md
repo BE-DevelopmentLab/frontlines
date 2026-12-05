@@ -1,5 +1,10 @@
 # Changelog
 
+## v30.2: Tank engines heard from the tank, out to 500 m
+- Each moving tank now makes its own engine and track sound, coming from where it is (panned left or right by its place on screen). Before, every moving tank on the map was mixed into one voice whose loudness barely depended on distance, so tanks seemed to come from the middle of the map and you heard enemy armour from anywhere.
+- You hear a tank only within **500 m** of where the camera is looking (the ground at the centre of the view): loud up close, faint at 400 to 450 m, silent at 500 m. Camera height doesn't count, so zooming out over your HQ doesn't make distant tanks audible.
+- Fog of war doesn't hide the sound: an unseen enemy tank within 500 m can be heard. Up to 4 tanks (the loudest) play at once. Stopped tanks stay silent.
+
 ## v30.1: Javelin hits cripple tanks
 - A tank that survives a Javelin hit now moves at **15% of its speed** (85% slower) for the rest of the battle. Its turret and guns still work. A repair mechanic will come in a later update.
 - AI tanks that are crippled this way stop and fight from where they are.

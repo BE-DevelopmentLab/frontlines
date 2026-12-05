@@ -950,7 +950,7 @@ function sndInit(){if(SND.ctx)return;const AC=window.AudioContext||window.webkit
  engineInit();sndApply();loadClips();}
 // Decode the recorded clips; each kind uses them once ready and the synthesised sound until then (or if decoding fails).
 function loadClips(){const C=window.FL_CLIPS||{},c=SND.ctx;for(const[name,b64]of Object.entries(C)){const grp=name.replace(/\d+$/,''),bin=atob(b64),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);
- try{c.decodeAudioData(a.buffer,buf=>{(SND.clips[grp]||(SND.clips[grp]=[])).push(buf);if(grp==='tank_move')engineUseClip(buf);},()=>{});}catch(e){}}}
+ try{c.decodeAudioData(a.buffer,buf=>{(SND.clips[grp]||(SND.clips[grp]=[])).push(buf);if(grp==='tank_move')engineUseClip();},()=>{});}catch(e){}}}
 function playClip(c,d,t,list,o){const buf=list[(Math.random()*list.length)|0],s=c.createBufferSource();s.buffer=buf;s.playbackRate.value=o.rate||(.94+Math.random()*.12);
  const g=c.createGain();g.gain.value=o.v||1;s.connect(g);g.connect(d);const off=Math.max(0,o.off||0);s.start(t,off);return t+(buf.duration-off)/s.playbackRate.value;}
 ['pointerdown','keydown'].forEach(ev=>window.addEventListener(ev,()=>{sndInit();if(SND.ctx&&SND.ctx.state==='suspended')SND.ctx.resume();},true));
@@ -996,7 +996,11 @@ function sfx(kind,x,y,n){const c=SND.ctx;if(!c||SND.mute||c.state!=='running')re
  SND.live++;const cl=k.clip&&SND.clips[k.clip];let end;
  if(cl&&cl.length){const r=k.lead?1:.94+Math.random()*.12,len=cl[0].duration;end=playClip(c,lp,k.lead?t0+Math.max(0,(n||0)-len):t0,cl,{v:k.cv,rate:r,off:k.lead?len-(n||0):0});} // a whistle is timed to end at impact
  else end=k.play(c,lp,t0,n||1);setTimeout(()=>{SND.live--;tail.disconnect();},(end-now)*1000+150);}
-// Tank engines and tracks: one shared voice, heard only while tanks near the view are moving (no idle sound).
+// Tank engines and tracks: each moving tank is its own sound source (no idle sound). The listener is the ground point at the
+// centre of the view (where the camera looks). A tank is heard only within ENG.range (500 m, ground distance, camera height
+// ignored), loud up close and fading to faint at 500 m, panned left/right by its screen position. Fog of war does not
+// matter: an unseen enemy tank close by can still be heard. Up to ENG.voices tanks (the loudest) play at once.
+const ENG={range:500,voices:4,gain:.6};
 // Engine: a pre-made loop of uneven low exhaust pulses (~42 a second, jittered) so it growls rather than hums.
 // Tracks: a loop of fast, irregular metal clinks and rattles (~35 a second, random spacing) so there is no steady train-like rhythm.
 function engineBufs(c){const sr=c.sampleRate,len=sr*3,eb=c.createBuffer(1,len,sr),tb=c.createBuffer(1,len,sr),e=eb.getChannelData(0),tr=tb.getChannelData(0);
@@ -1008,20 +1012,33 @@ function engineBufs(c){const sr=c.sampleRate,len=sr*3,eb=c.createBuffer(1,len,sr
   t+=Math.round(sr*(.008+Math.random()*.05));}
  const fade=sr*.05;for(let i=0;i<fade;i++){const k=i/fade;e[i]*=k;e[len-1-i]*=k;tr[i]*=k;tr[len-1-i]*=k;}
  return[eb,tb];}
-function engineInit(){const c=SND.ctx,bus=c.createGain(),pan=c.createStereoPanner?c.createStereoPanner():null;bus.gain.value=0;const[eb,tb]=engineBufs(c);
- const eng=c.createBufferSource();eng.buffer=eb;eng.loop=true;const ef=c.createBiquadFilter();ef.type='lowpass';ef.frequency.value=380;ef.Q.value=.5;const eg=c.createGain();eg.gain.value=1;eng.connect(ef);ef.connect(eg);eg.connect(bus);
- const trk=c.createBufferSource();trk.buffer=tb;trk.loop=true;const tf=c.createBiquadFilter();tf.type='highpass';tf.frequency.value=900;const tg=c.createGain();tg.gain.value=.35;trk.connect(tf);tf.connect(tg);tg.connect(bus);
- if(pan){bus.connect(pan);pan.connect(SND.out);}else bus.connect(SND.out);eng.start(0,Math.random()*2);trk.start(0,Math.random()*2);
- SND.eng={bus,pan,eng,trk};}
-// once the recorded T-26 drive loop is decoded it replaces the synthesised engine and tracks
-function engineUseClip(buf){const E=SND.eng,c=SND.ctx;if(!E)return;try{E.eng.stop();E.trk.stop();}catch(e){}
- const s=c.createBufferSource();s.buffer=buf;s.loop=true;const g=c.createGain();g.gain.value=1.4;s.connect(g);g.connect(E.bus);s.start(0,Math.random()*buf.duration);E.eng=s;E.trk=null;}
+// loudness of a moving tank at ground distance d: 1 alongside, 0.29 at 250 m, about 0.06 (faint) from 400 to 450 m, fading out over the last 50 m to 0 at 500 m
+function engGain(d){const k=1-d/ENG.range;return k<=0?0:Math.min(1,k*10)*(.05+.95*k*k);}
+function engVoiceSrc(V){const c=SND.ctx;try{V.eng&&V.eng.stop();V.trk&&V.trk.stop();}catch(e){}V.eng=V.trk=null;
+ const clip=SND.clips.tank_move&&SND.clips.tank_move[0];
+ if(clip){const s=c.createBufferSource();s.buffer=clip;s.loop=true;const g=c.createGain();g.gain.value=1.4;s.connect(g);g.connect(V.bus);s.start(0,Math.random()*clip.duration);V.eng=s;return;}
+ const E=SND.eng;
+ const eng=c.createBufferSource();eng.buffer=E.eb;eng.loop=true;const ef=c.createBiquadFilter();ef.type='lowpass';ef.frequency.value=380;ef.Q.value=.5;eng.connect(ef);ef.connect(V.bus);
+ const trk=c.createBufferSource();trk.buffer=E.tb;trk.loop=true;const tf=c.createBiquadFilter();tf.type='highpass';tf.frequency.value=900;const tg=c.createGain();tg.gain.value=.35;trk.connect(tf);tf.connect(tg);tg.connect(V.bus);
+ eng.start(0,Math.random()*2);trk.start(0,Math.random()*2);V.eng=eng;V.trk=trk;}
+function engineInit(){const c=SND.ctx,[eb,tb]=engineBufs(c),vs=[];SND.eng={eb,tb,vs};
+ for(let i=0;i<ENG.voices;i++){const bus=c.createGain();bus.gain.value=0;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=6000;
+  const pan=c.createStereoPanner?c.createStereoPanner():null;bus.connect(lp);if(pan){lp.connect(pan);pan.connect(SND.out);}else lp.connect(SND.out);
+  const V={bus,lp,pan,id:null};engVoiceSrc(V);vs.push(V);}}
+// once the recorded T-26 drive loop is decoded it replaces the synthesised engine and tracks in every voice
+function engineUseClip(){const E=SND.eng;if(E)E.vs.forEach(engVoiceSrc);}
+// the moving tanks the listener can hear, loudest first (for tests too)
+function engAudible(){const out=[];if(G.phase!=='battle'||!G.speed)return out;const e=earAt();
+ for(const u of G.units){if(u.type!=='tank'||!u.moving||u.hp<=0)continue;const d=Math.hypot(u.x-e.x,u.y-e.y),g=engGain(d);if(g>0)out.push({u,d,g});}
+ return out.sort((a,b)=>b.g-a.g);}
 function engineTick(rdt){const E=SND.eng;if(!E||(SND.engT+=rdt)<.1)return;SND.engT=0;const c=SND.ctx,t=c.currentTime;
- let run=0,px=0;
- if(G.phase==='battle'&&G.speed){const e=earAt();for(const u of G.units){if(u.type!=='tank'||!u.moving)continue;const g=180/(180+Math.hypot(u.x-e.x,u.y-e.y,e.h));if(g<.04)continue;run+=g;px+=panAt(u.x,u.y)*g;}}
- const mv=Math.min(1,run);
- E.bus.gain.setTargetAtTime(mv*.6,t,.3);E.eng.playbackRate.setTargetAtTime(.9+.15*mv+Math.random()*.04,t,.5);if(E.trk)E.trk.playbackRate.setTargetAtTime(.85+.2*mv,t,.5);
- if(E.pan)E.pan.pan.setTargetAtTime(run?px/run:0,t,.2);}
+ const A=engAudible().slice(0,ENG.voices),by=new Map(A.map(a=>[a.u.id,a])),free=[];
+ for(const V of E.vs){if(V.id!=null&&by.has(V.id)){V.a=by.get(V.id);by.delete(V.id);}else{V.id=null;V.a=null;free.push(V);}}
+ for(const a of by.values()){const V=free.shift();if(!V)break;V.id=a.u.id;V.a=a;if(V.pan)V.pan.pan.setValueAtTime(panAt(a.u.x,a.u.y),t);}
+ for(const V of E.vs){const a=V.a,g=a?a.g:0;V.bus.gain.setTargetAtTime(g*ENG.gain,t,a?.25:.4);
+  if(!a)continue;V.lp.frequency.setTargetAtTime(700+9000*g,t,.3);
+  if(V.eng)V.eng.playbackRate.setTargetAtTime(.92+.12*Math.min(1,a.u.spd||0)+Math.random()*.04,t,.5);if(V.trk)V.trk.playbackRate.setTargetAtTime(.85+.2*Math.min(1,a.u.spd||0),t,.5);
+  if(V.pan)V.pan.pan.setTargetAtTime(panAt(a.u.x,a.u.y),t,.15);}}
 
 // ================= simulation =================
 function step(dt){
