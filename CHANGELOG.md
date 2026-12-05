@@ -1,5 +1,14 @@
 # Changelog
 
+## v30: Modern weapons: Javelin teams, AT4s, faster rifles
+First step of the move to a modern setting. Tanks, models, maps and nation names stay as they are for now.
+- **Javelin team replaces the PaK 40 AT gun** (same 40 points, same slot in every army mix, Rebels included). Two soldiers, 20 HP, 3.6 m/s, 2 s to set up. Fire-and-forget top attack out to **1 km** at tanks and jeeps your side can see; its own thermal sight sees 500 m. The gunner must **hold sight for a 3 s lock**, and smoke, a hill, a building or the target slipping out of view restarts it. The missile climbs and dives on the roof at 140 m/s and follows its target: 90% hit, 30 damage from any side (a medium tank is left on 5 HP, a light tank dies). **3 missiles, one back every 90 s in supply.** With no armour in reach, the assistant fires his rifle. Hard to spot beyond 220 m except for 10 s after a launch.
+- **AT4 replaces AT grenades:** every squad carries one. 300 m, one shot, only harms tanks and jeeps. Damage is a share of the tank's full HP: **25% front, 50% side, 75% rear, and a rear hit knocks out the engine** (no more moving or turning the hull; the turret still fights). The gunner waits for a side or rear shot unless the tank is within 100 m. A squad gets a new AT4 after 60 s with its leader in supply.
+- **Rifles fire once a second** (was every 6 s) and **2 hits put a man down** (5 damage a round against 10 HP). 210 rounds each.
+- **Machine guns fire faster:** automatic rifles 6-round bursts every 2 s (was 5 every 5 s, 600 rounds); tank and jeep MGs 10-round bursts every 2 s (was 8 every 3 s, 1,000 rounds). Every small-arms round does the same 5 damage to a soldier.
+- **AI:** every Javelin team and AT4 picks its own targets. Half of each AI's Javelin teams move up as overwatch, 250 m behind its assaults, and stop to fight when enemy armour is in reach.
+- **3D:** the Javelin team is two soldiers: the gunner kneels with the launcher on his shoulder, the assistant kneels behind with a rifle and a spare tube; on the move the tube is slung. The missile shows a bright motor and smoke trail on its climb and dive.
+
 ## v29: Wrecks, craters and walls as cover; window fire, vaulting and dragging the wounded
 - **Burnt-out tanks are hard cover.** A wreck now blocks movement (units and vehicles go round it), blocks sight and shots along the ground (a man on a hill or in a building sees over it) and stops 60% of rounds that pass through it. A man beside it takes hits × 0.4 when the wreck is between him and the shooter, and blasts × 0.6.
 - **Shell craters are cover.** Artillery craters (4 m radius and up) take 3 men each: hits × 0.6, blasts × 0.5. In 3D they are now real hollows with a thrown-up earth rim instead of a mark on the ground. The oldest small holes are cleared first when the map passes 600 craters.

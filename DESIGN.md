@@ -1,6 +1,8 @@
-# Frontlines: Fog of War — design reference (v29)
+# Frontlines: Fog of War — design reference (v30)
 
-This document records every rule and number currently in `frontlines.html`. Distances are in metres, times in seconds and damage in hit points (HP).
+This document records every rule and number currently in `frontlines.html`.
+
+**Setting (v30):** the game is moving to modern times (for example Russia v Poland). v30 swaps the weapons: Javelin teams replace the PaK 40 AT gun, every squad carries an AT4 instead of AT grenades, rifles fire once a second and take 2 hits to put a man down, and machine guns fire faster. Tanks, models, maps and nation names are unchanged for now; the historic maps will be replaced with modern battlefields later. Distances are in metres, times in seconds and damage in hit points (HP).
 
 The original specification came from the designer. Everything marked *(default)* was chosen during the build to fill a gap, and can be changed freely.
 
@@ -25,7 +27,7 @@ The original specification came from the designer. Everything marked *(default)*
 | Terrain | Movement | Sight / fire |
 |---|---|---|
 | Road | +15% speed; route-finding prefers roads | Open |
-| Woods | Infantry 85%, tanks 65%, artillery / AT guns 60% | Sight passes about 40 m into woods (4 tree samples). Each 5 m of woods along a shot has a 25% chance to stop a rifle round or set off a tank round. |
+| Woods | Infantry 85%, tanks 65%, artillery 60%, Javelin teams as vehicles | Sight passes about 40 m into woods (4 tree samples). Each 5 m of woods along a shot has a 25% chance to stop a rifle round or set off a tank round. |
 | Building | Impassable; infantry can occupy | Blocks sight and rounds. Tanks and artillery can wreck it (§4a) |
 | Rubble *(v21)* | Infantry 80%, vehicles 50% | Open; cover like a trench |
 | Stream (fordable) | Infantry 35%, vehicles 25% | Open |
@@ -58,11 +60,11 @@ The original specification came from the designer. Everything marked *(default)*
 - **What blocks sight:** terrain (horizon test), buildings, 4 or more tree samples, or smoke.
   - A unit inside a building ignores its own walls (for sight and for its own shots) and sees from 4 m higher, plus 3.2 m for each floor above the first up to the 4th floor *(v21)*. A damaged building gives half the extra floor height.
 - **Fog of war:** shown on a 20 m grid. Fog returns as soon as no unit sees an area.
-- **HQ zone** *(v22)*: every HQ reveals everything within 700 m of it to the nation that holds it, troops or not. Nothing in the zone is hidden from the holder: hills, woods and buildings don't block it, and hidden AT guns and still veterans are seen too. Other nations get nothing from it. A captured HQ's zone passes to the captor. The AI's sight uses the same rule.
+- **HQ zone** *(v22)*: every HQ reveals everything within 700 m of it to the nation that holds it, troops or not. Nothing in the zone is hidden from the holder: hills, woods and buildings don't block it, and hidden Javelin teams and still veterans are seen too. Other nations get nothing from it. A captured HQ's zone passes to the captor. The AI's sight uses the same rule.
 - **Spotted enemy works:** enemy trenches and forts stay drawn once spotted.
 - **Firing:** needs the shooter's nation to see the target, plus a clear terrain and building line from the shooter.
 - **Artillery:** fires only at targets some friendly unit can see, unless given a fire mission on a ground point.
-- **AT gun concealment:** enemies spot an AT gun only within 220 m, or for 8 s after it fires.
+- **Javelin team concealment** *(v30)*: enemies spot a Javelin team only within 220 m, or for 10 s after it fires (the backblast gives it away).
 
 ### Sight ranges (default)
 
@@ -71,36 +73,38 @@ The original specification came from the designer. Everything marked *(default)*
 | Infantry | 300 m | 1.8 m (+4 m in a building, +3.2 m per upper floor) |
 | Tank | 300 m | 3 m |
 | Artillery | 250 m | 2.5 m |
-| AT gun | 250 m | 1.2 m |
+| Javelin team *(v30)* | 500 m (thermal sight on the command launch unit) | 1.6 m |
 
 ---
 
 ## 3. Units
 
-| | Infantry squad | AT gun | Artillery | Tank | Rebel light tank *(v24)* | Recon jeep *(v24, Rebels only)* |
+| | Infantry squad | Javelin team *(v30)* | Artillery | Tank | Rebel light tank *(v24)* | Recon jeep *(v24, Rebels only)* |
 |---|---|---|---|---|---|---|
 | Cost | **25 per 9-soldier squad** | **40** | **100** (not Rebels) | **150** | 110 | 40 |
-| HP | 10 each | 25 | 25 | 35 | 26 | 15 |
-| Speed | 4 m/s (Rebels 4.6) | 1.5 m/s | 2 m/s | 10 m/s (2.5× infantry) | 7.5 m/s | 16 m/s |
-| Range | 300 m | 500 m | 150–1000 m | 400 m | 300 m | 300 m (MG) |
-| Sight | 300 m | 250 m | 250 m | 300 m | 225 m | 420 m |
-| Reload | 6 s (rifle) | 6 s | 12 s | 8 s | 10.7 s | MG: 8-round burst / 3 s |
-| Set-up after moving | — | 6 s | 5 s | — | — | — |
-| Ammunition | 40 rounds (AR: 250) | 30 | 16 | 24 | 18 | 600 MG rounds |
-| 2D symbol | circle (AR: dark centre) | diamond with barrel | square | triangle | triangle | short bar |
+| HP | 10 each (2 rifle hits) | 20 (2 soldiers) | 25 | 35 | 26 | 15 |
+| Speed | 4 m/s (Rebels 4.6) | 3.6 m/s | 2 m/s | 10 m/s (2.5× infantry) | 7.5 m/s | 16 m/s |
+| Range | 300 m (AT4: 300 m) | 1000 m (rifle 300 m) | 150–1000 m | 400 m | 300 m | 300 m (MG) |
+| Sight | 300 m | 500 m | 250 m | 300 m | 225 m | 420 m |
+| Reload | 1 s (rifle) | 3 s lock + 8 s to fit a new tube | 12 s | 8 s | 10.7 s | MG: 10-round burst / 2 s |
+| Set-up after moving | — | 2 s | 5 s | — | — | — |
+| Ammunition | 210 rounds (AR: 600), 1 AT4 per squad | 3 missiles | 16 | 24 | 18 | 600 MG rounds |
+| 2D symbol | circle (AR: dark centre) | diamond | square | triangle | triangle | short bar |
 
-### Infantry rifle (original spec)
+### Infantry rifle (original spec; v30 rate and damage from the designer)
 
+- **Rate of fire** *(v30)*: 1 shot a second (was 1 every 6 s), slowed by suppression as before (× 1 + 0.8 × suppression).
 - **Accuracy:** 90% point blank, 80% at 50 m, 55% at 100 m, 25% at 200 m, 10% at 300 m. Interpolated linearly between those points.
-- **Damage:** 100% to infantry (10 HP, a kill); 25% to artillery and AT gun crews (6.25 HP); 0% to tanks.
+- **Damage** *(v30)*: 5 to a soldier, so **2 hits put a man down** (body armour); 5 to a Javelin team (4 hits); 3.125 to artillery crews and jeeps (*default*); 0 to tanks. The same per-round damage applies to automatic rifles and tank and jeep machine guns. A wounded man still dies from any further hit.
+- **Ammunition** *(v30, default)*: 210 rounds (seven 30-round magazines), refilled at 1.5 rounds/s in full supply.
 - **Firing while moving:** hit chance × 0.5.
 
 ### Automatic rifleman (2 per squad)
 
-- Fires a 5-round burst every 5 s.
-- Each round has 25% of a rifle's accuracy and the same damage.
+- Fires a 6-round burst every 2 s *(v30, default; was 5 every 5 s)*.
+- Each round has 25% of a rifle's accuracy and the same damage (5).
 - Suppresses the target (+0.3) and everyone within 9 m of it (+0.12).
-- Carries 250 rounds and resupplies 3× faster.
+- Carries 600 rounds *(v30)* and resupplies 3× faster.
 
 ### Hand grenades (2 per soldier)
 
@@ -114,11 +118,16 @@ The original specification came from the designer. Everything marked *(default)*
   - Against targets in the open, the rifle is used instead about half the time.
   - Never thrown when a friendly soldier is within 8 m of the target.
 
-### AT grenades (grenadiers, 3 each)
+### AT4 (one per squad) *(v30; range, one shot and damage from the designer, rest default)*
 
-- **Throw:** up to 20 m. Flight time 1.2 s; scatter 1 m + 6% of the distance.
-- **Moving targets:** the thrower leads a moving tank by 60–120% of its travel.
-- **Hit:** must land within 4 m of the tank. A hit does 12 damage, so **3 hits kill a tank**. It also does 5 damage within 3 m.
+AT grenades are gone. Every infantry squad (Rebels too) carries one AT4.
+- **Range:** 300 m, one shot. The rocket flies at 290 m/s.
+- **Targets:** tanks and jeeps only; it does nothing to infantry or guns (a miss bursts on the ground: up to +0.4 suppression within 12 m, 5 damage within 3 m).
+- **Hit chance** *(default)*: 95% up close, 85% at 100 m, 65% at 200 m, 40% at 300 m; × 0.7 against a moving tank.
+- **Damage**, as a share of the tank's full HP, by the side it strikes (front = within 45° of the hull's facing, rear = within 45° of its back, side = the rest): **front 25%, side 50%, rear 75%**. A medium tank (35 HP) takes 8.75, 17.5 or 26.25; a Rebel light tank (26 HP) 6.5, 13 or 19.5. A jeep hit is destroyed.
+- **Rear hit:** also **knocks out the engine**: the tank can no longer move or turn its hull, but its turret and guns still fire.
+- **When fired** *(default)*: any soldier of the squad who can see the tank fires it. Beyond 100 m he holds his shot while the tank shows him its front, and won't take a shot under 50% hit chance; under 100 m he fires whatever the angle. He prefers rear, then side shots.
+- **Restock** *(default)*: a squad gets a new AT4 after 60 s with its leader in full supply.
 
 ### Smoke
 
@@ -131,7 +140,7 @@ The original specification came from the designer. Everything marked *(default)*
 
 - **Blast damage** (share of the target's max HP):
 
-  | Distance from impact | Infantry | Artillery, AT guns | Tanks |
+  | Distance from impact | Infantry | Artillery, Javelin teams | Tanks |
   |---|---|---|---|
   | 0–6 m | 100% | 75% | 60% |
   | 7–10 m | 100% | 75% | 25% |
@@ -174,27 +183,31 @@ The original specification came from the designer. Everything marked *(default)*
 - **Turret:** traverses at 40°/s *(v17, default)* and fires only once it is on target; the hull no longer swings to the target when firing.
 - **High explosive** (everything else): 10 damage × 100% within 5 m, 50% to 10 m, 20% to 15 m, reduced by cover.
 - **Obstacles:** rounds detonate on trees and buildings they strike.
-- **Machine guns** *(v18, all numbers default; not modelled)*: a coaxial and a bow MG fire on their own, alongside the main gun, at infantry and gun crews only (never at tanks). One 8-round burst every 3 s out to 300 m; each round has 30% of a rifleman's accuracy at that range (× 0.5 on the move) and does 10 damage to a soldier, 6.25 to a gun crew (halved by an AT gun's shield from the front). They cover 46° either side of the turret or the hull front, so they keep firing while the main gun is busy or reloading. 600 rounds carried. A focus-fire order on a soldier or gun is followed by the MGs too. In a staged test (20 runs each) a squad assaulting a parked tank from 150 m destroyed it 55% of the time without MGs and 15% with them, and lost 8.8 of 9 men instead of 6.3.
+- **Machine guns** *(v18, all numbers default; not modelled)*: a coaxial and a bow MG fire on their own, alongside the main gun, at infantry and gun crews only (never at tanks). One 8-round burst every 3 s out to 300 m; each round has 30% of a rifleman's accuracy at that range (× 0.5 on the move) and does 5 damage to a soldier *(v30)*, 3.125 to a gun crew. They cover 46° either side of the turret or the hull front, so they keep firing while the main gun is busy or reloading. *(v30, default)*: one 10-round burst every 2 s (was 8 every 3 s), 1,000 rounds carried, refilled at 6 rounds/s in full supply. 600 rounds carried before v30. A focus-fire order on a soldier or gun is followed by the MGs too. In a staged test (20 runs each) a squad assaulting a parked tank from 150 m destroyed it 55% of the time without MGs and 15% with them, and lost 8.8 of 9 men instead of 6.3.
 
-### AT gun (PaK 40 style)
+### Javelin team *(v30; 1 km range, 3 s lock, 3 missiles and slow resupply from the designer, rest default)*
 
-- **Accuracy:** 90% up close, 85% at 200 m, 70% at 350 m, 50% at 500 m. × 0.7 against a moving tank.
-- **First hit on a tank:** 18 damage and **wrecked tracks (half speed)**. **The second hit kills** from the side or rear; against front armour each hit does 13.5, so it takes 3 *(v17)*.
-- **Traverse:** fires within 30° either side of where the gun points; outside that the crew swings the trail round at about 29°/s before firing *(v17, default)*. Its shield halves small-arms damage from within 45° of the way it points.
-- **Target priority:** tanks first.
-- **Against infantry:** fires HE at 80% accuracy, with the same falloff as the tank's HE (10 damage within 5 m, 50% to 10 m, 20% to 15 m).
-- **3D model:** rubber-tyred wheels with dark running-gear rims, axle, cradle with recoil cylinders, a spaced V-shaped shield in the nation's vehicle camouflage with bevelled top and lower apron, a tapered barrel with a double-baffle muzzle brake, and a sight. Emplaced, the trails spread apart with spades dug in; moving, they close together with a towing eye. The barrel recoils about 0.5 m for half a second when it fires.
+Replaces the PaK 40 AT gun in the shop and in every AI army mix, at the same 40 points.
+- **Team:** two soldiers, a gunner with the launcher and command launch unit and an assistant with a rifle. 20 HP; the assistant is down below 10 HP.
+- **Lock-on:** the gunner must keep the target in sight for **3 s**: your side must see it and the team needs a clear line to it. If it loses sight (smoke, a hill, a building, the target going out of view or out of range) the lock starts again. It turns to face the target first, and can't lock while moving or in the 2 s it takes to set up after moving.
+- **Range:** 1000 m at anything your side can see; the team's own thermal sight sees 500 m.
+- **Missile:** fire and forget. It climbs and dives onto the roof at 140 m/s (7 s to 1 km) and follows its target. **90% hit; a hit does 30 damage whatever way the tank faces** (top attack), leaving a medium tank on 5 HP and destroying a light tank. A jeep hit is destroyed. Targets tanks first, then jeeps; several teams spread their locks over different targets.
+- **Ammunition:** 3 missiles. 8 s to fit a new tube after a launch. **Resupply: one missile every 90 s in full supply.**
+- **Self-defence:** with no armour to lock on to (or no missiles left), the assistant fires his rifle at infantry and gun crews within 300 m (infantry rifle rules).
+- **Concealment:** enemies spot it only within 220 m, or for 10 s after it fires.
+- **3D model:** the AT gun model is gone. The two soldiers use the rifleman skeleton at 1.2× (same size as riflemen). Set up, the gunner kneels with the launch tube and command launch unit on his right shoulder; the assistant kneels a pace behind and to his left with his rifle and a spare tube on his back (shown while 2 or more missiles are left). On the move both walk, the gunner with the tube slung on his back. A launch shows a flash at the front and back of the tube.
+- **Missile in flight (2D and 3D):** a bright motor with a pale smoke trail, climbing, then diving on the target.
 
-### 3D models and animation (infantry, tanks, AT guns and artillery)
+### 3D models and animation (infantry, tanks, Javelin teams and artillery)
 
 - **Rifleman:** about 45 parts on a 12-bone skeleton (hips, torso, head, two arms with elbows, two legs with knees, rifle). Uniform in the nation's own colours and pattern (see *Uniforms and camouflage* below), trousers a shade darker. Rebels wear field caps instead of helmets. Kit: belt and ammo pouches, Y-straps, pack with rolled blanket, bread bag, canteen. Riflemen carry a bolt-action rifle; automatic riflemen carry a heavier gun with a top magazine and bipod.
 - **Soldier poses:** walking (rifle at port arms) or running when the squad stance is Move fast or Assault (longer stride, leaning forward). Pinned squads go prone: they crawl when moving and fire lying down. Stationary soldiers kneel when they fired in the last 4 s or sit in a trench or cover, and shoulder the rifle to fire (kick and muzzle flash). Otherwise they stand at ease. The wounded lie on their side. The stride follows distance actually covered, so it stays in step at any game speed.
 - **Tank:** camouflage-painted hull and turret in the nation's paint scheme, side skirts, sloped glacis with spare track links, vision ports and hull MG, engine grille, exhausts, tools and tow cable, a turret with stowage bin, cupola with the commander showing, hatches and smoke dischargers, and a long gun with a muzzle brake.
 - **Tank animation:** track cleats move and road wheels, sprocket and idler turn with distance driven. The hull bobs and rocks slightly on the move. The turret turns toward the tank's current target at about 50° a second. The gun recoils about 0.45 m with a muzzle flash when it fires.
-- **AT gun crew:** three soldiers on the same jointed skeleton as riflemen (no rifles), drawn 1.2× life size so they read next to the gun. Emplaced, the gunner crouches at the sight on the left of the breech, the loader kneels on the right and the ammo bearer kneels behind with two ammo crates. During the reload (15–55% of the cycle) the loader swings a shell from his hip to the breech. When the gun fires, everyone but the gunner ducks. Moving, two crew push on the trails and one on the shield, walking in step with the distance covered. The wheels turn with distance driven.
+- **Javelin team** *(v30)*: see *Javelin team* above.
 - **Artillery:** a 105 mm field howitzer: spoked wheels (eight spokes, tyre, hub) that turn as it moves, axle and saddle, a double shield with bevelled top and apron, cradle with recuperator, a long barrel with breech and muzzle. Emplaced, the split trails spread with spades and ammo crates and shells lie behind; moving, the trails close with a towing eye. The barrel elevates with the range of the last target, from 15° up to 60° (18° + 42° per km), turning at 15° a second (4° while moving), recoils 0.7 m and shows a muzzle flash.
 - **Artillery crew:** four soldiers: gunner at the sight, loader with a shell, ammo bearer kneeling by the crates and a spotter standing off to the side with binoculars. They duck when the gun fires and push it when it moves.
-- **Crew losses:** crews thin out as the gun takes damage. With n crew, crewman i (counting from 0) stays while HP is above i/(n+0.5) of maximum: an AT gun loses its ammo bearer below about 57% and its loader below about 29%; the gunner stays until the gun is destroyed.
+- **Crew losses:** crews thin out as the gun takes damage. With n crew, crewman i (counting from 0) stays while HP is above i/(n+0.5) of maximum: artillery loses its spotter first; the gunner stays until the gun is destroyed.
 - **At a window** *(v29)*: a soldier holding a building position stands at the nearest window of his wall, on his own floor (positions are shared round the floors, up to the 4th), leaning out over the sill with head, shoulders and rifle outside the wall. He faces out, or turns toward his target up to 65° either side, and shoulders and fires with the usual kick and muzzle flash. Drawn 1.7× life size (soldiers outside are 2×) so he fits the window. His team dot sits by his window.
 - **Vaulting** *(v29)*: crossing a wall or fence takes 0.7 s: the body rises about 0.55 m, the torso pitches forward, one hand goes down on the wall and the knees tuck up and over.
 - **Dragging a casualty** *(v29)*: see §5a.
@@ -213,10 +226,10 @@ Troops and vehicles no longer wear bright team colours, so at a glance it is har
 | Rebels | Mismatched khaki with green and brown patches | Brown field cap | Sand base with faded green and grey patches |
 
 - **How it is drawn (3D):** each uniform and vehicle pattern is three layers of blotches laid over a base colour, in that nation's four colours. Uniform blotches are about hand-sized; vehicle blotches are about a metre across. A hit flashes the unit white as before; selected units are drawn slightly lighter.
-- **2D view:** soldiers are discs in the uniform's base colour with a dark outline; tanks, AT guns and artillery are filled with the nation's camouflage pattern at an 8 m repeat.
+- **2D view:** soldiers are discs in the uniform's base colour with a dark outline; tanks, Javelin teams and artillery are filled with the nation's camouflage pattern at an 8 m repeat.
 - **Team dots** *(v27, Brad's request)*: every unit you can see has a small dot above it in its nation's map colour (blue North, red South, yellow Rebels), so units are easy to find and tell apart. Squad leaders show their pip filled in the team colour instead. Building-occupant badges stay neutral. Your selection rings, orders and low-ammo dots still show only on your own units.
-- **Wrecks** *(v27)*: a destroyed tank stays on the map for the rest of the battle as a charred, blackened hull with its turret knocked askew (dark triangle in 2D). It burns and smokes as before for 26–40 s. Since v29 it is hard cover that blocks sight, fire and movement (§4b). Wrecks show no team dot. AT guns and artillery still vanish when destroyed.
-- **Unit size:** 3D models are drawn about 18% larger than before (soldiers 2.0× life size, tanks 1.35×, AT guns and artillery 1.65×). When you zoom out they grow further, starting at 650 m camera distance (was 800 m) up to 5× (was 4×). In 2D, shapes are 18% larger and never smaller than 3.3 px (soldiers) or 5.6 px (vehicles and guns) on screen.
+- **Wrecks** *(v27)*: a destroyed tank stays on the map for the rest of the battle as a charred, blackened hull with its turret knocked askew (dark triangle in 2D). It burns and smokes as before for 26–40 s. Since v29 it is hard cover that blocks sight, fire and movement (§4b). Wrecks show no team dot. Javelin teams and artillery still vanish when destroyed.
+- **Unit size:** 3D models are drawn about 18% larger than before (soldiers 2.0× life size, tanks 1.35×, Javelin teams and artillery 1.65×). When you zoom out they grow further, starting at 650 m camera distance (was 800 m) up to 5× (was 4×). In 2D, shapes are 18% larger and never smaller than 3.3 px (soldiers) or 5.6 px (vehicles and guns) on screen.
 - **Rules unchanged:** sizes are visual only; hit chances, cover and spotting still use the real unit sizes.
 
 ### Explosions and battle effects *(v19, cosmetic only)*
@@ -226,12 +239,12 @@ Effects are particles that move on game time, so pausing freezes them and every 
 | Effect | What you see |
 |---|---|
 | **Artillery (105 mm)** | White-hot flash that lights the ground and nearby units for 0.3 s; a rolling fireball (about 12 m) that cools from yellow to dark red in under a second; a column of earth thrown 15–25 m up that falls back over 2–3 s; about 26 dirt clods arcing out to 15–30 m and landing; a ring of dust racing out along the ground; sparks; then grey-brown smoke up to about 24 m across that drifts downwind for 6–10 s. Leaves a crater with a scorch ring. |
-| **Tank HE / AT gun HE** | Flash, a 7 m fireball, a smaller earth spray, about 10 clods and grey smoke for 4–6 s. |
-| **Hand grenade / AT grenade miss** | Short flash, small burst of flame, a puff of dirt and a few clods, light smoke for 3–4 s. |
+| **Tank HE** | Flash, a 7 m fireball, a smaller earth spray, about 10 clods and grey smoke for 4–6 s. |
+| **Hand grenade / AT4 or Javelin miss** | Short flash, small burst of flame, a puff of dirt and a few clods, light smoke for 3–4 s. |
 | **Round striking armour** | A shower of about 20 sparks, a small flash and a puff of black smoke. |
 | **Tank destroyed** | Secondary explosion with a fireball, flying black debris and sparks, then the wreck **burns**: flames for the first 45% of 26–40 s and a column of black smoke the whole time, thinning as it dies down. |
 | **Gun destroyed** | Larger HE burst with black smoke. |
-| **Big guns firing** | Tank, AT gun and artillery shots throw a tongue of flame and a puff of grey propellant smoke; artillery also kicks up a ring of dust. Shown only where you can see the gun. |
+| **Big guns firing** | Tank and artillery shots throw a tongue of flame and a puff of grey propellant smoke; artillery also kicks up a ring of dust. Shown only where you can see the gun. |
 
 - **Wind:** each battle picks a random wind of 0.8–2.2 m/s; smoke drifts with it.
 - **Snow maps** (Ardennes): the earth thrown up is pale grey-white instead of brown.
@@ -245,10 +258,10 @@ Effects are particles that move on game time, so pausing freezes them and every 
 | Position | Rifle / AR hit chance | Blast damage | Who can use it |
 |---|---|---|---|
 | Building | × 0.25 (damaged × 0.35) | × 0.35 (damaged × 0.50) | Infantry only; 2–12 positions at the windows (§4a) |
-| Rubble *(v21)* | × 0.50 | × 0.50 | Infantry, artillery, AT guns; 2–6 positions per wrecked building, 4 per wrecked fort |
-| Fort | × 0.30 | × 0.30 | Infantry, artillery, AT guns; 7 positions |
-| Trench | × 0.50 (× 0.9 from its flank, §5d) | × 0.50 | Infantry, artillery, AT guns; a position every 8 m |
-| Tank wreck *(v29)* | × 0.40 when the wreck is between him and the shooter (within about 69°), else × 1 | × 0.60 | Infantry, artillery, AT guns within 5.5 m of the hull; 6 positions round it (infantry) |
+| Rubble *(v21)* | × 0.50 | × 0.50 | Infantry, artillery, Javelin teams; 2–6 positions per wrecked building, 4 per wrecked fort |
+| Fort | × 0.30 | × 0.30 | Infantry, artillery, Javelin teams; 7 positions |
+| Trench | × 0.50 (× 0.9 from its flank, §5d) | × 0.50 | Infantry, artillery, Javelin teams; a position every 8 m |
+| Tank wreck *(v29)* | × 0.40 when the wreck is between him and the shooter (within about 69°), else × 1 | × 0.60 | Infantry, artillery, Javelin teams within 5.5 m of the hull; 6 positions round it (infantry) |
 | Shell crater *(v29)* | × 0.60 | × 0.50 | Anyone in a crater with a radius of 4 m or more (artillery shells), within 84% of its radius; 3 positions each (infantry) |
 | Stone wall *(v29)* | × 0.50 when the shooter is on the other side | × 0.60 | Infantry standing still within 2.5 m |
 | Fence *(v29)* | × 0.85 when the shooter is on the other side (it hides, it doesn't stop rounds) | × 1 | Infantry standing still within 2.5 m |
@@ -271,7 +284,7 @@ Tanks and jeeps never get cover.
 - **Fire:** a rifle, MG, tank or AT round whose path crosses a wreck (more than 10 m from the shooter and outside the last few metres before the target) is stopped 60% of the time.
 - **Cover:** see the table above. Squads pick the 6 positions round a wreck only on the side away from the enemy.
 
-**Shell craters.** Every impact still leaves a crater (artillery 5.5 m, AT gun HE 2.5, tank HE 2, mines 2.2, grenades 1.6 m radius). Craters of 4 m or more (artillery and building hits) are cover with 3 firing positions each, and are drawn as real hollows with a raised rim in 3D (2 m and up). Up to 600 craters stay on the map; when there are more, the oldest small hole goes first.
+**Shell craters.** Every impact still leaves a crater (artillery 5.5 m, tank HE 2, AT4 and Javelin 2, mines 2.2, grenades 1.6 m radius). Craters of 4 m or more (artillery and building hits) are cover with 3 firing positions each, and are drawn as real hollows with a raised rim in 3D (2 m and up). Up to 600 craters stay on the map; when there are more, the oldest small hole goes first.
 
 **Stone walls and fences.** On every map but the bocage (where the hedgerows do that job), about 45% of field edges get a low wall or fence in 5 m pieces, with a gate gap or two. Stone walls stand near villages and towns and on most of Gettysburg; split-rail fences elsewhere and on all of Brandywine. They keep off roads, water, woods, buildings and 130 m round each HQ. A random map has roughly 2,000 pieces (about 10 km).
 - **Infantry** vault a wall or fence: 0.7 s at half pace, with a vault animation.
@@ -315,8 +328,7 @@ Tanks and jeeps never get cover.
 **Damage** (building points):
 - Artillery shell: 100 within 4 m of a wall; 50 fading to 0 out to 15 m.
 - Tank HE round: 35 where it bursts (a round aimed at a building bursts on the first wall it meets).
-- AT gun round: 15.
-- Rifles, automatic rifles, grenades and AT grenades: none.
+- Rifles, automatic rifles, grenades, AT4s and Javelins: none.
 
 **Damaged** (below half HP): walls are scorched and broken, the roof is gone, men inside take hits × 0.35 and blasts × 0.5, and upper-floor sight drops by half.
 
@@ -363,8 +375,7 @@ Each soldier has suppression from 0 to 1. It decays 0.1 per second (faster with 
 | Artillery | up to +0.6 within 60 m |
 | Tank round | up to +0.35 within 20 m |
 | Hand grenade | up to +0.45 within 15 m |
-| AT grenade | up to +0.4 within 12 m |
-| AT gun HE | up to +0.3 within 15 m |
+| AT4 or Javelin miss | up to +0.4 within 12 m |
 
 **Effects:**
 - Accuracy × (1 − 0.5 × suppression)
@@ -403,7 +414,7 @@ Each soldier has suppression from 0 to 1. It decays 0.1 per second (faster with 
 - Player: select it and press **M** (or the Merge button). It joins another selected squad if one has room, else the nearest squad with room within 600 m. It walks over and merges within 35 m. A broken squad can merge while retreating.
 - Experience combines as a head-count-weighted average of kills (wounded included). Example: 2 men from a 20-kill squad join 5 men of a 2-kill squad → 7.1 kills (Veteran).
 
-**Experience.** Squads gain kills: an enemy soldier put out of action = 1, an AT gun or artillery piece = 2, a tank = 3. Only infantry squads gain experience. The rank shows as gold chevrons next to the squad leader's ◆. Thresholds are set for the v12 rebalance, where most kills come from artillery and tanks: in 25-minute AI test games the best squad reached 4 to 8 kills.
+**Experience.** Squads gain kills: an enemy soldier put out of action = 1, a Javelin team or artillery piece = 2, a tank = 3. Only infantry squads gain experience. The rank shows as gold chevrons next to the squad leader's ◆. Thresholds are set for the v12 rebalance, where most kills come from artillery and tanks: in 25-minute AI test games the best squad reached 4 to 8 kills.
 
 | Rank | Kills | Accuracy | Hits that land when still | Concealment (still and silent) | Suppression recovery | Pin threshold | Healing speed | Shaken fall-back chance |
 |---|---|---|---|---|---|---|---|---|
@@ -427,13 +438,12 @@ Each soldier has suppression from 0 to 1. It decays 0.1 per second (faster with 
 ### 5b. Facing *(v17, all numbers default)*
 
 - **Order:** with units selected, hold the right mouse button on the destination and drag the way they should face, then release. An arrow, the frontage line and a tick for each unit's spot show while dragging. A drag shorter than 14 screen pixels is an ordinary right-click (move, or focus fire on an enemy). Works in the build phase too, where units are placed at once already facing.
-- **Layout:** the selection forms a line across the facing, centred on the click, in the left-to-right order the units stand now: squads 40 m apart, tanks 20 m, AT guns and artillery 18 m, single soldiers 8 m.
+- **Layout:** the selection forms a line across the facing, centred on the click, in the left-to-right order the units stand now: squads 40 m apart, tanks 20 m, Javelin teams and artillery 18 m, single soldiers 8 m.
 - **Squads:** on arrival each soldier takes cover spread across the ordered front (the facing replaces the nearest-threat direction that is used otherwise) and turns to face it.
-- **Turning speed (standing):** soldiers 230°/s, tank hull 46°/s (half with wrecked tracks), tank turret 40°/s, AT gun 29°/s, artillery 20°/s.
-- **Firing arcs:** an idle soldier fires within 60° of where he faces; outside it he turns first (about half a second at worst). Moving soldiers fire in any direction. AT gun ±30°. A tank's turret must be within 3° of the target. Artillery fires in any direction.
-- **Tank armour:** hits from within 45° of the hull's front × 0.75, from the side × 1, from within 45° of the rear × 1.5. AP: 4 hits kill from the front, 3 from the side, 2 from the rear. AT gun: 3, 2, 2. AT grenades: 4, 3, 2.
-- **AT gun shield:** small-arms hits from within 45° of the way the gun points do half damage.
-- **Holding a facing:** a unit returns to its ordered facing when it has no target. An ordinary move order clears the facing. Tanks with no ordered facing turn their front to the nearest seen enemy tank or AT gun within 600 m.
+- **Turning speed (standing):** soldiers 230°/s, tank hull 46°/s (half with wrecked tracks), tank turret 40°/s, Javelin team 230°/s like soldiers *(v30)*, artillery 20°/s.
+- **Firing arcs:** an idle soldier fires within 60° of where he faces; outside it he turns first (about half a second at worst). Moving soldiers fire in any direction. Javelin team ±60°, and it must face the target before the lock starts *(v30)*. A tank's turret must be within 3° of the target. Artillery fires in any direction.
+- **Tank armour:** hits from within 45° of the hull's front × 0.75, from the side × 1, from within 45° of the rear × 1.5. AP: 4 hits kill from the front, 3 from the side, 2 from the rear. AT4 *(v30)*: its own shares instead, 25% / 50% / 75% of full HP (4, 2, 2 hits). Javelin: top attack, 30 damage from any side.
+- **Holding a facing:** a unit returns to its ordered facing when it has no target. An ordinary move order clears the facing. Tanks with no ordered facing turn their front to the nearest seen enemy tank or Javelin team within 600 m.
 - **Not changed:** sight is still all round (no vision arcs), and the hold-fire ambush still springs at 100 m or when fired on.
 
 ### Stances
@@ -449,7 +459,7 @@ Each soldier has suppression from 0 to 1. It decays 0.1 per second (faster with 
 
 ### 5c. Sound *(v18, all numbers default)*
 
-- **Recorded clips** *(v20.1)*: the moving tank, tank cannon, AT gun, artillery firing, incoming shell whistle, rifle shots *(v20.2)*, automatic rifle and tank MG bursts *(v20.3)*, hits on tanks *(v23.1)* artillery impacts and landmines *(v27.1)* use real recordings, embedded in the HTML as small mono MP3s (about 520 KB), so the game is still one file. A random take is picked each time with ±6% pitch, and the whistle is timed to end on impact. All are CC0 (public domain) from freesound.org:
+- **Recorded clips** *(v20.1)*: the moving tank, tank cannon, AT gun (since v30 used for the Javelin and AT4 launch), artillery firing, incoming shell whistle, rifle shots *(v20.2)*, automatic rifle and tank MG bursts *(v20.3)*, hits on tanks *(v23.1)* artillery impacts and landmines *(v27.1)* use real recordings, embedded in the HTML as small mono MP3s (about 520 KB), so the game is still one file. A random take is picked each time with ±6% pitch, and the whistle is timed to end on impact. All are CC0 (public domain) from freesound.org:
   - Moving tank: "t26_moving_01" by greatmganga (T-26, 329800), looped.
   - Tank cannon: "Tank Shots" by qubodup (239135, US Government footage) and "Tank fire Mixed" by GaryQ (127845).
   - AT gun: "6 Pdr gun" by AdamHarvester (702455).
@@ -463,7 +473,7 @@ Each soldier has suppression from 0 to 1. It decays 0.1 per second (faster with 
   - Hits on tanks *(v23.1)*: "Anvil Hit 1" and "Anvil Hit 2" by michorvath (270589, 270588), "Metallic Slam (Anvil)" by OOF9 (841804), "2lb sledge on anvil" by itinerantmonk108 (554012).
   - Glancing hits *(v23.1)*: "bullet ricochet" by aust_paul (30932), "Ricochet 2" by morganpurkis (392975), "Bullet_Ricochet_01" by Artmasterrich (345413), "HeavyBulletPing" by wilhellboy (351371).
 - **Procedural:** every other sound is synthesised with Web Audio from noise and oscillators, and the synthesised versions stand in for the clips if they can't be decoded. Audio starts with the first click or key press (browsers block it before that).
-- **Sounds:** rifle crack; automatic rifle bursts (5 rounds, ~9 a second); tank MG bursts (8 rounds, ~13 a second); tank cannon (crack, boom and rumble); AT gun (sharper crack); artillery firing (deep boom); an incoming shell whistle ending on impact; artillery impact (big blast with falling debris); tank and AT HE impacts; hand and AT grenades; a heavy metal clang when AP, AT-gun or AT-grenade hits strike a tank's side or rear, and a ricochet when they strike the front armour (where they do × 0.75, a glancing blow) *(v23.1)*; a tank brewing up when destroyed (blast with secondary cook-off bangs); the pop and hiss of smoke; and an engine and track sound for tanks that only plays while they move (no idle sound).
+- **Sounds:** rifle crack; automatic rifle bursts (6 rounds since v30, ~9 a second); tank MG bursts (10 rounds since v30, ~13 a second); tank cannon (crack, boom and rumble); AT gun (sharper crack); artillery firing (deep boom); an incoming shell whistle ending on impact; artillery impact (big blast with falling debris); tank and AT HE impacts; hand and AT grenades; a heavy metal clang when AP, AT-gun or AT-grenade hits strike a tank's side or rear, and a ricochet when they strike the front armour (where they do × 0.75, a glancing blow) *(v23.1)*; a tank brewing up when destroyed (blast with secondary cook-off bangs); the pop and hiss of smoke; and an engine and track sound for tanks that only plays while they move (no idle sound).
 - **Where you hear from:** the ground at the centre of the view, raised by the camera's height, so zooming in brings the fight closer. Loudness is ref / (ref + distance), where ref is how far the sound carries: rifle 220 m, automatic rifle 260 m, tank MG 280 m, smoke 200 m, grenade 350 m, AP clang 400 m, shell whistle 420 m, HE impact 450 m, AT gun 550 m, tank cannon 600 m, tank brewing up 800 m, artillery firing and impact 900 m, engines 180 m. Far sounds lose their treble, and sounds pan left or right by where they are on screen.
 - **Limits:** at most 2 to 4 starts of each sound per 0.12 s and 48 playing at once, so big fights stay readable.
 - **Controls:** a speaker button (or **N**) mutes, and a slider sets the volume. Both are remembered between visits.
@@ -473,7 +483,7 @@ Each soldier has suppression from 0 to 1. It decays 0.1 per second (faster with 
 Taken from the US Army Ranger Handbook's battle drills: react to contact, squad attack, enter and clear a building, and react to indirect fire. You give the order; the squad works out how.
 
 **Squad attack (base of fire and flank).**
-- **Ordering it:** with squads selected, right-click an enemy soldier, AT gun or artillery piece, or a building enemy soldiers hold. Tanks are still focus-fire targets. Individually selected soldiers and vehicles still focus fire.
+- **Ordering it:** with squads selected, right-click an enemy soldier, Javelin team or artillery piece, or a building enemy soldiers hold. Tanks are still focus-fire targets. Individually selected soldiers and vehicles still focus fire.
 - **One squad:** the squad goes to ground for 3 s and returns fire. Fire team A stays as the **base of fire** (reloads ×0.75 while doing it); the squad leader takes fire team B round the flank. With fewer than 5 able men the whole squad flanks.
 - **Several squads:** the squad nearest the objective is the base of fire; the others flank, alternating sides (the first takes the better side, the second the other). The base of fire holds until the flankers finish, or the objective has been quiet for 15 s.
 - **Closing in:** a squad more than ~210 m away first moves up: the base of fire to 140 m from the objective, the flankers to 180 m.
@@ -515,7 +525,9 @@ After the position is taken it carries on to where it was sent. If the enemy is 
   | Tank MG rounds | 4 |
   | Artillery shells | 0.08 |
   | AT rounds | 0.1 |
-  | Grenades, AT grenades, smoke | 1 per ~50 s |
+  | Grenades, smoke | 1 per ~50 s |
+  | AT4 *(v30)* | 1 per squad after 60 s with the leader in supply |
+  | Javelin missiles *(v30)* | 1 per 90 s |
 
 - **Cut off:** units outside supply can't reload.
 
@@ -529,7 +541,7 @@ After the position is taken it carries on to where it was sent. If the enemy is 
 - **Snags, re-planned** *(v25)*: a unit that is snagged with more than one point still to go first plans a fresh route from where it stands (at most once every 8 s), and only sidesteps if that does not help. Before v25 a stale distance could also fire a chain of sidesteps right after each waypoint; that is fixed.
 - **Smoothing:** a straight leg is accepted whenever it costs no more than 4% over the grid route.
 - **Steering, acceleration and braking** *(v25, all numbers default)*:
-  - Tanks, jeeps and guns move the way they face and turn at a limited rate while moving: tank 43°/s (half with wrecked tracks), jeep 92°/s, AT gun 69°/s, artillery 57°/s. They slow with the cosine of the turn still to make. A tank or gun facing more than about 57° (tank) or 69° (guns) off its route stops and turns on the spot; a jeep cannot, so it keeps rolling at 35% speed through the turn.
+  - Tanks, jeeps and guns move the way they face and turn at a limited rate while moving: tank 43°/s (half with wrecked tracks), jeep 92°/s, artillery 57°/s. Javelin teams walk and turn like soldiers *(v30)*. They slow with the cosine of the turn still to make. A tank or gun facing more than about 57° (tank) or 69° (guns) off its route stops and turns on the spot; a jeep cannot, so it keeps rolling at 35% speed through the turn.
   - Soldiers turn their body at 460°/s but walk straight to their point, so infantry timing is unchanged.
   - Everyone accelerates and brakes: tanks reach full speed in 2.5 s and lose it in under 1 s, jeeps 1.7 s, guns 1 s, soldiers 0.2 s. Units ease off over the last 22 m (tank), 26 m (jeep), 3 m (gun) or 2 m (soldier) into their final stop.
   - In a staged test a lone tank took 104 s to cross a town that took 95 s before (turning and braking); a column of six tanks all got through in 117 s, where before one stayed stuck.
@@ -544,10 +556,11 @@ After the position is taken it carries on to where it was sent. If the enemy is 
 
 ## 8. AI
 
-- **Facing** *(v17)*: every 2 s, AI units holding a position (idle squads, AT guns, tanks) face the nearest enemy they can see within 700 m, else the HQ they are attacking or the nearest enemy HQ. Tanks face enemy armour first.
+- **Facing** *(v17)*: every 2 s, AI units holding a position (idle squads, Javelin teams, tanks) face the nearest enemy they can see within 700 m, else the HQ they are attacking or the nearest enemy HQ. Tanks face enemy armour first.
 
-- **Spending points** *(v24)*: every 2 s the AI buys toward its army mix, picking the unit type it is furthest below its mix on (by points). It saves up for an expensive unit, except that with enemies near one of its HQs it buys squads at once, and with more enemy tanks in sight than its own AT guns and tanks it buys AT guns. New squads and tanks join the attack group (they head for its staging point or target); AT guns dig in at its HQ; artillery sits behind its HQ; jeeps go on recon.
-- **Rebel mixes** *(v24, about 1,500 points, no artillery)*: Guerrilla (2 light tanks, 4 AT guns, 6 jeeps, 35 squads), Raiders (4, 3, 10, 21), Hold the Line (3, 7, 4, 29).
+- **Spending points** *(v24)*: every 2 s the AI buys toward its army mix, picking the unit type it is furthest below its mix on (by points). It saves up for an expensive unit, except that with enemies near one of its HQs it buys squads at once, and with more enemy tanks in sight than its own Javelin teams and tanks it buys Javelin teams. New squads and tanks join the attack group (they head for its staging point or target); Javelin teams dig in at its HQ (half of them later move up as overwatch, below); artillery sits behind its HQ; jeeps go on recon.
+- **Javelins and AT4s** *(v30, default)*: every Javelin team and every squad's AT4 picks its own targets as above, so AI and player units fight the same way. Half of each AI's Javelin teams (rounded down) leave the HQ line for **overwatch**: with enemy armour in reach they stop and hold; during an assault they follow 250 m behind the attacking infantry (only onto dry, supplied ground), spread 60 m apart; between assaults they go back to their posts. The rest stay at the HQ. Rebels get Javelin teams too, at the same stats (their army mixes keep the AT-gun slots).
+- **Rebel mixes** *(v24, about 1,500 points, no artillery)*: Guerrilla (2 light tanks, 4 Javelin teams, 6 jeeps, 35 squads), Raiders (4, 3, 10, 21), Hold the Line (3, 7, 4, 29).
 - **Mines** *(v24)*: before the battle each Rebel trench squad lays one mine 50–140 m in front of the trench line (roads preferred). In battle, squads holding a position lay their other mine where they stand, one per squad per minute, until the nation has 36 down.
 - **Recon jeeps** *(v24)*: each AI jeep
   - lays its mines on the roads an enemy would take to reach the Rebel HQ (half to four-fifths of the way from an enemy HQ), away from enemies it can see;
@@ -556,7 +569,7 @@ After the position is taken it carries on to where it was sent. If the enemy is 
   - drives away from enemies within 160 m, goes home to restock when empty or below half health, and otherwise scouts 250 m ahead of the attack's staging point.
 - **Army mixes** (about 1,000 points each):
 
-  | Mix | Artillery | Tanks | AT guns | Squads |
+  | Mix | Artillery | Tanks | Javelin teams | Squads |
   |---|---|---|---|---|
   | Balanced | 2 | 2 | 2 | 16 |
   | Armored Fist | 1 | 4 | 1 | 10 |
@@ -568,7 +581,7 @@ After the position is taken it carries on to where it was sent. If the enemy is 
   The pick is weighted by terrain: hilly ground favours artillery; wooded ground favours infantry and disfavours armour.
 - **Setup:**
   - A trench line 260 m out from its HQ toward the enemy, with 2 forts plus a fort at the HQ. Trench and fort points across a river from its HQ are left out, so the line stays on its own bank.
-  - 40% of its squads man the trench, and its AT guns are placed behind it.
+  - 40% of its squads man the trench, and its Javelin teams are placed behind it.
 - **Choosing a target:** the score favours HQs with weak defenders, nearby HQs, and an enemy's last HQ (to win the bounty).
 - **Attack cycle:**
   - It gathers at a staging point and attacks 25–70 s into the battle, once its attack group has 60% or more of its ammo.
