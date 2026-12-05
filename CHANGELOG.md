@@ -1,5 +1,11 @@
 # Changelog
 
+## v28: Shorelines
+- **A clear bank along every river:** roads, houses, villages, town blocks and trees now keep back from the water instead of dipping into it.
+- **Roads** stay 22 m from the water's edge, about where the bank levels out. They bend back to meet bridges and fords.
+- **Houses** stand at least 22 m back, **villages** are founded at least 70 m from water, and **town blocks** keep 30 m.
+- **Results:** on 25 random maps, 53 buildings used to stand within 10 m of water (22 of them in it). Now there are none. Every HQ is still reachable by vehicle on 40 random maps.
+
 ## v27.1: Better tank MG, artillery and mine blasts
 - **Tank machine guns** use new, heavier recordings: three bursts of a military machine gun plus a heavy MG and a .50 cal (5 takes).
 - **Artillery impacts** now play recorded explosions (5 takes) instead of the synthesised blast.
