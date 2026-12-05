@@ -153,9 +153,9 @@ const NAT=[
   uni:['#7d6e51','#5c5c3d','#4e4231','#302d26'],helm:'#5c4f3b',veh:['#a3916b','#6c6b46','#6b6c66','#3a3428'],vdark:'#3d382c'},
 ];
 const T={
- inf:{name:'Infantry',cost:25/9,hp:10,speed:4,range:300,sight:300,eye:1.8,reload:6,size:3.5,ammo:40,resup:.4},
+ inf:{name:'Infantry',cost:25/9,hp:10,speed:4,range:300,sight:300,eye:1.8,reload:1,size:3.5,ammo:210,resup:1.5},
  art:{name:'Artillery',cost:100,hp:25,speed:2,range:1000,minRange:150,sight:250,eye:2.5,reload:12,size:7,deploy:5,ammo:16,resup:.08},
- at:{name:'Anti-tank gun',cost:40,hp:25,speed:1.5,range:500,sight:250,eye:1.2,reload:6,size:6,deploy:6,ammo:30,resup:.1},
+ at:{name:'Javelin team',cost:40,hp:20,speed:3.6,range:1000,sight:500,eye:1.6,reload:8,size:3.5,deploy:2,ammo:3,resup:1/90},
  tank:{name:'Tank',cost:150,hp:35,speed:10,range:400,sight:300,eye:3,reload:8,size:9,ammo:24,resup:.15},
  jeep:{name:'Recon jeep',cost:40,hp:15,speed:16,range:300,sight:420,eye:2.4,reload:1,size:6,ammo:1,resup:0},
 };
@@ -190,9 +190,9 @@ const costOf=(n,k)=>k==='tank'&&n===2?T.rtank.cost:COSTS[k];
 // A nation can have at most MINE.cap mines in the ground at once (IEDs do not count).
 const minesOf=n=>G.mines.reduce((a,m)=>a+(m.n===n&&m.kind==='mine'),0);
 const MINE={cap:40,restockR:350,sq:2,jeep:3,jeepIed:2,plant:4,arm:3,trigInf:2.5,trigVeh:4,tank:12,veh:20,r:6,iedTank:20,spot:{inf:[8,.06],jeep:[25,.15],veh:[6,.03]},restock:45,restockIed:90,fuses:[7,8,9,10,30]};
-const REBEL_DOCTRINES=[ // ~1500 points each: squads 25, light tanks 110, AT guns 40, recon jeeps 40; no artillery
+const REBEL_DOCTRINES=[ // ~1500 points each: squads 25, light tanks 110, Javelin teams 40, recon jeeps 40; no artillery
  {name:'Guerrilla',tank:2,at:4,jeep:6,sq:35,w:3},{name:'Raiders',tank:4,at:3,jeep:10,sq:21,w:2},{name:'Hold the Line',tank:3,at:7,jeep:4,sq:29,w:2}];
-const DOCTRINES=[ // ~1000 points each: squads 25, artillery 100, tanks 150, AT guns 40
+const DOCTRINES=[ // ~1000 points each: squads 25, artillery 100, tanks 150, Javelin teams 40
  {name:'Balanced',art:2,tank:2,at:2,sq:16,w:3},{name:'Armored Fist',art:1,tank:4,at:1,sq:10,w:2},
  {name:'Big Guns',art:4,tank:1,at:2,sq:14,w:2},{name:'Infantry Heavy',art:1,tank:1,at:3,sq:25,w:2},
  {name:'Siege',art:5,tank:2,at:1,sq:6,w:1},{name:'Anti-Armor',art:2,tank:1,at:6,sq:16,w:2}];
@@ -205,17 +205,26 @@ const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 function gauss(){return Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random());}
 function lerpTable(tab,d){if(d<=tab[0][0])return tab[0][1];for(let i=1;i<tab.length;i++){if(d<=tab[i][0]){const[a,av]=tab[i-1],[b,bv]=tab[i];return av+(bv-av)*(d-a)/(b-a);}}return 0;}
-// Automatic rifleman: 5-round bursts every 5 s, each round at 25% of a rifleman's accuracy; same 10-HP rounds; extra suppression.
-const AR={burst:5,reload:5,accMul:.25,ammo:250};
+// v30 modern weapons. Small arms (rifles 1 shot / s, automatic rifles, machine guns): a round does 5 damage to a soldier, so 2 hits put down a 10-HP man
+// (body armour); 5 to a Javelin team (20 HP: 4 hits); 3.125 to artillery crews and jeeps.
+const SA={inf:5,team:5,crew:3.125};
+function saDmg(tgt,u){return tgt.type==='inf'?SA.inf:tgt.type==='tank'?0:tgt.type==='at'?SA.team:SA.crew*shieldMul(tgt,u);}
+// Automatic rifleman (v30: light machine gun): 6-round bursts every 2 s, each round at 25% of a rifleman's accuracy; same rounds; extra suppression.
+const AR={burst:6,reload:2,accMul:.25,ammo:600};
 // Hand grenade: thrown 8-30 m (35 m on assault), lands ~2.5 s later with scatter of 1.5 m + 8% of the throw.
 // Damage as a share of an infantryman's 10 HP: 100% within 3 m, 60% to 6 m, 25% to 10 m; artillery crews take half; no effect on tanks.
 // It lands in trenches and forts, so their cover does not reduce it; a soldier inside a building is hit at 30% unless the grenade lands inside.
 const GREN={min:8,range:30,assault:35,fuse:2.5,kill:3,mid:6,max:10};
-// AT grenade (grenadiers, 3 each): heavy charge thrown up to 20 m, lands in ~1.2 s, must strike within 4 m of the vehicle; 12 damage, so 3 hits kill a 35-HP tank.
-const ATG={range:20,fly:1.2,hit:4,dmg:12};
-// AT gun (PaK 40 style towed 75 mm): 500 m, 1 round / 6 s, 6 s to emplace after moving. Hit on a tank: 18 damage and wrecked tracks (half speed); a second hit kills.
-// Low silhouette: enemies only spot it within 220 m unless it fired in the last 8 s.
-const ATGUN={dmg:18,movMul:.7,acc:[[0,.9],[200,.85],[350,.7],[500,.5]],spot:220,reveal:8};
+// AT4 (v30, replaces AT grenades): every squad carries one. 300 m, one shot, rocket at 290 m/s. Only harms tanks and jeeps.
+// Hit chance by range (x0.7 on a moving tank). Damage as a share of the tank's full HP by the side it hits: front 25%, side 50%, rear 75%;
+// a rear hit also knocks out the engine (the tank can no longer move or turn its hull; the turret still works).
+// Beyond AT4.patient m the gunner holds his shot while a tank shows him its front. A squad restocks its AT4 after AT4.restock s in full supply.
+const AT4={range:300,speed:290,acc:[[0,.95],[100,.85],[200,.65],[300,.4]],movMul:.7,dmg:{front:.25,side:.5,rear:.75},patient:100,restock:60};
+// Javelin team (v30, replaces the PaK 40 AT gun): two soldiers with a command launch unit (thermal sight, sees 500 m). Fire-and-forget top attack out to 1000 m
+// at anything its side can see. The gunner must keep the target in sight for JAV.lock s; losing sight restarts the lock. 3 missiles, slow resupply (T.at.resup);
+// JAV.reload s to fit a new tube; 2 s to set up after moving. The missile climbs and dives onto the roof at 140 m/s: hits JAV.hit of the time for JAV.dmg damage
+// whatever way the tank faces (medium tank 35 HP, light tank 26); kills a jeep. Hard to spot beyond JAV.spot m unless it fired in the last JAV.reveal s (backblast).
+const JAV={lock:3,reload:8,speed:140,hit:.9,dmg:30,spot:220,reveal:10};
 const SMOKE={r:16,life:45,throw:25};
 const HQVIS=700; // every HQ reveals this radius to whoever holds it: no fog there, troops or not
 const INF_ACC=[[0,.9],[50,.8],[100,.55],[200,.25],[300,.1]];
@@ -225,22 +234,22 @@ const TANKGUN={movMul:.4,ap:12};
 // Tank machine guns (coaxial + bow, not modelled): fire on their own, alongside the main gun, at infantry and gun crews only.
 // 8-round bursts every 3 s out to 300 m, each round at 30% of a rifleman's accuracy (x0.5 on the move); they cover 46 deg either side of the turret or the hull.
 // 600 rounds carried, refilled at 4 rounds/s in full supply. Same 10-HP rounds and heavy suppression as the squad automatic rifle.
-const TANKMG={range:300,burst:8,reload:3,accMul:.3,ammo:600,arc:.8,resup:4};
+const TANKMG={range:300,burst:10,reload:2,accMul:.3,ammo:1000,arc:.8,resup:6};
 // Facing (v17). Right-click-drag sets the direction units face when they arrive.
 // turn: how fast a unit (tank hull, gun carriage, soldier) swings round, rad/s. tur: tank turret traverse.
 // arc: half-width of the arc a unit can fire into without turning first (tank: the turret must be on target).
 // armour: damage multipliers on a tank by where the shot comes from (front = within 45 deg of the hull's facing, rear = within 45 deg of its back).
 // shield: an AT gun's crew behind the gun shield takes half damage from small arms fired within 45 deg of where the gun points.
-const FACE={drag:14,turn:{inf:4,art:.35,at:.5,tank:.8,jeep:2},tur:.7,arc:{inf:1.05,art:Math.PI,at:.52,tank:.05,jeep:Math.PI},front:.75,rear:1.5,shield:.5,autoR:600,spacing:{sq:40,inf:8,at:18,art:18,tank:20,jeep:14}};
+const FACE={drag:14,turn:{inf:4,art:.35,at:4,tank:.8,jeep:2},tur:.7,arc:{inf:1.05,art:Math.PI,at:1.05,tank:.05,jeep:Math.PI},front:.75,rear:1.5,shield:.5,autoR:600,spacing:{sq:40,inf:8,at:18,art:18,tank:20,jeep:14}};
 // Movement feel (v25). turn: hull/body turn rate while moving (rad/s); pivot: a heading error above this (rad) makes tracked vehicles and guns turn
 // on the spot (wheeled jeeps keep rolling at minSpd); acc/dec: share of full speed gained/lost per second; brake: metres over which a unit slows
 // into its final stop; formTurn: how fast a squad's formation swings round a corner (rad/s); yield: look-ahead (m) for giving way to friendly vehicles.
-const MOVE={turn:{inf:8,tank:.75,jeep:1.6,at:1.2,art:1},pivot:{tank:1,at:1.2,art:1.2,jeep:9,inf:9},minSpd:{jeep:.35},acc:{inf:5,tank:.4,jeep:.6,at:1,art:1},dec:{inf:8,tank:1.2,jeep:1.5,at:3,art:3},
- brake:{inf:2,tank:22,jeep:26,at:3,art:3},formTurn:1.2,yield:14};
+const MOVE={turn:{inf:8,tank:.75,jeep:1.6,at:8,art:1},pivot:{tank:1,at:9,art:1.2,jeep:9,inf:9},minSpd:{jeep:.35},acc:{inf:5,tank:.4,jeep:.6,at:5,art:1},dec:{inf:8,tank:1.2,jeep:1.5,at:8,art:3},
+ brake:{inf:2,tank:22,jeep:26,at:2,art:3},formTurn:1.2,yield:14};
 const angDiff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b)); // signed a-b in (-pi,pi]
 const angTo=(u,p)=>Math.atan2(p.y-u.y,p.x-u.x);
 function armourMul(tk,sx,sy){const off=Math.abs(angDiff(Math.atan2(sy-tk.y,sx-tk.x),tk.heading));return off<=Math.PI/4?FACE.front:off>=Math.PI*.75?FACE.rear:1;}
-function shieldMul(e,s){return e.type==='at'&&Math.abs(angDiff(angTo(e,s),e.heading))<=Math.PI/4?FACE.shield:1;}
+function shieldMul(e,s){return false&&Math.abs(angDiff(angTo(e,s),e.heading))<=Math.PI/4?FACE.shield:1;}
 const HE_FALL=r=>r<=5?1:r<=10?.5:r<=15?.2:0;
 // Artillery blast as a share of max HP: infantry, guns (artillery and AT crews), tanks (near-direct hits only).
 const ART_PCT={inf:r=>r<=10?1:r<=20?.75:r<=35?.5:r<=40?.2:0,gun:r=>r<=10?.75:r<=20?.5:r<=35?.25:0,tank:r=>r<=6?.6:r<=12?.25:0};
@@ -761,9 +770,9 @@ function mkUnit(n,type,x,y,role){const tk=n===2&&type==='tank'?'rtank':n===2&&ty
  u.heading=Math.atan2(H/2-y,W/2-x);u.tur=u.heading;u.face=null;u.aimId=null;if(type==='tank'||type==='jeep'){u.mg=TANKMG.ammo;u.mgCool=Math.random()*TANKMG.reload;}if(type==='jeep'){u.mines=MINE.jeep;u.ieds=MINE.jeepIed;u.mineAcc=0;u.iedAcc=0;}
  G.units.push(u);G.byId.set(u.id,u);return u;}
 const SQ_ROLES=['sl','tl','ar','gr','rm','tl','ar','gr','rm'],ROLE_NAME={sl:'squad leader',tl:'team leader',ar:'automatic rifleman',gr:'grenadier',rm:'rifleman'};
-function mkSquad(n,units,role){const sq={id:G.nextSq++,n,mines:n===2?MINE.sq:0,mineAcc:0,members:units,mode:'idle',route:[],dest:null,form:'wedge',hd:0,bt:0,bTeam:0,ct:Math.random(),contact:false,pinned:false,role:role||null,off:disc(120),stance:'normal',sprung:false,smokedAt:-99,kills:0,rank:0,wounded:[],morale:'steady',retreat:null,mergeInto:null,engT:-99,pc:false};
+function mkSquad(n,units,role){const sq={id:G.nextSq++,n,mines:n===2?MINE.sq:0,mineAcc:0,members:units,mode:'idle',route:[],dest:null,form:'wedge',hd:0,bt:0,bTeam:0,ct:Math.random(),contact:false,pinned:false,role:role||null,off:disc(120),stance:'normal',sprung:false,smokedAt:-99,kills:0,rank:0,wounded:[],morale:'steady',retreat:null,mergeInto:null,engT:-99,pc:false,at4:1,at4Acc:0};
  units.forEach((u,i)=>{u.squad=sq;u.role=role||null;const r=SQ_ROLES[i]||'rm';u.role2=r;
-  if(r==='ar'){u.ammo=u.maxAmmo=AR.ammo;}u.gren=u.maxGren=2;u.atg=r==='gr'?3:0;u.smoke=r==='sl'?2:r==='tl'?1:0;});G.squads.push(sq);return sq;}
+  if(r==='ar'){u.ammo=u.maxAmmo=AR.ammo;}u.gren=u.maxGren=2;u.smoke=r==='sl'?2:r==='tl'?1:0;});G.squads.push(sq);return sq;}
 function spawnSquad(n,cx,cy,d,role){const pos=gridPos(cx,cy,SQ_N,6,d);return mkSquad(n,pos.map(q=>mkUnit(n,'inf',q.x,q.y,role)),role);}
 function log(msg,n){G.log.unshift({t:G.time,msg,n});if(G.log.length>60)G.log.pop();panelDirty=true;}
 const idle=u=>!u.route.length;
@@ -850,7 +859,8 @@ const supplyAt=(n,x,y)=>G.supply[n][cellOf(x,y)];
 function resupply(dt){for(const u of G.units){const t=TU(u),s=supplyAt(u.nation,u.x,u.y);if(!s)continue;
  if((u.type==='tank'||u.type==='jeep')&&u.mg<TANKMG.ammo)u.mg=Math.min(TANKMG.ammo,u.mg+TANKMG.resup*s*dt);
  if(u.ammo<u.maxAmmo){u.resupAcc+=t.resup*(u.role2==='ar'?3:1)*s*dt;while(u.resupAcc>=1&&u.ammo<u.maxAmmo){u.ammo++;u.resupAcc-=1;}}
- if(u.gren<u.maxGren||(u.role2==='gr'&&u.atg<3)||(u.role2==='sl'&&u.smoke<2)||(u.role2==='tl'&&u.smoke<1)){u.grenAcc+=.02*s*dt;if(u.grenAcc>=1){u.grenAcc=0;if(u.role2==='gr'&&u.atg<3)u.atg++;else if(u.gren<u.maxGren)u.gren++;else u.smoke++;}}}}
+ if(u.squad&&u.squad.members[0]===u&&u.squad.at4<1&&(u.squad.at4Acc+=s*dt/AT4.restock)>=1){u.squad.at4=1;u.squad.at4Acc=0;}
+ if(u.gren<u.maxGren||(u.role2==='sl'&&u.smoke<2)||(u.role2==='tl'&&u.smoke<1)){u.grenAcc+=.02*s*dt;if(u.grenAcc>=1){u.grenAcc=0;if(u.gren<u.maxGren)u.gren++;else u.smoke++;}}}}
 
 // ================= vision / line of sight =================
 function visionFrom(x,y,type,b){
@@ -872,8 +882,8 @@ function computeVision(n){const v=G.vis[n];v.fill(0);
  if(G.alive[n]!==false)for(let h=0;h<3;h++)if(G.hqOwner[h]===n)for(const c of hqVisCells(h))v[c]=1;
  for(const u of G.units){if(u.nation!==n)continue;if(u.squad&&u.squad.mode==='move'&&!u.indiv){const i=u.squad.members.indexOf(u);if(i!==0&&i!==1&&i!==5)continue;}const b=inBld(u),key=Math.round(u.x/4)+Math.round(u.y/4)*1000+(b?7e6:0);
   if(key!==u.vkey||!u.vcells){u.vkey=key;u.vcells=visionFrom(u.x,u.y,u.tk||u.type,b);}for(const c of u.vcells)v[c]=1;}}
-function atSpotted(n,e){if(G.time-e.firedT<ATGUN.reveal)return true;if(G.time-e.spotC[n]<.5)return e.spotR[n];e.spotC[n]=G.time;
- let r=false;for(const u of G.units)if(u.nation===n&&Math.abs(u.x-e.x)<ATGUN.spot&&Math.abs(u.y-e.y)<ATGUN.spot&&dist(u,e)<ATGUN.spot){r=true;break;}e.spotR[n]=r;return r;}
+function atSpotted(n,e){if(G.time-e.firedT<JAV.reveal)return true;if(G.time-e.spotC[n]<.5)return e.spotR[n];e.spotC[n]=G.time;
+ let r=false;for(const u of G.units)if(u.nation===n&&Math.abs(u.x-e.x)<JAV.spot&&Math.abs(u.y-e.y)<JAV.spot&&dist(u,e)<JAV.spot){r=true;break;}e.spotR[n]=r;return r;}
 const seenBy=(n,e)=>G.vis[n][vIdx(e.x,e.y)]===1&&(e.nation===n||inHqVis(n,e)||((e.type!=='at'||atSpotted(n,e))&&(!e.squad||e.squad.rank<2||infSpotted(n,e))));
 function infSpotted(n,e){if(e.moving||G.time-(e.shotT||-99)<5)return true;if(G.time-e.spotC[n]<.5)return e.spotR[n];e.spotC[n]=G.time; // veterans lying still and silent are only seen up close
  const R=RANKS[e.squad.rank].conceal;let r=false;for(const u of G.units)if(u.nation===n&&Math.abs(u.x-e.x)<R&&Math.abs(u.y-e.y)<R&&dist(u,e)<R){r=true;break;}e.spotR[n]=r;return r;}
@@ -1023,7 +1033,7 @@ function step(dt){
  for(const u of G.units)if((u.type==='tank'||u.type==='jeep')&&(u.mgCool-=dt)<=0)tankMG(u);
  mineTick(dt);
  if(G.incT!=null&&(G.incT-=dt)<=0){G.incT+=INCOME.every;payIncome();}
- for(let i=G.proj.length-1;i>=0;i--){const p=G.proj[i];p.age+=dt;if(p.kind==='art'&&!p.wh&&p.dur-p.age<2.2){p.wh=1;sfx('whistle',p.x,p.y,(p.dur-p.age)/(G.speed||1));}if(p.age>=p.dur){SRC=p.sq||null;explode(p);SRC=null;G.proj.splice(i,1);}}
+ for(let i=G.proj.length-1;i>=0;i--){const p=G.proj[i];p.age+=dt;if(p.tgt!=null&&(p.kind==='at4'||p.hit)){const e=G.byId.get(p.tgt);if(e&&e.hp>0){p.x=e.x;p.y=e.y;}}if(p.kind==='art'&&!p.wh&&p.dur-p.age<2.2){p.wh=1;sfx('whistle',p.x,p.y,(p.dur-p.age)/(G.speed||1));}if(p.age>=p.dur){SRC=p.sq||null;explode(p);SRC=null;G.proj.splice(i,1);}}
  fxTick(dt);
  for(let i=G.fx.length-1;i>=0;i--){G.fx[i].age+=dt;if(G.fx[i].age>=G.fx[i].life)G.fx.splice(i,1);}
  for(let i=G.smoke.length-1;i>=0;i--){const c=G.smoke[i];c.age+=dt;if(c.age>=c.life){G.smoke.splice(i,1);smokeChanged(c);}}
@@ -1046,6 +1056,7 @@ function moveUnit(u,dt){
  else if(u.route.length&&!u.hold)goal=u.route[0];
  u.moving=false;
  if(u.haltT>G.time)goal=null; // halted to fire
+ if(u.engineOut){goal=null;u.route=[];} // v30: AT4 rear hit
  if(goal){const dx=goal.x-u.x,dy=goal.y-u.y,d=Math.hypot(dx,dy);
   if(d<stopR&&!u.focus){if(!fol){u.route.shift();if(!u.route.length&&u.slot&&last){u.x=u.slot.x;u.y=u.slot.y;}}}
   else if(d>=.5){let ux=dx/d,uy=dy/d;const yl=giveWay(u,ux,uy,t);if(yl){ux=yl.x;uy=yl.y;}const slope=(hAt(u.x+ux*5,u.y+uy*5)-hAt(u.x,u.y))/5;
@@ -1094,7 +1105,7 @@ function faceTick(u,dt){ // swing hulls, gun carriages, soldiers and turrets tow
  if(u.type==='tank'){
   if(!u.moving){let want=u.face;
    if(want==null){let best=null,bd=FACE.autoR;for(const e of G.units){if(e.nation===u.nation||(e.type!=='tank'&&e.type!=='at'))continue;if(Math.abs(e.x-u.x)>bd||Math.abs(e.y-u.y)>bd)continue;const d=dist(u,e);if(d<bd&&seenBy(u.nation,e)){bd=d;best=e;}}if(best)want=angTo(u,best);} // no orders: turn the front armour to the nearest enemy armour or AT gun
-   if(want!=null)u.heading=turnTo(u.heading,want,FACE.turn.tank*(u.tracked?.5:1)*dt);}
+   if(want!=null&&!u.engineOut)u.heading=turnTo(u.heading,want,FACE.turn.tank*(u.tracked?.5:1)*dt);}
   const f=aim||(u.focus!=null?G.byId.get(u.focus):null),fb=!f&&u.aimB&&G.time-(u.aimBT||-99)<10?u.aimB:null;
   u.tur=turnTo(u.tur,f&&seenBy(u.nation,f)?angTo(u,f):fb?angTo(u,fb):u.heading,FACE.tur*dt);return;}
  if(u.moving)return;
@@ -1335,7 +1346,7 @@ function pickTarget(u,t){
  c.sort((a,b)=>a[0]-b[0]);const eh=eyeOf(u);for(let i=0;i<c.length&&i<12;i++)if(los(u,c[i][1],eh))return c[i][1];return null;}
 function tryFire(u){
  const t=TU(u);
- if(u.ammo<=0||u.type==='jeep'){u.cool=1;return;}
+ if((u.ammo<=0&&u.type!=='at')||u.type==='jeep'){u.cool=1;return;}
  if(u.type==='at'){atFire(u,t);return;}
  if(u.type==='art'){
   if(u.moving||u.deployT<t.deploy){u.cool=.3;return;}
@@ -1349,7 +1360,7 @@ function tryFire(u){
   G.fx.push({k:'flash',x:u.x,y:u.y,r:10,age:0,life:.25,n:u.nation});sfx('artfire',u.x,u.y);u.ammo--;u.firedT=G.time;u._aimD=d;u.cool=t.reload*(.9+Math.random()*.2);return;}
  const sq=u.squad,st=sq?sq.stance:'normal';
  if(st==='hold'&&!sq.sprung){u.cool=.5;return;} // ambush: hold fire until sprung
- if(u.atg>0){const tk=atgTarget(u);if(tk){throwATG(u,tk);return;}}
+ if(sq&&sq.at4>0&&!u.dragging&&!u.treating){const tk=at4Target(u);if(tk){fireAT4(u,tk);return;}}
  let tgt=null;
  if(u.focus){const f=G.byId.get(u.focus);if(f&&inRange(u,f,t)&&seenBy(u.nation,f)&&!(u.type==='inf'&&f.type==='tank')&&los(u,f,eyeOf(u)))tgt=f;}
  if(u.type==='tank'&&!tgt){ // ordered to shell a building: keep at it until it is rubble
@@ -1369,7 +1380,7 @@ function tryFire(u){
   let ex=tgt.x,ey=tgt.y;if(!hit){const a=Math.random()*6.28;ex+=Math.cos(a)*(6+Math.random()*12);ey+=Math.sin(a)*(6+Math.random()*12);}
   const blk=intercept(u,{x:ex,y:ey},endSkip,ownBld(tgt));
   if(blk){ex=blk.x;ey=blk.y;G.fx.push({k:'chip',x:ex,y:ey,r:3,age:0,life:.3});}
-  else if(hit)damage(tgt,tgt.type==='inf'?10:tgt.type==='tank'?0:6.25*shieldMul(tgt,u),u.nation);
+  else if(hit)damage(tgt,saDmg(tgt,u),u.nation);
   G.fx.push({k:'tracer',x1:u.x,y1:u.y,x2:ex,y2:ey,age:0,life:.18,n:u.nation});
  }else{
   const hit=Math.random()<lerpTable(TANK_ACC,d)*heightMod(u,tgt)*(u.moving?TANKGUN.movMul:1)*(t.mul||1);let ix=tgt.x,iy=tgt.y;
@@ -1392,35 +1403,63 @@ function tankMG(u){const R=TANKMG.range,eh=eyeOf(u),ok=e=>e.nation!==u.nation&&e
  u.mg-=n;u.firedT=G.time;u.mgT=G.time;sfx('tmg',u.x,u.y,n);
  const acc=lerpTable(INF_ACC,d)*heightMod(u,tgt)*hitMod(tgt,u)*(u.moving?.5:1)*TANKMG.accMul*(TU(u).mul||1);
  for(let k=0;k<n;k++){const hit=Math.random()<acc;let ex=tgt.x,ey=tgt.y;if(!hit){const b=Math.random()*6.28;ex+=Math.cos(b)*(5+Math.random()*12);ey+=Math.sin(b)*(5+Math.random()*12);}
-  const blk=intercept(u,{x:ex,y:ey},endSkip);if(blk){ex=blk.x;ey=blk.y;}else if(hit&&tgt.hp>0)damage(tgt,tgt.type==='inf'?10:6.25*shieldMul(tgt,u),u.nation);
+  const blk=intercept(u,{x:ex,y:ey},endSkip);if(blk){ex=blk.x;ey=blk.y;}else if(hit&&tgt.hp>0)damage(tgt,saDmg(tgt,u),u.nation);
   G.fx.push({k:'tracer',x1:ox,y1:oy,x2:ex,y2:ey,age:-k*.1,life:.15,n:u.nation});}
  for(const e of G.units)if(e.nation!==u.nation&&e.type!=='tank'&&Math.abs(e.x-tgt.x)<9&&Math.abs(e.y-tgt.y)<9)e.sup=Math.min(1,e.sup+(e===tgt?.3:.12)*(e.cover?.5:1));
  u.mgCool=TANKMG.reload*(.9+Math.random()*.2);}
-function atgTarget(u){let best=null,bd=Infinity;for(const e of G.units){if(e.nation===u.nation||(e.type!=='tank'&&e.type!=='at'))continue;if(Math.abs(e.x-u.x)>ATG.range||Math.abs(e.y-u.y)>ATG.range)continue;
- const d=dist(u,e);if(d>ATG.range||d<6||!seenBy(u.nation,e)||!los(u,e,eyeOf(u)))continue;if(e.type!=='tank')continue;if(d<bd){bd=d;best=e;}}return best;}
-function throwATG(u,e){const d=dist(u,e),sg=1+.06*d,sp=e.moving?TU(e).speed*(e.tracked?.5:1):0;u.atg--;u.heading=Math.atan2(e.y-u.y,e.x-u.x);
- const lead=ATG.fly*sp*(.6+Math.random()*.6); // thrower leads a moving tank, imperfectly
- G.proj.push({kind:'atg',n:u.nation,sx:u.x,sy:u.y,x:e.x+Math.cos(e.heading)*lead+gauss()*sg,y:e.y+Math.sin(e.heading)*lead+gauss()*sg,age:0,dur:ATG.fly});u.cool=T.inf.reload*(.9+Math.random()*.2);}
+// AT4 (v30): which side of a tank a shot from (sx,sy) strikes: 'front' within 45 deg of its facing, 'rear' within 45 deg of its back, else 'side'
+const tk_r=e=>TU(e).size*.8+2;
+function aspectOf(tk,sx,sy){const off=Math.abs(angDiff(Math.atan2(sy-tk.y,sx-tk.x),tk.heading));return off<=Math.PI/4?'front':off>=Math.PI*.75?'rear':'side';}
+function at4Target(u){let best=null,bs=-1;const eh=eyeOf(u);
+ for(const e of G.units){if(e.nation===u.nation||(e.type!=='tank'&&e.type!=='jeep')||e.hp<=0)continue;if(Math.abs(e.x-u.x)>AT4.range||Math.abs(e.y-u.y)>AT4.range)continue;
+  const d=dist(u,e);if(d>AT4.range||d<10||!seenBy(u.nation,e))continue;
+  const asp=e.type==='tank'?aspectOf(e,u.x,u.y):'side';if(asp==='front'&&d>AT4.patient)continue; // wait for a flank shot or a closer one
+  const pk=lerpTable(AT4.acc,d)*(e.moving?AT4.movMul:1);if(pk<.5&&d>AT4.patient)continue;           // too long a shot for the one rocket he has
+  if(!los(u,e,eh))continue;const sc=pk*(asp==='rear'?3:asp==='side'?2:1)*(e.type==='tank'?2:1);if(sc>bs){bs=sc;best=e;}}
+ return best;}
+function fireAT4(u,e){const sq=u.squad,d=dist(u,e);sq.at4--;sq.at4Acc=0;u.heading=angTo(u,e);u.aimId=e.id;u.firedT=G.time;u.at4T=G.time;
+ const hit=Math.random()<lerpTable(AT4.acc,d)*heightMod(u,e)*(e.moving?AT4.movMul:1);let ix=e.x,iy=e.y;
+ if(!hit){const a=Math.random()*6.28,m=4+Math.random()*12;ix+=Math.cos(a)*m;iy+=Math.sin(a)*m;}
+ const blk=intercept(u,{x:ix,y:iy},5);if(blk){ix=blk.x;iy=blk.y;}
+ G.proj.push({kind:'at4',n:u.nation,sx:u.x,sy:u.y,x:ix,y:iy,age:0,dur:Math.max(.05,dist(u,{x:ix,y:iy})/AT4.speed),tgt:hit&&!blk?e.id:null});
+ G.fx.push({k:'flash',x:u.x+Math.cos(u.heading)*2,y:u.y+Math.sin(u.heading)*2,r:6,age:0,life:.2,n:u.nation});G.fx.push({k:'flash',x:u.x-Math.cos(u.heading)*4,y:u.y-Math.sin(u.heading)*4,r:5,age:0,life:.3,n:u.nation}); // and backblast
+ sfx('atgun',u.x,u.y);u.cool=T.inf.reload*2*(.9+Math.random()*.2);
+ if(u.nation===G.player)log(`Squad ${sq.id} fires its AT4 at ${e.type==='tank'?'a tank':'a jeep'} (${Math.round(d)} m).`,G.player);}
+// Javelin team (v30): lock on (JAV.lock s of unbroken sight), then launch a top-attack missile that follows the target
+function javOK(u,e,t){return e&&e.hp>0&&!e.wreck&&e.nation!==u.nation&&(e.type==='tank'||e.type==='jeep')&&dist(u,e)<=t.range&&seenBy(u.nation,e)&&los(u,e,eyeOf(u));}
+// With no armour to lock on to, the assistant gunner defends the team with his rifle (infantry rifle: 300 m, 1 shot / s, small-arms damage)
+function javRifle(u){const R=T.inf.range,eh=eyeOf(u),c=[];
+ for(const e of G.units){if(e.nation===u.nation||e.type==='tank'||e.type==='jeep'||e.wounded||e.hp<=0)continue;if(Math.abs(e.x-u.x)>R||Math.abs(e.y-u.y)>R)continue;const d=dist(u,e);if(d<=R&&seenBy(u.nation,e))c.push([d,e]);}
+ c.sort((a,b)=>a[0]-b[0]);let tgt=null;for(let i=0;i<c.length&&i<6;i++)if(los(u,c[i][1],eh)){tgt=c[i][1];break;}
+ if(!tgt||u.hp<=u.maxHp/2){u.cool=.5;return;} // the assistant is down: the gunner keeps the launcher
+ const d=dist(u,tgt),hit=Math.random()<lerpTable(INF_ACC,d)*heightMod(u,tgt)*hitMod(tgt,u)*(1-.5*u.sup);u.firedT=G.time-.6;sfx('rifle',u.x,u.y);
+ if(tgt.type!=='tank')tgt.sup=Math.min(1,tgt.sup+(hit?.2:.12)*(tgt.cover?.5:1));
+ let ex=tgt.x,ey=tgt.y;if(!hit){const a=Math.random()*6.28;ex+=Math.cos(a)*(6+Math.random()*12);ey+=Math.sin(a)*(6+Math.random()*12);}
+ const blk=intercept(u,{x:ex,y:ey},tgt.cover==='bld'?12:5,ownBld(tgt));if(blk){ex=blk.x;ey=blk.y;}else if(hit)damage(tgt,saDmg(tgt,u),u.nation);
+ G.fx.push({k:'tracer',x1:u.x,y1:u.y,x2:ex,y2:ey,age:0,life:.18,n:u.nation});u.cool=T.inf.reload*(.9+Math.random()*.2)*(1+.8*u.sup);}
 function atFire(u,t){
- if(u.moving||u.deployT<t.deploy){u.cool=.3;return;}if(u.ammo<=0){u.cool=1;return;}
- let tgt=null;const c=[];for(const e of G.units){if(e.nation===u.nation)continue;const d=dist(u,e);if(d>t.range||!seenBy(u.nation,e))continue;c.push([d-(e.type==='tank'?1e4:0),e]);}
- if(u.focus){const f=G.byId.get(u.focus);if(f&&dist(u,f)<=t.range&&seenBy(u.nation,f)&&los(u,f,eyeOf(u)))tgt=f;}
- if(!tgt){c.sort((a,b)=>a[0]-b[0]);for(let i=0;i<c.length&&i<12;i++)if(los(u,c[i][1],eyeOf(u))){tgt=c[i][1];break;}} // tanks first
- if(!tgt){u.cool=.5;return;}
- if(!bears(u,tgt))return; // crew heaves the trail round: ~29 deg/s outside the 30 deg traverse
- const d=dist(u,tgt);u.aimId=tgt.id;u.ammo--;u.firedT=G.time;
- let ix=tgt.x,iy=tgt.y,hit=false;
- if(tgt.type==='tank'){hit=Math.random()<lerpTable(ATGUN.acc,d)*heightMod(u,tgt)*(tgt.moving?ATGUN.movMul:1);}
- else hit=Math.random()<lerpTable(ATGUN.acc,d)*.8*heightMod(u,tgt);
- if(!hit){const a=Math.random()*6.28,m=5+Math.random()*16;ix+=Math.cos(a)*m;iy+=Math.sin(a)*m;}
- const blk=intercept(u,{x:ix,y:iy},5);if(blk){ix=blk.x;iy=blk.y;hit=false;}
- G.proj.push({kind:'atgun',n:u.nation,sx:u.x,sy:u.y,x:ix,y:iy,age:0,dur:Math.max(.05,dist(u,{x:ix,y:iy})/800),tgt:hit&&tgt.type==='tank'?tgt.id:null});
- G.fx.push({k:'flash',x:u.x+Math.cos(u.heading)*9,y:u.y+Math.sin(u.heading)*9,r:8,age:0,life:.2,n:u.nation});sfx('atgun',u.x,u.y);
+ if(u.moving||u.deployT<t.deploy){u.lockId=null;u.cool=.3;return;}
+ if(u.ammo<=0){u.lockId=null;javRifle(u);return;}
+ let tgt=u.lockId!=null?G.byId.get(u.lockId):null;
+ if(u.focus){const f=G.byId.get(u.focus);if(f&&f!==tgt&&javOK(u,f,t))tgt=f;}
+ if(tgt&&!javOK(u,tgt,t))tgt=null; // lost sight of it: the lock is broken
+ if(!tgt){const c=[];for(const e of G.units){if(e.nation===u.nation||(e.type!=='tank'&&e.type!=='jeep')||e.hp<=0)continue;const d=dist(u,e);if(d>t.range||!seenBy(u.nation,e))continue;
+   const taken=G.units.some(o=>o!==u&&o.type==='at'&&o.nation===u.nation&&o.lockId===e.id); // spread locks over several targets
+   c.push([d+(e.type==='tank'?0:2e3)+(taken?800:0),e]);}
+  c.sort((a,b)=>a[0]-b[0]);for(let i=0;i<c.length&&i<8;i++)if(los(u,c[i][1],eyeOf(u))){tgt=c[i][1];break;}}
+ if(!tgt){u.lockId=null;javRifle(u);return;}
+ if(!bears(u,tgt)){u.lockId=null;return;} // turn to face it first
+ u.aimId=tgt.id;if(u.lockId!==tgt.id){u.lockId=tgt.id;u.lockT=G.time;}
+ if(G.time-u.lockT<JAV.lock){u.cool=.1;return;} // holding the lock
+ const d=dist(u,tgt);u.ammo--;u.firedT=G.time;u.lockId=null;
+ G.proj.push({kind:'jav',n:u.nation,sx:u.x,sy:u.y,x:tgt.x,y:tgt.y,age:0,dur:Math.max(1,d/JAV.speed),tgt:tgt.id,hit:Math.random()<JAV.hit});
+ G.fx.push({k:'flash',x:u.x+Math.cos(u.heading)*2,y:u.y+Math.sin(u.heading)*2,r:6,age:0,life:.25,n:u.nation});G.fx.push({k:'flash',x:u.x-Math.cos(u.heading)*5,y:u.y-Math.sin(u.heading)*5,r:7,age:0,life:.35,n:u.nation});sfx('atgun',u.x,u.y);
+ if(u.nation===G.player||tgt.nation===G.player)log(u.nation===G.player?`Javelin away at ${Math.round(d)} m.`:'Missile launch! Enemy Javelin targeting your '+(tgt.type==='tank'?'tank':'jeep')+'.',G.player);
  u.cool=t.reload*(.9+Math.random()*.2);}
 function arBurst(u,tgt){const d=dist(u,tgt),n=Math.min(AR.burst,u.ammo),endSkip=tgt.cover==='bld'?12:5;u.heading=Math.atan2(tgt.y-u.y,tgt.x-u.x);u.ammo-=n;u.firedT=G.time;sfx('ar',u.x,u.y,n);
  const acc=lerpTable(INF_ACC,d)*heightMod(u,tgt)*hitMod(tgt,u)*(u.moving?.5:1)*(1-.5*u.sup)*AR.accMul;
  for(let k=0;k<n;k++){const hit=Math.random()<acc;let ex=tgt.x,ey=tgt.y;if(!hit){const a=Math.random()*6.28;ex+=Math.cos(a)*(5+Math.random()*12);ey+=Math.sin(a)*(5+Math.random()*12);}
-  const blk=intercept(u,{x:ex,y:ey},endSkip,ownBld(tgt));if(blk){ex=blk.x;ey=blk.y;}else if(hit&&tgt.hp>0)damage(tgt,tgt.type==='inf'?10:tgt.type==='tank'?0:6.25*shieldMul(tgt,u),u.nation);
+  const blk=intercept(u,{x:ex,y:ey},endSkip,ownBld(tgt));if(blk){ex=blk.x;ey=blk.y;}else if(hit&&tgt.hp>0)damage(tgt,saDmg(tgt,u),u.nation);
   G.fx.push({k:'tracer',x1:u.x,y1:u.y,x2:ex,y2:ey,age:-k*.12,life:.15,n:u.nation});}
  for(const e of G.units)if(e.nation!==u.nation&&e.type!=='tank'&&Math.abs(e.x-tgt.x)<9&&Math.abs(e.y-tgt.y)<9)e.sup=Math.min(1,e.sup+(e===tgt?.3:.12)*(e.cover?.5:1));
  u.cool=AR.reload*(.9+Math.random()*.2)*(1+.8*u.sup);}
@@ -1507,13 +1546,15 @@ function shellBld(u,b,t,aim){ // tank HE into a building: big target, so +30% to
 function explode(p){
  if(p.kind==='art')noteShell(p); // squads not dug in move out of a bracket
  if(p.kind==='smoke'){sfx('smoke',p.x,p.y);const c={x:p.x,y:p.y,r:SMOKE.r,age:0,life:SMOKE.life};G.smoke.push(c);smokeChanged(c);return;}
- if(p.kind==='atg'){let tk=null,bd=ATG.hit;for(const e of G.units){if(e.type!=='tank'||e.nation===p.n)continue;const r=Math.hypot(e.x-p.x,e.y-p.y);if(r<bd){bd=r;tk=e;}}
-  if(tk)damage(tk,ATG.dmg*armourMul(tk,p.sx,p.sy),p.n);for(const e of G.units){if(e.type==='tank')continue;const r=Math.hypot(e.x-p.x,e.y-p.y);if(r<12)e.sup=Math.min(1,e.sup+.4*(1-r/12));if(r<3&&(e.nation!==p.n||G.ff))damage(e,5,p.n);}
-  G.fx.push({k:'boom',t:tk?'hit':'gren',x:p.x,y:p.y,r:tk?11:8,age:0,life:.5});sfx('gren',p.x,p.y);if(tk)armourSfx(tk,p);addCrater(p.x,p.y,2);return;}
- if(p.kind==='atgun'){const tk=p.tgt!=null?G.byId.get(p.tgt):null;
-  if(tk&&tk.hp>0){if(!tk.tracked&&tk.hp-ATGUN.dmg*armourMul(tk,p.sx,p.sy)>0){tk.tracked=true;if(tk.nation===G.player||p.n===G.player)log(tk.nation===G.player?'One of your tanks has wrecked tracks.':'Anti-tank hit: enemy tank slowed.',G.player);}damage(tk,ATGUN.dmg*armourMul(tk,p.sx,p.sy),p.n);G.fx.push({k:'boom',t:'hit',x:p.x,y:p.y,r:10,age:0,life:.5});armourSfx(tk,p);}
-  else{for(const e of G.units){const r=Math.hypot(e.x-p.x,e.y-p.y);if(r<15&&e.type!=='tank')e.sup=Math.min(1,e.sup+.3*(1-r/15));if(e.nation===p.n&&!G.ff)continue;{const q=HE_FALL(r);if(q&&e.type!=='tank')damage(e,10*q*splashMod(e),p.n);}}G.fx.push({k:'boom',t:'he',x:p.x,y:p.y,r:7,age:0,life:.45});sfx('boom',p.x,p.y);}
-  addCrater(p.x,p.y,2.5);hitStructs(p.x,p.y,BLDG.atgun,0,p.n);return;}
+ if(p.kind==='at4'||p.kind==='jav'){const tk=p.tgt!=null&&(p.kind==='at4'||p.hit)?G.byId.get(p.tgt):null,ok=tk&&tk.hp>0&&Math.hypot(tk.x-p.x,tk.y-p.y)<tk_r(tk);
+  if(ok){if(tk.type==='jeep')damage(tk,tk.hp+1,p.n);
+   else if(p.kind==='jav')damage(tk,JAV.dmg,p.n);
+   else{const asp=aspectOf(tk,p.sx,p.sy);damage(tk,tk.maxHp*AT4.dmg[asp],p.n);
+    if(asp==='rear'&&tk.hp>0&&!tk.engineOut){tk.engineOut=true;tk.route=[];if(tk.nation===G.player||p.n===G.player)log(tk.nation===G.player?'AT4 hit in the rear: one of your tanks has lost its engine.':'AT4 rear hit: enemy tank immobilised.',G.player);}}
+   G.fx.push({k:'boom',t:'hit',x:p.x,y:p.y,r:p.kind==='jav'?14:10,age:0,life:.6});armourSfx(tk,p);}
+  else{for(const e of G.units){if(e.type==='tank')continue;const r=Math.hypot(e.x-p.x,e.y-p.y);if(r<12)e.sup=Math.min(1,e.sup+.4*(1-r/12));if(r<3&&(e.nation!==p.n||G.ff))damage(e,5,p.n);}
+   G.fx.push({k:'boom',t:'gren',x:p.x,y:p.y,r:8,age:0,life:.5});sfx('gren',p.x,p.y);}
+  addCrater(p.x,p.y,2);return;}
  if(p.kind==='gren'){const inB=bldUnder(p.x,p.y);
   for(const e of G.units){if(e.type==='tank')continue;const r=Math.hypot(e.x-p.x,e.y-p.y);if(r<15)e.sup=Math.min(1,e.sup+.45*(1-r/15));
    if(r>GREN.max||(e.nation===p.n&&!G.ff))continue;let pct=r<=GREN.kill?1:r<=GREN.mid?.6:.25;
@@ -1620,7 +1661,7 @@ function fxTick(dt){fxReset();
  for(const f of G.fx){if(f._p)continue;f._p=1;
   if(f.k==='boom')boomFx(f.x,f.y,f.t||(f.r>=30?'art':'he'));
   else if(f.k==='flash'&&fxVis(f))muzzleFx(f);
-  else if(f.k==='dead'&&(f.ty==='tank'||f.ty==='art'||f.ty==='at'))boomFx(f.x,f.y,f.ty==='tank'?'wreck':'gun');}
+  else if(f.k==='dead'&&(f.ty==='tank'||f.ty==='art'))boomFx(f.x,f.y,f.ty==='tank'?'wreck':'gun');}
  for(let i=EMITS.length-1;i>=0;i--){const e=EMITS[i],age=G.time-e.t0;if(age>e.life){EMITS.splice(i,1);continue;}
   const fire=age<e.life*.45,k=1-age/e.life;e.acc+=dt;
   while(e.acc>.32){e.acc-=.32;
@@ -1834,7 +1875,7 @@ function payIncome(){const live=[0,1,2].filter(n=>G.alive[n]),land=[0,0,0];for(l
  panelDirty=true;}
 function callIn(n,b){const c=spentOf(b,n);if(!c||c>G.pts[n])return null;G.pts[n]-=c;return spawnForce(n,b,.6);}
 function playerCallIn(){const n=G.player,b=G.call;if(!spentOf(b,n)||!callIn(n,b))return;
- const parts=BUYS(n).filter(k=>b[k]).map(k=>`${b[k]} ${k==='sq'?'squad':k==='at'?'AT gun':k==='art'?'artillery piece':k==='jeep'?'recon jeep':TU({type:'tank',tk:n===2?'rtank':null}).name.toLowerCase()}${b[k]>1&&k!=='art'?'s':''}`);
+ const parts=BUYS(n).filter(k=>b[k]).map(k=>`${b[k]} ${k==='sq'?'squad':k==='at'?'Javelin team':k==='art'?'artillery piece':k==='jeep'?'recon jeep':TU({type:'tank',tk:n===2?'rtank':null}).name.toLowerCase()}${b[k]>1&&k!=='art'?'s':''}`);
  log(`Reinforcements have arrived at your HQ: ${parts.join(', ')}.`,n);G.call={};panelDirty=true;}
 function plantAt(n,kind,x,y,fuse){const p={x:clamp(x,6,W-6),y:clamp(y,6,H-6)};pushOutBld(p,2);
  const m={id:G.nextMine++,n,kind,x:p.x,y:p.y,arm:G.time+MINE.arm,fuse:kind==='ied'?G.time+fuse:null,seen:[false,false,false]};m.seen[n]=true;G.mines.push(m);return m;}
@@ -1881,7 +1922,7 @@ function mineTick(dt){
 // ---- AI: spend points, lay mines, run recon jeeps ----
 function aiPick(n,seen){const doc=G.ai[n].doc,keys=BUYS(n).filter(k=>doc[k]>0),have={sq:G.squads.filter(q=>q.n===n&&q.members.length).length};
  for(const u of G.units)if(u.nation===n&&u.type!=='inf')have[u.type]=(have[u.type]||0)+1;
- const eT=seen.filter(e=>e.type==='tank').length;if(keys.includes('at')&&eT>(have.at||0)+(have.tank||0))return'at'; // more enemy armour in sight than AT guns and tanks
+ const eT=seen.filter(e=>e.type==='tank').length;if(keys.includes('at')&&eT>(have.at||0)+(have.tank||0))return'at'; // more enemy armour in sight than Javelin teams and tanks
  const tot=keys.reduce((a,k)=>a+doc[k]*costOf(n,k),0),ht=keys.reduce((a,k)=>a+(have[k]||0)*costOf(n,k),0)||1;let best='sq',bs=-Infinity;
  for(const k of keys){const sc=doc[k]*costOf(n,k)/tot-(have[k]||0)*costOf(n,k)/ht;if(sc>bs){bs=sc;best=k;}}return best;}
 function aiSpend(n,seen,threat){const ai=G.ai[n];let spent=0;
@@ -2005,6 +2046,7 @@ function aiThink(n){
  aiFace(n,seen);
  aiSpend(n,seen,threatAt.length>0);
  aiMines(n,seen);
+ aiJavelins(n,mine,seen,ai,ctr,dir);
  for(const u of mine){if(u.role!=='art'||u.moving)continue;
   const near=seen.length?seen.reduce((a,b)=>dist(u,a)<dist(u,b)?a:b):null;
   if(near&&dist(u,near)<180){const d=dist(u,near);moveSmart(u,u.x-(near.x-u.x)/d*250,u.y-(near.y-u.y)/d*250);continue;}
@@ -2013,6 +2055,19 @@ function aiThink(n){
   else if(ai.phase==='gather'&&u.home&&dist(u,u.home)>40)moveSmart(u,u.home.x,u.home.y);}
 }
 
+// v30: Javelin overwatch. Half of the AI's Javelin teams (role 'ow') leave the HQ line: with enemy armour in reach they hold where they are;
+// in an assault they follow 250 m behind the infantry (on supplied, dry ground), facing the objective; between assaults they fall back to their post.
+// The rest stay on the HQ line (role 'def'). Every team picks its own targets (atFire), tanks first.
+function aiJavelins(n,mine,seen,ai,ctr,dir){const js=mine.filter(u=>u.type==='at');if(!js.length)return;
+ const ow=js.filter(u=>u.role==='ow'),want=Math.floor(js.length/2);
+ for(const u of js)if(ow.length<want&&u.role==='def'){u.role='ow';u.post=u.home||{x:u.x,y:u.y};release(u);ow.push(u);}
+ for(const u of ow){if(u.moving&&u.route.length&&G.time-(u.owT||-99)<8)continue;
+  const armour=seen.some(e=>(e.type==='tank'||e.type==='jeep')&&dist(u,e)<TU(u).range*.95);
+  if(armour){if(u.moving&&seen.some(e=>e.type==='tank'&&dist(u,e)<TU(u).range*.8)){u.route=[];}continue;} // stop and fight
+  let goal=null;
+  if(ai.phase==='advance'&&ctr){goal={x:ctr.x-dir.x*250+(u.id%3-1)*60,y:ctr.y-dir.y*250+(u.id%2?40:-40)};dry(goal);if(supplyAt(n,goal.x,goal.y)<=0)goal=null;}
+  else goal=u.post;
+  if(goal&&dist(u,goal)>90){u.owT=G.time;moveSmart(u,goal.x,goal.y);}}}
 // ================= flow =================
 function startBuy(){for(const n of[0,1,2])if(n!==G.player)setupAI(n);
  G.phase='buy';G.buy={};log('Enemy commanders have studied the map and chosen their forces.');panelDirty=true;}
@@ -2046,7 +2101,7 @@ let panelDirty=true;const side=document.getElementById('side');
 function tstats(k,n){if(n===2&&k==='sq')return tstats(k).replace('4 m/s','4.6 m/s (Rebels +15%)')+` · carries ${MINE.sq} landmines (B to plant)`;
  if(k==='jeep')return`Recon jeep with a pintle machine gun (fires all round, infantry and guns only). 15 HP · 16 m/s, slow in woods · sees 420 m · good at spotting mines · carries ${MINE.jeep} landmines (B) and ${MINE.jeepIed} timed IEDs (J) · restocks near your HQ`;
  if(k==='tank'&&n===2)return'Light tank: 26 HP · 7.5 m/s · 300 m · 1 round / 10.7 s · 25% less accurate, 25% less damage · 18 rounds · sees 225 m';
- return k==='sq'?'9 soldiers for 25 pts: squad leader + two fire teams (team leader, automatic rifleman, grenadier, rifleman). 10 HP each · 4 m/s · rifles 300 m, 1 shot / 6 s · automatic rifles fire 5-round bursts every 5 s · 2 hand grenades each · grenadiers carry 3 AT grenades (20 m throw, 3 hits kill a tank) · leaders carry smoke · men who go down may be only wounded: a squadmate patches them up to 75%, and the HQ heals them fully · squads gain ranks from kills':k==='at'?'Towed 75 mm anti-tank gun (PaK 40 style). 25 HP · 1.5 m/s · 500 m · 1 round / 6 s · 6 s to emplace · first hit wrecks a tank\'s tracks (half speed), second hit kills · hard to spot beyond 220 m until it fires · HE against infantry':k==='art'?'25 HP · 2 m/s · 150–1000 m · 1 shell / 12 s · 16 shells · 40 m blast · fires only at what your troops can see':'35 HP · 10 m/s · 400 m (needs a spotter past 300 m) · 1 round / 8 s · stops to fire for accuracy · 24 rounds · HE out to 15 m · 3 AP hits kill a tank';}
+ return k==='sq'?'9 soldiers for 25 pts: squad leader + two fire teams (team leader, automatic rifleman, grenadier, rifleman). 10 HP each, 2 rifle hits put a man down · 4 m/s · rifles 300 m, 1 shot / s · automatic rifles fire 6-round bursts every 2 s · 2 hand grenades each · one AT4 per squad (300 m, one shot: 25% of a tank\'s HP from the front, 50% side, 75% rear and the engine knocked out) · leaders carry smoke · men who go down may be only wounded: a squadmate patches them up to 75%, and the HQ heals them fully · squads gain ranks from kills':k==='at'?'Two soldiers with a Javelin. 20 HP · 3.6 m/s · sees 500 m · fire-and-forget top attack out to 1000 m at tanks and jeeps your side can see · holds sight for a 3 s lock (lose sight and it starts again) · 30 damage whatever the tank\'s facing · 3 missiles, 1 back every 90 s in supply · hard to spot beyond 220 m until it fires':k==='art'?'25 HP · 2 m/s · 150–1000 m · 1 shell / 12 s · 16 shells · 40 m blast · fires only at what your troops can see':'35 HP · 10 m/s · 400 m (needs a spotter past 300 m) · 1 round / 8 s · stops to fire for accuracy · 24 rounds · HE out to 15 m · 3 AP hits kill a tank';}
 function buyRows(b,budget,prefix,n,compact){const left=budget-spentOf(b,n);
  return BUYS(n).map(k=>{const c=costOf(n,k);return`<div class="unitrow"><div class="row"><b>${k==='sq'?'Infantry squad':k==='tank'&&n===2?T.rtank.name:T[k].name}</b><span class="stats">${c} pts · ${k==='sq'?'circles':k==='art'?'square':k==='at'?'diamond':k==='jeep'?'bar':'triangle'}</span></div>
   ${compact?'':`<div class="stats">${tstats(k,n)}</div>`}
@@ -2099,7 +2154,7 @@ function renderPanel(){
   <h3>Selected</h3><div class="stats">${sel.length?`${sqLine}${sps.indiv.length?sps.indiv.length+' individually controlled soldier'+(sps.indiv.length===1?'':'s')+'<br>':''}Suppression ${Math.round(supAvg*100)}%<br>${c.inf} infantry · ${c.art} artillery · ${c.at} AT · ${c.tank} tank${c.tank===1?'':'s'}${c.jeep?' · '+c.jeep+' jeep'+(c.jeep===1?'':'s'):''} · ${Math.round(100*hp/mhp)}% strength · ${gar} in positions<br>Ammunition ${am}% · ${ins} of ${sel.length} in supply<div class="bar"><i style="width:${am}%;background:${am>50?'#7ed46b':am>25?'#e9c44a':'#e0533f'}"></i></div>`:'Nothing selected.'}</div>
   ${stanceUI(sps.squads)}${mineUI()}
   ${G.fireMode?'<p style="color:var(--acc)">Fire mission: click a target point for selected artillery. Esc cancels.</p>':''}
-  <h3>Squad drill</h3><div class="stats">Each fire team has an automatic rifleman (dark centre): short bursts, less accurate, heavy suppression. Soldiers throw grenades at enemies within 30 m, especially ones dug in or in buildings. Smoke blocks sight for 45 s. Squads march in a double column on roads, single file in woods and a wedge in the open. When they stop, each soldier takes the best cover nearby. In contact they bound: one fire team covers while the other moves. Heavy fire pins them down until it eases.</div>
+  <h3>Squad drill</h3><div class="stats">Each fire team has an automatic rifleman (dark centre): short bursts, less accurate, heavy suppression. Soldiers throw grenades at enemies within 30 m, especially ones dug in or in buildings. Each squad carries one AT4 for tanks within 300 m: it waits for a side or rear shot unless the tank is close. Smoke blocks sight for 45 s. Squads march in a double column on roads, single file in woods and a wedge in the open. When they stop, each soldier takes the best cover nearby. In contact they bound: one fire team covers while the other moves. Heavy fire pins them down until it eases.</div>
   <h3>Battle drills</h3><div class="stats">Right-click an enemy soldier or gun (or a building it holds) with squads selected to attack it. One squad: fire team A is the base of fire while the leader takes team B round the better-covered flank, then assaults. Several squads: the nearest fixes the enemy and the rest flank from alternating sides. Enemies in a building are grenaded, then cleared at close quarters, and the squad moves in. A squad moving in Normal stance does this by itself when it meets an enemy in its way that it can take on, then carries on to where you sent it. Squads not dug in move out of an artillery bracket.</div>
   <h3>Casualties, morale and experience</h3><div class="stats">A soldier who goes down is wounded rather than killed 40% of the time (red cross). He can't move; untreated he dies after 2 minutes. His squad halts and gives covering fire while a squadmate runs to him, drags him into cover if under fire, and patches him up to 75% health in 30 s. A squad that is assaulting, moving fast, bounding or falling back leaves its wounded and goes back for them (within 300 m) once it halts. Only time near your HQ, out of contact, heals men to 100%. With 5 of 9 out of action a squad is shaken: less accurate, easier to pin, and it may fall back when it meets the enemy. With 7 out it is broken and pulls back to the HQ on its own. A squad of 2 or fewer can merge into another (<kbd>M</kbd>). Squads earn ranks from kills: ${RANKS.slice(1).map(r=>r.name+' '+r.k).join(', ')}. Each rank shoots straighter, uses cover better, rallies faster and heals faster; Veterans and up stay hidden when still and silent.</div>
   <h3>Logistics</h3><div class="stats">${low} unit${low===1?'':'s'} low on ammunition · ${cut} out of supply. Ammo refills inside your supply network (<kbd>U</kbd> to view); units beyond it can't reload.</div>
@@ -2116,13 +2171,13 @@ const STANCES=[['normal','Normal','Bound under fire; attack and flank light resi
 function stanceUI(sqs){if(!sqs.length)return'';const cur=sqs.every(q=>q.stance===sqs[0].stance)?sqs[0].stance:null;
  const g=sqs.reduce((a,q)=>a+q.members.reduce((b,u)=>b+u.gren,0),0),sm=sqs.reduce((a,q)=>a+q.members.reduce((b,u)=>b+u.smoke,0),0);
  return`<h3>Squad stance <span class="stats">(<kbd>T</kbd> cycles)</span></h3><div class="row">${STANCES.map(([k,l,t])=>`<button data-stance="${k}" class="${cur===k?'on':''}" title="${t}">${l}</button>`).join('')}</div>
- <p class="stats">${cur?STANCES.find(x=>x[0]===cur)[2]+'.':'Mixed stances.'} ${g} hand grenades · ${sm} smoke.</p>${G.phase==='battle'?`<div class="row"><button id="smk" ${sm?'':'disabled'}>Throw smoke <kbd>K</kbd></button>${sqs.some(q=>q.members.length<=MORALE.merge)?'<button id="mrg" title="Squads of 2 or fewer walk over and join the nearest squad with room (another selected squad first)">Merge <kbd>M</kbd></button>':''}</div>`:''}
+ <p class="stats">${cur?STANCES.find(x=>x[0]===cur)[2]+'.':'Mixed stances.'} ${g} hand grenades · ${sm} smoke · ${sqs.filter(q=>q.at4>0).length}/${sqs.length} AT4.</p>${G.phase==='battle'?`<div class="row"><button id="smk" ${sm?'':'disabled'}>Throw smoke <kbd>K</kbd></button>${sqs.some(q=>q.members.length<=MORALE.merge)?'<button id="mrg" title="Squads of 2 or fewer walk over and join the nearest squad with room (another selected squad first)">Merge <kbd>M</kbd></button>':''}</div>`:''}
  ${expLine(sqs)}`;}
 function expLine(sqs){if(!sqs.length)return'';const k=sqs.reduce((a,q)=>a+q.kills,0),r=Math.max(...sqs.map(q=>q.rank)),nx=sqs.length===1&&r<RANKS.length-1?` · next rank at ${RANKS[r+1].k}`:'';
  return`<p class="stats">Experience: ${sqs.length===1?RANKS[r].name+' · '+(Math.round(k*10)/10)+' kills'+nx:'best '+RANKS[r].name}${r?` · +${Math.round((RANKS[r].acc-1)*100)}% accuracy, ${Math.round((1-RANKS[r].cover)*100)}% of hits shrugged off when still${RANKS[r].conceal<999?', hidden beyond '+RANKS[r].conceal+' m when still and silent':''}`:''}</p>`;}
 function setStance(k){for(const sq of splitSel(selUnits()).squads){sq.stance=k;sq.sprung=false;}panelDirty=true;}
 function smokeSel(){let n=0;for(const sq of splitSel(selUnits()).squads)if(popSmoke(sq,threatDir(sq.n,sq.members[0],sq.hd)))n++;if(n)log(`${n} squad${n===1?'':'s'} threw smoke.`,G.player);panelDirty=true;}
-function countStr(n){const c={inf:0,art:0,tank:0,at:0,jeep:0};G.units.forEach(u=>{if(u.nation===n)c[u.type]++;});return`${c.inf} infantry · ${n===2?'':c.art+' artillery · '}${c.at} AT gun${c.at===1?'':'s'} · ${c.tank} tank${c.tank===1?'':'s'}${n===2?` · ${c.jeep} recon jeep${c.jeep===1?'':'s'}`:''}`;}
+function countStr(n){const c={inf:0,art:0,tank:0,at:0,jeep:0};G.units.forEach(u=>{if(u.nation===n)c[u.type]++;});return`${c.inf} infantry · ${n===2?'':c.art+' artillery · '}${c.at} Javelin team${c.at===1?'':'s'} · ${c.tank} tank${c.tank===1?'':'s'}${n===2?` · ${c.jeep} recon jeep${c.jeep===1?'':'s'}`:''}`;}
 function callUI(n){const left=G.pts[n]-spentOf(G.call,n),land=[0,0,0];for(let i=0;i<GX*GY;i++)land[G.owner[i]]++;const tot=[0,1,2].filter(k=>G.alive[k]).reduce((a,k)=>a+land[k],0)||1;
  return`<h3>Reinforcements</h3><div class="pts">${Math.floor(G.pts[n])} <span style="font-size:14px;color:var(--muted)">points</span></div>
  <div class="stats">Every ${INCOME.every/60} min ${INCOME.pool} points are shared by land held: you hold ${Math.round(100*land[n]/tot)}% (about +${Math.round(INCOME.pool*land[n]/tot)}). Taking a nation's last HQ pays ${BONUS}. Units arrive at your HQ.</div>
@@ -2196,7 +2251,7 @@ const manBones=(h,par,y,sc)=>[[par,0,y,0,sc],[h,0,.1,0],[h+1,.01,.6,0],[h+1,0,.4
 const CREW_SC=1.2; // gun models are drawn smaller than infantry (MSCALE), so crews are scaled up to match soldiers
 const SKEL={inf:[[-1,0,0,0],...manBones(1,0,.95,1)],
  tank:[[-1,0,0,0],[0,0,0,0],[1,.2,2.02,0],[2,1.25,.42,0],[3,.2,0,0],[1,0,0,0],[1,0,0,0]],
- at:[[-1,0,0,0],[0,0,0,0],...manBones(2,1,0,CREW_SC),...manBones(14,1,0,CREW_SC),...manBones(26,1,0,CREW_SC)],
+ at:[[-1,0,0,0],[0,0,0,0],...manBones(2,1,0,CREW_SC),...manBones(14,1,0,CREW_SC)], // v30: Javelin team, gunner + assistant
  art:[[-1,0,0,0],[0,0,0,0],[1,.15,1.2,0],[2,0,0,0],...manBones(4,1,0,CREW_SC),...manBones(16,1,0,CREW_SC),...manBones(28,1,0,CREW_SC),...manBones(40,1,0,CREW_SC)]};
 const NB=64,ANIM={rx:new Float32Array(NB),ry:new Float32Array(NB),rz:new Float32Array(NB),tx:new Float32Array(NB),ty:new Float32Array(NB),tz:new Float32Array(NB)};
 // Poses one figure whose hips are bone h. st: wounded | prone | walk | run | kneel | kneelfire | ease | push | gunner | load | duck | spot
@@ -2220,6 +2275,7 @@ function poseMan(A,h,st,ph,kick,sw){
   s(9,20+sn*18);s(11,20-sn*18);s(10,-35-Math.max(0,-cs)*25);s(12,-35-Math.max(0,cs)*25);s(4,72,-8);s(5,14);s(7,72,8);s(8,14);s(6,-150);return;}
  if(st==='window'||st==='winfire'){A.rz[h+1]=st==='winfire'?-30+kick*6:-28;s(3,18);s(9,2);s(11,-2);s(10,-2);s(12,-2);            // standing at the sill
   if(st==='winfire')aim();else{s(4,45,-10);s(5,60);s(7,55,14);s(8,50);s(6,-75,8);}return;}
+ if(st==='jav'){kneel();A.rz[h+1]=-4+kick*8;s(3,-6);s(4,72,-10);s(5,40);s(7,88,14);s(8,22);s(6,-90);return;} // kneeling, launcher on the right shoulder, eye to the sight
  if(st==='kneel'){kneel();A.rz[h+1]=-6;s(4,22,-10);s(5,78);s(7,38,14);s(8,62);s(6,-58,8);return;}
  if(st==='gunner'){kneel();A.rz[h+1]=-12+kick*8;s(4,62,-8);s(5,28);s(7,62,8);s(8,28);s(3,-10);return;}       // hands on the elevation and traverse wheels
  if(st==='load'){A.ty[h]-=.12;A.rz[h+1]=-20-sw*15;const a=30+sw*60;s(4,a,-14);s(5,70-sw*40);s(7,a,14);s(8,70-sw*40);s(9,10);s(11,-6);s(10,-18);s(12,-18);return;} // crouched, swinging a round into the breech
@@ -2257,7 +2313,12 @@ function poseGun(u,A){
   if(dep&&kick>.2&&st!=='gunner'&&st!=='spot')st='duck';else if(st==='load'&&!loading)st='kneel';
   key+=st;poseMan(A,h,st,u._od*3.2+i*1.3,kick,sw);A.ty[h]=.95*CREW_SC+(A.ty[h]-.95*CREW_SC)*CREW_SC;});u._pk=key;
 }
-const POSE={inf:poseInf,tank:poseTank,at:poseGun,art:poseGun};
+// v30 Javelin team: gunner in front with the launcher, assistant gunner a pace behind and to his left, both walk like infantry
+const JAVPOS={dep:[[0,0,0,'jav'],[-1.3,-1.4,-.3,'kneel']],mov:[[0,0,0],[-2.6,-.9,0]]};
+function poseJav(u,A){const t=TU(u),dep=!(u.moving||u.deployT<t.deploy),rc=G.time-u.firedT,kick=rc>=0&&rc<.5?(rc<.05?rc/.05:1-(rc-.05)/.45):0;let key=dep?'D':'M';
+ [2,14].forEach((h,i)=>{const p=(dep?JAVPOS.dep:JAVPOS.mov)[i];A.tx[h]=p[0];A.tz[h]=p[1];A.ry[h]=p[2];A.ty[h]=.95*CREW_SC;
+  const st=u.moving?'walk':dep?p[3]:'kneel';key+=st;poseMan(A,h,st,u._od*3.2/CREW_SC+i*2.1,kick,0);A.ty[h]=.95*CREW_SC+(A.ty[h]-.95*CREW_SC)*CREW_SC;});u._pk=key;}
+const POSE={inf:poseInf,tank:poseTank,at:poseJav,art:poseGun};
 // v25: when a figure changes stance (walk to kneel, stand to prone, a crew limbering up) its limbs move to the new pose over POSE_BLEND seconds
 // instead of snapping. The pose it was in at the change is frozen and cross-faded into the live pose, so strides and recoil keep their timing.
 const POSE_BLEND=.3,PK=['rx','ry','rz','tx','ty','tz'];
@@ -2351,30 +2412,12 @@ function makeModels(){
    B(3,box,'nat2',[.1,0,0],Z,[.35,.5,.7],0,'camo'),
    B(4,cyl,'#3a3a32',[1.6,0,0],[0,0,-H],[.1,3.2,.1]),B(4,cyl,'#3a3a32',[.45,0,0],[0,0,-H],[.14,.8,.14]),B(4,box,'#2f2f29',[3.3,0,0],Z,[.28,.22,.24]),B(4,box,'#1b1b18',[3.3,0,0],Z,[.2,.24,.27]),
    B(4,box,'#ffc060',[3.7,0,0],Z,[.6,.45,.45],u=>G.time-u.firedT<.08)],
-  at:[ // PaK 40 style, detailed (crew and turning wheels added in v15): tyred wheels with painted rims, axle, cradle, recoil cylinders, spaced V-shield with bevelled top and apron,
-       // tapered barrel with muzzle brake (barrel group recoils on firing), sight; trails spread with spades when emplaced, closed with lunette when towed
-   P(cyl,'#24241f',[0,.45,-.92],[H,0,0],[.45,.2,.45]),P(cyl,'#24241f',[0,.45,.92],[H,0,0],[.45,.2,.45]),
-   P(cyl,'dark',[0,.45,-.93],[H,0,0],[.3,.22,.3]),P(cyl,'dark',[0,.45,.93],[H,0,0],[.3,.22,.3]),
-   P(cyl,'#4a4a42',[0,.45,-1.03],[H,0,0],[.1,.06,.1]),P(cyl,'#4a4a42',[0,.45,1.03],[H,0,0],[.1,.06,.1]),
-   P(cyl,'#2e2e28',[0,.45,0],[H,0,0],[.06,1.8,.06]),
-   P(box,'nat2',[.12,.7,0],Z,[1.1,.28,.42]),P(box,'nat2',[-.1,.55,0],Z,[.5,.25,.6]),
-   P(cyl,'#3a3a32',[.8,.81,-.09],[0,0,-H],[.065,1.4,.065]),P(cyl,'#3a3a32',[.8,.81,.09],[0,0,-H],[.065,1.4,.065]),
-   P(box,'nat',[.4,.92,-.52],[0,.2,.15],[.06,.8,.98]),P(box,'nat',[.4,.92,.52],[0,-.2,.15],[.06,.8,.98]),
-   P(box,'nat2',[.3,1.38,-.5],[0,.2,.7],[.06,.2,.94]),P(box,'nat2',[.3,1.38,.5],[0,-.2,.7],[.06,.2,.94]),
-   P(box,'nat2',[.5,.3,0],[0,0,.1],[.06,.32,1.6]),
-   P(box,'#1d1d1a',[.08,1.18,-.3],Z,[.28,.12,.1]),
-   P(box,'#2f2f29',[-.32,.95,0],Z,[.5,.32,.32],null,1),
-   P(tcyl,'#3a3a32',[.9,.95,0],[0,0,-H],[.115,1.8,.115],null,1),P(cyl,'#3a3a32',[2.9,.95,0],[0,0,-H],[.075,2.2,.075],null,1),
-   P(cyl,'#2a2a25',[4.12,.95,0],[0,0,-H],[.12,.36,.12],null,1),P(box,'#2a2a25',[4.0,.95,0],Z,[.05,.3,.34],null,1),P(box,'#2a2a25',[4.24,.95,0],Z,[.05,.3,.34],null,1),
-   P(box,'dark',[-1.45,.3,-.55],[0,-.38,.1],[2.6,.14,.16],deployed),P(box,'dark',[-1.45,.3,.55],[0,.38,.1],[2.6,.14,.16],deployed),
-   P(box,'dark',[-2.7,.1,-1.04],[0,-.38,.25],[.06,.3,.34],deployed),P(box,'dark',[-2.7,.1,1.04],[0,.38,.25],[.06,.3,.34],deployed),
-   P(box,'dark',[-1.45,.3,-.12],[0,.05,.1],[2.6,.14,.16],u=>!deployed(u)),P(box,'dark',[-1.45,.3,.12],[0,-.05,.1],[2.6,.14,.16],u=>!deployed(u)),
-   P(cyl,'#2e2e28',[-2.85,.18,0],Z,[.14,.06,.14],u=>!deployed(u)),
-   // wheel lug nuts turn as the gun is towed; three-man crew (gunner, loader, ammo bearer) with a round in the loader's hands
-   W([[0,.45,-1.03],[0,.45,1.03]],.45,box,'#55544a',...[0,1,2,3,4].flatMap(k=>[[[Math.cos(k*1.257)*.17,Math.sin(k*1.257)*.17,.07],[0,0,k*1.257],[.05,.05,.03]],[[Math.cos(k*1.257)*.17,Math.sin(k*1.257)*.17,-.07],[0,0,k*1.257],[.05,.05,.03]]])),
-   ...MAN(2,false),...MAN(14,false,u=>crewUp(u,1,3)),...MAN(26,false,u=>crewUp(u,2,3)),
-   B(18,cyl,'#b08d3c',[0,-.3,-.22],[H,0,0],[.06,.5,.06],u=>{const c=(G.time-u.firedT)/T.at.reload;return crewUp(u,1,3)&&!u.moving&&c>.15&&c<.55;}),
-   B(1,box,'#4a4232',[-1.6,.12,1.6],[0,.4,0],[.7,.24,.4],deployed),B(1,box,'#4a4232',[-1.75,.36,1.62],[0,.5,0],[.7,.24,.4],deployed)],
+  at:[ // v30 Javelin team: gunner with the launch tube and command launch unit on his shoulder (on his back on the move), assistant with a rifle and a spare tube
+   ...MAN(2,false),...MAN(14,true,u=>u.hp>u.maxHp/2).slice(0,-1),
+   B(3,cyl,'#4f5640',[.12,.5,.21],[0,0,-H],[.075,1.2,.075],u=>!u.moving),B(3,box,'#2c2f28',[.3,.52,.07],Z,[.26,.18,.2],u=>!u.moving),
+   B(3,cyl,'#2c2f28',[.68,.5,.21],[0,0,-H],[.09,.08,.09],u=>!u.moving),B(3,cyl,'#2c2f28',[-.48,.5,.21],[0,0,-H],[.09,.08,.09],u=>!u.moving),
+   B(3,cyl,'#4f5640',[-.24,.32,0],[.5,0,0],[.075,1.2,.075],u=>u.moving),
+   B(15,cyl,'#4f5640',[-.24,.32,0],[-.5,0,0],[.075,1.2,.075],u=>u.hp>u.maxHp/2&&u.ammo>1)],
   art:[ // 105 mm field howitzer (v15): spoked wheels that turn when towed, axle, saddle, double shield with apron, cradle with recuperator,
        // barrel that elevates by range once emplaced (bone 2) and recoils with a flash (bone 3); split trails with spades; four-man crew
    W([[0,.7,-1.08],[0,.7,1.08]],.7,cyl,'#222',[[0,0,0],[H,0,0],[.7,.18,.7]]),W([[0,.7,-1.08],[0,.7,1.08]],.7,cyl,'dark',[[0,0,0],[H,0,0],[.56,.2,.56]]),
@@ -2883,7 +2926,8 @@ function badge(x,y,n,c){ctx.font='700 11px "IBM Plex Sans",sans-serif';ctx.textA
  ctx.beginPath();ctx.rect(x-w/2,y-8,w,16);ctx.fill();ctx.stroke();ctx.fillStyle='#111';ctx.fillText('×'+c,x,y+.5);ctx.textBaseline='alphabetic';}
 function shellPos(p,f){const L=Math.hypot(p.x-p.sx,p.y-p.sy),x=p.sx+(p.x-p.sx)*f,y=p.sy+(p.y-p.sy)*f;
  if(p.kind==='art')return{x,y,h:Math.sin(Math.PI*f)*Math.min(mode3d?160:90,L*(mode3d?.3:.15))+3};
- if(p.kind==='gren'||p.kind==='smoke'||p.kind==='atg'){const ff=Math.min(1,f*(p.kind==='atg'?1:2.2));return{x:p.sx+(p.x-p.sx)*ff,y:p.sy+(p.y-p.sy)*ff,h:1.5+Math.sin(Math.PI*ff)*(p.kind==='atg'?6:8)};}
+ if(p.kind==='jav'){const c=Math.min(1,f*1.6),dv=Math.max(0,(f-.55)/.45);return{x,y,h:1.5+Math.min(mode3d?150:70,L*(mode3d?.2:.1))*(f<.55?Math.sin(c*Math.PI/2):1-dv*dv)};} // climbs, then dives on the roof
+ if(p.kind==='gren'||p.kind==='smoke'){const ff=Math.min(1,f*2.2);return{x:p.sx+(p.x-p.sx)*ff,y:p.sy+(p.y-p.sy)*ff,h:1.5+Math.sin(Math.PI*ff)*8};}
  return{x,y,h:2.5};}
 function projScreen(q){const r=proj(q.x,q.y,mode3d?q.h:0);if(!mode3d)r.y-=q.h*cam.s*.6;return r;}
 function drawProjectiles(){const bat=isBat();
@@ -2894,8 +2938,9 @@ function drawProjectiles(){const bat=isBat();
    ctx.save();ctx.translate(a.x,a.y);ctx.rotate(ang);ctx.scale(.7,.7);
    ctx.fillStyle='#5f5e48';ctx.beginPath();ctx.moveTo(-7,-2.2);ctx.lineTo(2,-2.2);ctx.quadraticCurveTo(7,-1.8,9.5,0);ctx.quadraticCurveTo(7,1.8,2,2.2);ctx.lineTo(-7,2.2);ctx.closePath();ctx.fill();
    ctx.restore();}
-  else if(p.kind==='tank'||p.kind==='atgun'){const b=projScreen(shellPos(p,Math.max(0,f-.15)));ctx.strokeStyle=p.kind==='atgun'?'rgba(255,190,120,.95)':'rgba(255,224,138,.95)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(a.x,a.y);ctx.stroke();}
-  else{ctx.fillStyle=p.kind==='gren'?'#1c1c1c':p.kind==='atg'?'#3b3a26':'#e0e0e0';ctx.beginPath();ctx.arc(a.x,a.y,p.kind==='atg'?2.7:2,0,6.283);ctx.fill();}}}
+  else if(p.kind==='jav'){const b=projScreen(shellPos(p,Math.max(0,f-.04)));ctx.strokeStyle='rgba(235,235,225,.55)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(a.x,a.y);ctx.stroke();ctx.fillStyle='#ffcf7a';ctx.beginPath();ctx.arc(a.x,a.y,2.4,0,6.283);ctx.fill();}
+  else if(p.kind==='tank'||p.kind==='at4'){const b=projScreen(shellPos(p,Math.max(0,f-.15)));ctx.strokeStyle=p.kind==='at4'?'rgba(255,190,120,.95)':'rgba(255,224,138,.95)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(a.x,a.y);ctx.stroke();}
+  else{ctx.fillStyle=p.kind==='gren'?'#1c1c1c':'#e0e0e0';ctx.beginPath();ctx.arc(a.x,a.y,2,0,6.283);ctx.fill();}}}
 const PUFFS=[[0,0,1],[.45,.2,.7],[-.4,.3,.75],[.1,-.45,.7],[-.35,-.3,.6],[.5,-.35,.55]];
 const smokeA=c=>Math.min(1,c.age/2)*Math.min(1,(c.life-c.age)/6);
 function drawSmoke2D(){for(const c of G.smoke){const a=smokeA(c);for(const[ox,oy,k]of PUFFS){ctx.fillStyle=`rgba(214,214,208,${.42*a})`;ctx.beginPath();ctx.arc(c.x+ox*c.r,c.y+oy*c.r,c.r*.62*k+c.age*.05,0,6.283);ctx.fill();}}}
