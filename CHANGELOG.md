@@ -1,5 +1,14 @@
 # Changelog
 
+## v25: Smoother movement and animation
+- **Vehicles steer:** tanks, jeeps and guns now turn at a realistic rate and drive the way they face. Tanks and guns stop and turn on the spot for sharp turns; jeeps swing round in an arc.
+- **Acceleration and braking:** units pull away and slow into their stop instead of starting and stopping dead. Tanks take about 2.5 s to reach full speed.
+- **Giving way:** vehicles fall in behind friendly vehicles going their way and steer round stopped or oncoming ones, so columns no longer lock up at fords, streets and head-on meetings.
+- **Snags fixed:** a unit caught on a building plans a fresh route from where it stands, and a bug that fired chains of sidesteps after each waypoint is gone. In testing this freed a squad and a tank that used to stay stuck in town.
+- **Formations wheel** round corners instead of snapping.
+- **Animation:** soldiers and crews blend between poses (walk, kneel, prone, push, load) over 0.3 s; the wounded fall over instead of appearing on the ground; vehicles and guns tilt with the slope, squat when pulling away, dip when braking and rock when firing; jeeps roll out of turns and running soldiers lean into them.
+- The AI uses all of this automatically, since it is how every unit moves.
+
 ## v24.2: 30-second IED option
 - **IED timer** choices are now 7, 8, 9, 10 or 30 s. AI jeeps use the 30 s fuse on enemies further off and when attackers close on their HQ.
 
