@@ -1,4 +1,4 @@
-# Frontlines: Fog of War — design reference (v23)
+# Frontlines: Fog of War — design reference (v24)
 
 This document records every rule and number currently in `frontlines.html`. Distances are in metres, times in seconds and damage in hit points (HP).
 
@@ -16,9 +16,8 @@ The original specification came from the designer. Everything marked *(default)*
   - An HQ cell takes 20 s.
   - Progress decays when the cell is contested or empty.
 - **HQs stay on the map.** Whoever holds an HQ draws supply from it and must defend it.
-- **Elimination:** a nation is eliminated when it holds no HQs. Its remaining units surrender. The captor gets all its land, trenches and forts, plus a **500-point bounty**.
-  - The player spends the bounty during an automatic pause. Reinforcements arrive at the player's HQ.
-- **Defeat:** you lose immediately if your last unit dies.
+- **Elimination:** a nation is eliminated when it holds no HQs. Its remaining units surrender. The captor gets all its land, trenches and forts, plus a **500-point bounty** added to its points (§1a). The game no longer pauses for it *(v24)*.
+- **Defeat:** you lose immediately if your last unit dies (units you could still call in don't count).
 - **Win:** be the last nation standing.
 
 ### Terrain effects
@@ -39,6 +38,15 @@ The original specification came from the designer. Everything marked *(default)*
 **Height advantage:** hit chance × (1 + Δheight / 100), capped at ±15%.
 
 ---
+
+### 1a. Points, territory income and reinforcements *(v24; the 100 / 2 min / 500 / 1,500 figures are the designer's, the rest default)*
+
+- **Starting points:** North and South 1,000, **Rebels 1,500**. Points not spent at requisition carry into the battle.
+- **Income:** every **2 minutes** of battle (first payout at 2:00) a pool of **100 points** is shared among the nations still alive, in proportion to the land (100 m cells) each holds. Holding 40% of the land pays 40 points. Eliminated nations' land belongs to whoever took it, so it counts for them.
+- **HQ bounty:** eliminating a nation still pays **500 points** on top.
+- **Call-ins:** any commander, human or AI, can spend points at any time during the battle on the units its nation can buy at the normal prices. They appear at once near its HQ (its own HQ if it still holds it, else another it holds). Nobody can go below 0 points.
+- **Player:** the Command panel has a Reinforcements section with your points, your share of the land and the next payout, and a call-in list. The top bar shows your points and a countdown to the next income.
+- **AI:** see §8.
 
 ## 2. Line of sight and fog of war
 
@@ -65,16 +73,17 @@ The original specification came from the designer. Everything marked *(default)*
 
 ## 3. Units
 
-| | Infantry squad | AT gun | Artillery | Tank |
-|---|---|---|---|---|
-| Cost | **25 per 9-soldier squad** | **40** | **100** | **150** |
-| HP | 10 each | 25 | 25 | 35 |
-| Speed | 4 m/s | 1.5 m/s | 2 m/s | 10 m/s (2.5× infantry) |
-| Range | 300 m | 500 m | 150–1000 m | 400 m |
-| Reload | 6 s (rifle) | 6 s | 12 s | 8 s |
-| Set-up after moving | — | 6 s | 5 s | — |
-| Ammunition | 40 rounds (AR: 250) | 30 | 16 | 24 |
-| 2D symbol | circle (AR: dark centre) | diamond with barrel | square | triangle |
+| | Infantry squad | AT gun | Artillery | Tank | Rebel light tank *(v24)* | Recon jeep *(v24, Rebels only)* |
+|---|---|---|---|---|---|---|
+| Cost | **25 per 9-soldier squad** | **40** | **100** (not Rebels) | **150** | 110 | 40 |
+| HP | 10 each | 25 | 25 | 35 | 26 | 15 |
+| Speed | 4 m/s (Rebels 4.6) | 1.5 m/s | 2 m/s | 10 m/s (2.5× infantry) | 7.5 m/s | 16 m/s |
+| Range | 300 m | 500 m | 150–1000 m | 400 m | 300 m | 300 m (MG) |
+| Sight | 300 m | 250 m | 250 m | 300 m | 225 m | 420 m |
+| Reload | 6 s (rifle) | 6 s | 12 s | 8 s | 10.7 s | MG: 8-round burst / 3 s |
+| Set-up after moving | — | 6 s | 5 s | — | — | — |
+| Ammunition | 40 rounds (AR: 250) | 30 | 16 | 24 | 18 | 600 MG rounds |
+| 2D symbol | circle (AR: dark centre) | diamond with barrel | square | triangle | triangle | short bar |
 
 ### Infantry rifle (original spec)
 
@@ -132,6 +141,25 @@ The original specification came from the designer. Everything marked *(default)*
 - **Scatter:** σ = 5 m + 3% of range *(default)*.
 - **Flight time:** 1.5 s + distance / 250.
 - **Targeting:** automatically aims at the densest visible enemy cluster (tanks weigh 3, artillery 2.5, infantry 1), or at a fire-mission point.
+
+### Rebels *(v24, designer's spec; exact numbers default)*
+
+- **No artillery.** The Rebels can't buy it, and their AI mixes have none.
+- **Light tanks:** every stat 25% worse than a normal tank: HP 26, speed 7.5 m/s, range 300 m, sight 225 m, one round per 10.7 s (25% slower fire), 18 rounds, hit chance × 0.75, AP and HE damage × 0.75, MG hit chance × 0.75. Cost also 25% lower (110, rounded). In a staged test (30 runs) a light tank never beat a normal tank one-on-one at 220 m.
+- **Infantry:** 15% faster (4.6 m/s).
+- **Start with 1,500 points.**
+- **Landmines** for every Rebel squad (2 each) and **recon jeeps** that carry landmines and timed IEDs (§3a).
+
+### 3a. Recon jeeps, landmines and IEDs *(v24, all numbers default)*
+
+- **Recon jeep:** fast, open-topped, 15 HP (two or three rifle hits). Its pintle MG works like a tank MG (8-round bursts every 3 s to 300 m, 30% of rifle accuracy) but fires all round; it can't hurt tanks. Sees 420 m and is good at spotting mines. Slow in woods (× 0.5), needs bridges or fords for rivers like other vehicles. Carries **3 landmines and 2 IEDs**.
+- **Planting:** select Rebel squads or jeeps and press **B** (mine) or **J** (IED), or use the panel buttons. The squad or jeep halts and plants in **4 s**: a squad's leader plants 3 m in front of himself, a jeep drops it 5 m behind. A new move order cancels it. Before the battle squads can lay mines instantly, inside your own land; IEDs only once the battle starts.
+- **Landmine:** arms 3 s after planting, then goes off under the first enemy to **move** within 2.5 m (men) or 4 m (vehicles). A tank loses its tracks (half speed) and takes 12 damage; a jeep or gun takes 20 (a jeep dies); men take 10 within 2.5 m and 5 out to 6 m; suppression out to 15 m. At most **40 mines** per nation in the ground at once.
+- **IED:** goes off when its timer runs out, **10 s to 2 minutes** in 10 s steps (set with − / + in the panel, 60 s to start). The blast is the same as an artillery shell (40 m, damages buildings), and a tank within 8 m also takes 20 damage and loses its tracks.
+- **Spotting:** once a second each enemy close to a mine or IED may spot it: men within 8 m 6% a second, recon jeeps within 25 m 15%, other vehicles within 6 m 3%. A nation that has spotted a mine marks it and steps round it from then on (it no longer goes off for them). Spotting an IED shows it but doesn't stop it.
+- **Restocking:** near (within 350 m of) an HQ the Rebels hold, each squad regains a mine every 45 s (up to 2) and each jeep a mine every 45 s (up to 3) and an IED every 90 s (up to 2).
+- **Seen by:** your own mines and IEDs show to you (an IED with its countdown); enemy ones only once spotted, with a red cross.
+- **Staged tests (30 runs each):** a tank driving over a mine: always tracked, 35 → 23 HP. A squad marching through 3 mines 10 m apart: 1.6 go off, 1.2 men down, 0.7 spotted. A jeep driving over one: destroyed 73% of the time (otherwise it spotted it). An AI jeep facing a squad and a tank marching at it from 350 m: plants an IED, the nearest man is 6.5 m from the blast on average, 2.3 men down and 0.6 wounded.
 
 ### Tank (original spec)
 
@@ -470,6 +498,14 @@ After the position is taken it carries on to where it was sent. If the enemy is 
 
 - **Facing** *(v17)*: every 2 s, AI units holding a position (idle squads, AT guns, tanks) face the nearest enemy they can see within 700 m, else the HQ they are attacking or the nearest enemy HQ. Tanks face enemy armour first.
 
+- **Spending points** *(v24)*: every 2 s the AI buys toward its army mix, picking the unit type it is furthest below its mix on (by points). It saves up for an expensive unit, except that with enemies near one of its HQs it buys squads at once, and with more enemy tanks in sight than its own AT guns and tanks it buys AT guns. New squads and tanks join the attack group (they head for its staging point or target); AT guns dig in at its HQ; artillery sits behind its HQ; jeeps go on recon.
+- **Rebel mixes** *(v24, about 1,500 points, no artillery)*: Guerrilla (2 light tanks, 4 AT guns, 6 jeeps, 35 squads), Raiders (4, 3, 10, 21), Hold the Line (3, 7, 4, 29).
+- **Mines** *(v24)*: before the battle each Rebel trench squad lays one mine 50–140 m in front of the trench line (roads preferred). In battle, squads holding a position lay their other mine where they stand, one per squad per minute, until the nation has 36 down.
+- **Recon jeeps** *(v24)*: each AI jeep
+  - lays its mines on the roads an enemy would take to reach the Rebel HQ (half to four-fifths of the way from an enemy HQ), away from enemies it can see;
+  - plants an IED in the path of enemies coming at it (men in a group first, then tanks), timing the fuse from how fast they have been closing since it first saw them, then drives off;
+  - plants an IED with a 45 s fuse 40 m out from an HQ it holds when 3 or more enemies are within 350 m of it;
+  - drives away from enemies within 160 m, goes home to restock when empty or below half health, and otherwise scouts 250 m ahead of the attack's staging point.
 - **Army mixes** (about 1,000 points each):
 
   | Mix | Artillery | Tanks | AT guns | Squads |
