@@ -1,4 +1,4 @@
-# Frontlines: Fog of War — design reference (v24)
+# Frontlines: Fog of War — design reference (v25)
 
 This document records every rule and number currently in `frontlines.html`. Distances are in metres, times in seconds and damage in hit points (HP).
 
@@ -191,6 +191,8 @@ The original specification came from the designer. Everything marked *(default)*
 - **Artillery:** a 105 mm field howitzer: spoked wheels (eight spokes, tyre, hub) that turn as it moves, axle and saddle, a double shield with bevelled top and apron, cradle with recuperator, a long barrel with breech and muzzle. Emplaced, the split trails spread with spades and ammo crates and shells lie behind; moving, the trails close with a towing eye. The barrel elevates with the range of the last target, from 15° up to 60° (18° + 42° per km), turning at 15° a second (4° while moving), recoils 0.7 m and shows a muzzle flash.
 - **Artillery crew:** four soldiers: gunner at the sight, loader with a shell, ammo bearer kneeling by the crates and a spotter standing off to the side with binoculars. They duck when the gun fires and push it when it moves.
 - **Crew losses:** crews thin out as the gun takes damage. With n crew, crewman i (counting from 0) stays while HP is above i/(n+0.5) of maximum: an AT gun loses its ammo bearer below about 57% and its loader below about 29%; the gunner stays until the gun is destroyed.
+- **Smooth transitions** *(v25)*: when a soldier or gun crew changes stance (walking to kneeling, running to prone, a crew limbering up or emplacing), the limbs move into the new pose over 0.3 s instead of snapping. A man who is wounded falls over in 0.55 s instead of appearing on his side.
+- **Vehicles on the ground** *(v25)*: tanks, jeeps and guns pitch and roll with the slope under them (at most 26° pitch and 20° roll). Tanks and jeeps squat back as they pull away and dip their nose when they brake; a tank's hull rocks back when its gun fires; jeeps roll out of a turn and running soldiers lean into one. All of it eases in over a fraction of a second. Cosmetic only.
 - **Detail at a distance:** small parts (pouches, straps, hands, wheel bolts, track cleats and similar) are drawn only when the camera is closer than 600 m.
 
 ### Uniforms, camouflage and unit size *(v23, all colours default)*
@@ -391,7 +393,7 @@ Each soldier has suppression from 0 to 1. It decays 0.1 per second (faster with 
 - **Order:** with units selected, hold the right mouse button on the destination and drag the way they should face, then release. An arrow, the frontage line and a tick for each unit's spot show while dragging. A drag shorter than 14 screen pixels is an ordinary right-click (move, or focus fire on an enemy). Works in the build phase too, where units are placed at once already facing.
 - **Layout:** the selection forms a line across the facing, centred on the click, in the left-to-right order the units stand now: squads 40 m apart, tanks 20 m, AT guns and artillery 18 m, single soldiers 8 m.
 - **Squads:** on arrival each soldier takes cover spread across the ordered front (the facing replaces the nearest-threat direction that is used otherwise) and turns to face it.
-- **Turning speed:** soldiers 230°/s, tank hull 46°/s (half with wrecked tracks), tank turret 40°/s, AT gun 29°/s, artillery 20°/s.
+- **Turning speed (standing):** soldiers 230°/s, tank hull 46°/s (half with wrecked tracks), tank turret 40°/s, AT gun 29°/s, artillery 20°/s.
 - **Firing arcs:** an idle soldier fires within 60° of where he faces; outside it he turns first (about half a second at worst). Moving soldiers fire in any direction. AT gun ±30°. A tank's turret must be within 3° of the target. Artillery fires in any direction.
 - **Tank armour:** hits from within 45° of the hull's front × 0.75, from the side × 1, from within 45° of the rear × 1.5. AP: 4 hits kill from the front, 3 from the side, 2 from the rear. AT gun: 3, 2, 2. AT grenades: 4, 3, 2.
 - **AT gun shield:** small-arms hits from within 45° of the way the gun points do half damage.
@@ -486,7 +488,15 @@ After the position is taken it carries on to where it was sent. If the enemy is 
 - **Method:** A* on a 20 m grid, with costs from roads, woods (by unit type), slope, rubble and water. A cell with buildings on half of it is blocked unless a road runs through it; deep water is blocked for vehicles.
 - **Short moves** *(v21)*: a move under 140 m goes straight unless a house is in the way, in which case it is routed too.
 - **Snags** *(v21)*: a unit that makes no progress toward its next point for 2 s steps 8–15 m to one side (alternating sides) and carries on.
+- **Snags, re-planned** *(v25)*: a unit that is snagged with more than one point still to go first plans a fresh route from where it stands (at most once every 8 s), and only sidesteps if that does not help. Before v25 a stale distance could also fire a chain of sidesteps right after each waypoint; that is fixed.
 - **Smoothing:** a straight leg is accepted whenever it costs no more than 4% over the grid route.
+- **Steering, acceleration and braking** *(v25, all numbers default)*:
+  - Tanks, jeeps and guns move the way they face and turn at a limited rate while moving: tank 43°/s (half with wrecked tracks), jeep 92°/s, AT gun 69°/s, artillery 57°/s. They slow with the cosine of the turn still to make. A tank or gun facing more than about 57° (tank) or 69° (guns) off its route stops and turns on the spot; a jeep cannot, so it keeps rolling at 35% speed through the turn.
+  - Soldiers turn their body at 460°/s but walk straight to their point, so infantry timing is unchanged.
+  - Everyone accelerates and brakes: tanks reach full speed in 2.5 s and lose it in under 1 s, jeeps 1.7 s, guns 1 s, soldiers 0.2 s. Units ease off over the last 22 m (tank), 26 m (jeep), 3 m (gun) or 2 m (soldier) into their final stop.
+  - In a staged test a lone tank took 104 s to cross a town that took 95 s before (turning and braking); a column of six tanks all got through in 117 s, where before one stayed stuck.
+- **Giving way** *(v25, default)*: a unit with a friendly vehicle or gun in the lane ahead (within 14 m plus its own size) falls in behind it at its pace if it is going the same way, and otherwise steers round it, passing oncoming traffic on its own right. Soldiers are simply shouldered aside, as before. In a staged test two five-tank columns driving head-on along the same line all passed each other; before, two tanks stayed jammed.
+- **Formations wheel** *(v25)*: a squad's formation turns at up to 69°/s behind its leader instead of snapping round at each corner.
 - **Orders:**
   - Right-click uses the best route.
   - Alt + right-click moves in a straight line.

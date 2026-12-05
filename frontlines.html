@@ -222,6 +222,11 @@ const TANKMG={range:300,burst:8,reload:3,accMul:.3,ammo:600,arc:.8,resup:4};
 // armour: damage multipliers on a tank by where the shot comes from (front = within 45 deg of the hull's facing, rear = within 45 deg of its back).
 // shield: an AT gun's crew behind the gun shield takes half damage from small arms fired within 45 deg of where the gun points.
 const FACE={drag:14,turn:{inf:4,art:.35,at:.5,tank:.8,jeep:2},tur:.7,arc:{inf:1.05,art:Math.PI,at:.52,tank:.05,jeep:Math.PI},front:.75,rear:1.5,shield:.5,autoR:600,spacing:{sq:40,inf:8,at:18,art:18,tank:20,jeep:14}};
+// Movement feel (v25). turn: hull/body turn rate while moving (rad/s); pivot: a heading error above this (rad) makes tracked vehicles and guns turn
+// on the spot (wheeled jeeps keep rolling at minSpd); acc/dec: share of full speed gained/lost per second; brake: metres over which a unit slows
+// into its final stop; formTurn: how fast a squad's formation swings round a corner (rad/s); yield: look-ahead (m) for giving way to friendly vehicles.
+const MOVE={turn:{inf:8,tank:.75,jeep:1.6,at:1.2,art:1},pivot:{tank:1,at:1.2,art:1.2,jeep:9,inf:9},minSpd:{jeep:.35},acc:{inf:5,tank:.4,jeep:.6,at:1,art:1},dec:{inf:8,tank:1.2,jeep:1.5,at:3,art:3},
+ brake:{inf:2,tank:22,jeep:26,at:3,art:3},formTurn:1.2,yield:14};
 const angDiff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b)); // signed a-b in (-pi,pi]
 const angTo=(u,p)=>Math.atan2(p.y-u.y,p.x-u.x);
 function armourMul(tk,sx,sy){const off=Math.abs(angDiff(Math.atan2(sy-tk.y,sx-tk.x),tk.heading));return off<=Math.PI/4?FACE.front:off>=Math.PI*.75?FACE.rear:1;}
@@ -850,6 +855,7 @@ function engineTick(rdt){const E=SND.eng;if(!E||(SND.engT+=rdt)<.1)return;SND.en
 function step(dt){
  G.time+=dt;
  squadTick(dt);
+ {const M=new Map();for(const u of G.units){const k=((u.x/20)|0)+((u.y/20)|0)*1000;let a=M.get(k);if(!a)M.set(k,a=[]);a.push(u);}G._mg=M;}
  for(const u of G.units){moveUnit(u,dt);faceTick(u,dt);if(u.sup>0)u.sup=Math.max(0,u.sup-.1*dt*RK(u).rally);}
  separate();
  for(const u of G.units){if(u.cool>0)u.cool-=dt;if(u.cool<=0){if(u.wounded){u.cool=1;continue;}SRC=u.squad;const np=G.proj.length,a0=u.ammo;tryFire(u);for(let i=np;i<G.proj.length;i++)G.proj[i].sq=u.squad;if(u.ammo!==a0||G.proj.length!==np){u.shotT=G.time;if(u.squad&&u.squad.tending&&!u.medicFor)u.cool*=CARE.coverFire;else if(u.squad&&u.squad.drill&&!u.squad.drill.man.has(u.id))u.cool*=DRILL.baseFire;}}}SRC=null;
@@ -881,19 +887,40 @@ function moveUnit(u,dt){
  if(u.haltT>G.time)goal=null; // halted to fire
  if(goal){const dx=goal.x-u.x,dy=goal.y-u.y,d=Math.hypot(dx,dy);
   if(d<stopR&&!u.focus){if(!fol){u.route.shift();if(!u.route.length&&u.slot&&last){u.x=u.slot.x;u.y=u.slot.y;}}}
-  else if(d>=.5){const ux=dx/d,uy=dy/d,slope=(hAt(u.x+ux*5,u.y+uy*5)-hAt(u.x,u.y))/5;
+  else if(d>=.5){let ux=dx/d,uy=dy/d;const yl=giveWay(u,ux,uy,t);if(yl){ux=yl.x;uy=yl.y;}const slope=(hAt(u.x+ux*5,u.y+uy*5)-hAt(u.x,u.y))/5;
    let f=slopeF(slope);const fi=fIdx(u.x,u.y);
    const wt=WATER[fi];
    if(RUBBLE[fi])f*=u.type==='inf'?BLDG.slowInf:BLDG.slowVeh;else if(ROAD[fi])f*=1.15;else if(wt===3)f*=.8;else if(wt)f*=u.type==='inf'?.35:.25;else if(TREE[fi])f*=TREE_SLOW[u.type];
    if(u.type!=='inf'&&!ROAD[fi]){const ni=fIdx(u.x+ux*6,u.y+uy*6);if(WATER[ni]===2&&!ROAD[ni]&&wt!==2){u.stuckT=(u.stuckT||0)+dt;if(u.stuckT>4){u.route=[];u.stuckT=0;}return;}}
    if(u.type==='tank'&&u.onTrench)f*=.6;if(u.tracked)f*=.5;
    f*=(1-.35*u.sup)*(fol?clamp(.85+d/12,.85,1.3):1)*(lead?.9:1)*(u.dragging?CARE.drag:1)*(sq&&sq.drill&&sq.drill.man.has(u.id)?DRILL.rush:1)*(sq&&sq.mode==='move'?(sq.stance==='assault'?1.12:sq.stance==='fast'?1.05:1):1);
-   const st=Math.min(d,t.speed*f*dt);u.x+=ux*st;u.y+=uy*st;u.heading=Math.atan2(uy,ux);u.moving=true;u.deployT=0;
+   // v25: vehicles and guns steer at a limited rate and move the way they face (tanks and guns pivot on the spot for sharp turns); everyone accelerates and brakes
+   const ty=u.type,want=Math.atan2(uy,ux);let tf=1,turning=false;
+   if(ty==='inf')u.heading=turnTo(u.heading,want,MOVE.turn.inf*dt);
+   else{u.heading=turnTo(u.heading,want,MOVE.turn[ty]*(u.tracked?.5:1)*dt);const off=Math.abs(angDiff(want,u.heading));turning=off>.5;
+    tf=off>MOVE.pivot[ty]?(MOVE.minSpd[ty]||0):Math.max(MOVE.minSpd[ty]||0,Math.cos(off));ux=Math.cos(u.heading);uy=Math.sin(u.heading);}
+   let tgt=tf*(yl?yl.f:1);if(!fol&&!u.focus&&u.route.length===1)tgt*=clamp(Math.sqrt(Math.max(0,d-stopR*.5)/MOVE.brake[ty]),.2,1);
+   const sp=u.spd||0;u.spd=tgt>sp?Math.min(tgt,sp+MOVE.acc[ty]*dt):Math.max(tgt,sp-MOVE.dec[ty]*dt);
+   const st=Math.min(d,t.speed*f*u.spd*dt);u.x+=ux*st;u.y+=uy*st;u.moving=true;u.deployT=0;if(turning||yl)u._pt=G.time;
    pushOutBld(u,t.size*.8,u.slot&&u.slot.k==='bld'?u.slot.b:null);
    if(goal===u.route[0]&&!fol){const dd=dist(u,goal); // snagged on a building corner (no progress for 2 s): sidestep 8 m and go on
-    if(u._pd==null||dd<u._pd-.5||G.time<u._pt){u._pd=dd;u._pt=G.time;}else if(G.time-u._pt>2){u._pd=null;u._sd=-(u._sd||1);const a0=Math.atan2(goal.y-u.y,goal.x-u.x);for(const[da,r]of[[1.3,8],[2,10],[1.3,15],[2.8,10]]){const a=a0+u._sd*da,q={x:u.x+Math.cos(a)*r,y:u.y+Math.sin(a)*r};pushOutBld(q,4);if(inMap(q.x,q.y)&&!bldUnder(q.x,q.y)&&dist(q,u)>4){u.route.unshift(q);break;}}}}}}
- if(!u.moving&&u.deployT<99)u.deployT+=dt;
+    if(u._pd==null||u._pg!==goal||dd<u._pd-.5||G.time<u._pt){u._pg=goal;u._pd=dd;u._pt=G.time;}else if(G.time-u._pt>2){u._pd=null;u._sd=-(u._sd||1);
+     if(G.time-(u._rrT??-99)>8&&u.route.length>1){u._rrT=G.time;const fin=u.route[u.route.length-1],np=astar(u,fin,u.type); // v25: snagged: plan a fresh route from where it stands first
+      if(np.length>1||dist(np[0],fin)>1){const r=np.map(q=>({x:q.x,y:q.y}));r[r.length-1]=fin;u.route.length=0;u.route.push(...r);return;}}const a0=Math.atan2(goal.y-u.y,goal.x-u.x);for(const[da,r]of[[1.3,8],[2,10],[1.3,15],[2.8,10]]){const a=a0+u._sd*da,q={x:u.x+Math.cos(a)*r,y:u.y+Math.sin(a)*r};pushOutBld(q,4);if(inMap(q.x,q.y)&&!bldUnder(q.x,q.y)&&dist(q,u)>4){u.route.unshift(q);break;}}}}}}
+ if(!u.moving){u.spd=0;if(u.deployT<99)u.deployT+=dt;}
 }
+// v25: give way. A vehicle or soldier with a friendly vehicle or gun in the lane ahead (soldiers are simply shouldered aside) either falls in behind it
+// (same direction: match its pace) or steers round it (stopped or oncoming: everybody passes on their own right). Returns {x,y,f} or null.
+function giveWay(u,ux,uy,t){const M=G._mg;if(!M)return null;const R=MOVE.yield+t.size,gx=(u.x/20)|0,gy=(u.y/20)|0;
+ let best=null,ba=Infinity,bl=0;
+ for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){const a=M.get(gx+ox+(gy+oy)*1000);if(!a)continue;
+  for(const v of a){if(v===u||v.nation!==u.nation||v.type==='inf')continue;
+   const rx=v.x-u.x,ry=v.y-u.y,al=rx*ux+ry*uy;if(al<=0||al>R)continue;const lat=rx*uy-ry*ux,need=(t.size+TU(v).size)*.6;if(Math.abs(lat)>need)continue;
+   if(al<ba){ba=al;best=v;bl=lat;}}}
+ if(!best)return null;const v=best,need=(t.size+TU(v).size)*.6;
+ if(v.moving&&Math.cos(v.heading-Math.atan2(uy,ux))>.5)return{x:ux,y:uy,f:clamp((ba-need)/(need*1.5),.15,1)}; // queue behind it
+ const side=v.moving?1:(bl>0?1:-1),k=clamp(1.3*(1-ba/R)+.4,0,1.6); // swerve away from the side it is on (oncoming: always to the right)
+ let x=ux-uy*side*k,y=uy+ux*side*k;const l=Math.hypot(x,y);return{x:x/l,y:y/l,f:v.moving?.7:.85};}
 function turnTo(a,b,max){const d=angDiff(b,a);return a+clamp(d,-max,max);}
 function faceTick(u,dt){ // swing hulls, gun carriages, soldiers and turrets toward their target or ordered facing
  if(u.wounded)return;let aim=null;
@@ -947,7 +974,7 @@ function squadTick(dt){
   L.hold=leaderHold;L.route=sq.route;L.indiv=false;
   const vk=vIdx(L.x,L.y),want=PROAD[vk]&&ROAD[fIdx(L.x,L.y)]?'column':PTREE[vk]>=.5?'file':'wedge'; // change formation only once the ground has really changed
   if(want!==sq.form){sq.fT=(sq.fT||0)+dt;if(sq.fT>1.5){sq.form=want;sq.fT=0;}}else sq.fT=0;
-  if(L.moving)sq.hd=L.heading;
+  if(L.moving)sq.hd=turnTo(sq.hd,L.heading,MOVE.formTurn*dt); // the formation wheels round corners instead of snapping
   const c=Math.cos(sq.hd),s=Math.sin(sq.hd);
   sq.members.forEach((u,i)=>{if(!i||u.indiv)return;const[f,r]=formOffset(sq.form,i);const p={x:clamp(L.x+c*f-s*r,6,W-6),y:clamp(L.y+s*f+c*r,6,H-6)};pushOutBld(p,3);u.ft=p;
    u.fhold=sq.pinned||sq.tending||(holdTeam>=0&&(i<=4?0:1)===holdTeam);});}
@@ -1470,7 +1497,7 @@ function damage(e,d,by){if(d<=0||e.hp<=0)return;e.hitT=G.time;
 function gainXP(sq,k){const r0=sq.rank;sq.kills+=k;sq.rank=rankOf(sq.kills);
  if(sq.rank>r0&&sq.members.length)log(`Squad ${sq.id} ${sq.n===G.player?'is':'('+NAT[sq.n].name+') is'} now ${RANKS[sq.rank].name} (${Math.round(sq.kills)} kills).`,sq.n);panelDirty=true;}
 function promoteLeader(sq,L){if(sq.members.length&&sq.members[0]!==L&&sq.mode==='move'){sq.members[0].route=sq.route;sq.members[0].indiv=false;}}
-function wound(e){const sq=e.squad,L=sq.members[0];e.hp=1;e.wounded=true;e.bleed=CARE.bleed;e.stab=false;e.care=0;e.sup=0;e.moving=false;if(e.medicFor)freeMedic(e);e.left=leaving(sq);
+function wound(e){const sq=e.squad,L=sq.members[0];e.hp=1;e.wounded=true;e.woundT=G.time;e.bleed=CARE.bleed;e.stab=false;e.care=0;e.sup=0;e.moving=false;if(e.medicFor)freeMedic(e);e.left=leaving(sq);
  release(e);e.route=[];e.focus=null;e.mission=null;e.indiv=false;e.hold=false;e.fhold=false;G.sel.delete(e.id);
  const i=sq.members.indexOf(e);if(i>=0)sq.members.splice(i,1);sq.wounded.push(e);promoteLeader(sq,L);G.sqDirty=true;panelDirty=true;}
 function cleanupDead(){let any=false;for(const u of G.units)if(u.hp<=0){any=true;release(u);G.byId.delete(u.id);G.sel.delete(u.id);G.fx.push({k:'dead',ty:u.type,x:u.x,y:u.y,r:TU(u).size,age:0,life:4,n:u.nation});}
@@ -1996,7 +2023,8 @@ function poseMan(A,h,st,ph,kick,sw){
 function poseInf(u,A){
  const sq=u.squad,rc=G.time-u.firedT,kick=rc>=0&&rc<.3?(rc<.05?rc/.05:1-(rc-.05)/.25):0,firing=rc>=0&&rc<4,ph=u._od*3.2;
  const prone=sq&&sq.pinned,run=sq&&(sq.stance==='fast'||sq.stance==='assault');
- poseMan(A,1,u.wounded?'wounded':u.treating?'kneel':prone?(u.moving?'crawl':firing?'pronefire':'prone'):u.moving?(run?'run':'walk'):firing?'kneelfire':(u.onTrench||u.cover)?'kneel':'ease',ph,kick,0);
+ const st=u.wounded?'wounded':u.treating?'kneel':prone?(u.moving?'crawl':firing?'pronefire':'prone'):u.moving?(run?'run':'walk'):firing?'kneelfire':(u.onTrench||u.cover)?'kneel':'ease';u._pk=st;
+ poseMan(A,1,st,ph,kick,0);
 }
 function poseTank(u,A){
  const rc=G.time-u.firedT,rec=rc>=0&&rc<.6?(rc<.06?rc/.06:1-(rc-.06)/.54):0;A.tx[4]=-rec*.45;
@@ -2013,14 +2041,22 @@ function poseGun(u,A){
  const cyc=rc>=0?rc/t.reload:9,loading=dep&&cyc>.15&&cyc<.55,sw=loading?Math.sin((cyc-.15)/.4*Math.PI):0;
  A.ty[1]=u.moving?Math.abs(Math.sin(u._od*1.6))*.03:0;
  if(u.type==='art'){const el=dep?clamp(18+(u._aimD||600)/1000*42,15,60):4;u._el=(u._el??el)+clamp(el-(u._el??el),-u._dt*15,u._dt*15);A.rz[2]=u._el;A.tx[3]=-kick*.7;}
- C.h.forEach((h,i)=>{const p=(dep?C.dep:C.mov)[i];A.tx[h]=p[0];A.tz[h]=p[1];A.ry[h]=p[2];A.ty[h]=.95*CREW_SC;
+ let key=dep?'D':'M';C.h.forEach((h,i)=>{const p=(dep?C.dep:C.mov)[i];A.tx[h]=p[0];A.tz[h]=p[1];A.ry[h]=p[2];A.ty[h]=.95*CREW_SC;
   let st=u.moving?'push':dep?p[3]:'kneel';
   if(dep&&kick>.2&&st!=='gunner'&&st!=='spot')st='duck';else if(st==='load'&&!loading)st='kneel';
-  poseMan(A,h,st,u._od*3.2+i*1.3,kick,sw);A.ty[h]=.95*CREW_SC+(A.ty[h]-.95*CREW_SC)*CREW_SC;});
+  key+=st;poseMan(A,h,st,u._od*3.2+i*1.3,kick,sw);A.ty[h]=.95*CREW_SC+(A.ty[h]-.95*CREW_SC)*CREW_SC;});u._pk=key;
 }
 const POSE={inf:poseInf,tank:poseTank,at:poseGun,art:poseGun};
+// v25: when a figure changes stance (walk to kneel, stand to prone, a crew limbering up) its limbs move to the new pose over POSE_BLEND seconds
+// instead of snapping. The pose it was in at the change is frozen and cross-faded into the live pose, so strides and recoil keep their timing.
+const POSE_BLEND=.3,PK=['rx','ry','rz','tx','ty','tz'];
+function blendPose(u,A,n){if(u._pk==null)return;
+ if(!u._pb){u._pb=new Float32Array(6*n);u._pf=new Float32Array(6*n);u._pk0=u._pk;u._pbt=-9;}
+ else if(u._pk!==u._pk0){u._pk0=u._pk;u._pf.set(u._pb);u._pbt=G.time;}
+ const w=ease01((G.time-u._pbt)/POSE_BLEND),pb=u._pb,pf=u._pf;
+ for(let j=0;j<6;j++){const a=A[PK[j]],o=j*n;for(let i=0;i<n;i++){if(w<1)a[i]=pf[o+i]+(a[i]-pf[o+i])*w;pb[o+i]=a[i];}}}
 function boneMats(type,u,R){const sk=SKEL[type],A=ANIM,BM=R.bones[type],n=sk.length;
- A.rx.fill(0,0,n);A.ry.fill(0,0,n);A.rz.fill(0,0,n);A.tx.fill(0,0,n);A.ty.fill(0,0,n);A.tz.fill(0,0,n);POSE[type](u,A);
+ A.rx.fill(0,0,n);A.ry.fill(0,0,n);A.rz.fill(0,0,n);A.tx.fill(0,0,n);A.ty.fill(0,0,n);A.tz.fill(0,0,n);POSE[type](u,A);blendPose(u,A,n);
  for(let i=1;i<n;i++){const b=sk[i],d=Math.PI/180,sc=b[4]||1;R.q.setFromEuler(R.e.set(A.rx[i]*d,A.ry[i],A.rz[i]*d));
   BM[i].compose(R.p3.set(b[1]+A.tx[i],b[2]+A.ty[i],b[3]+A.tz[i]),R.q,R.s3.set(sc,sc,sc));if(b[0]>0)BM[i].premultiply(BM[b[0]]);}
  return BM;}
@@ -2183,7 +2219,7 @@ function init3D(){
   trench:new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),pole:new THREE.MeshLambertMaterial({color:0x2a2a2a})};
  R3={renderer,scene,camera,gcv,gctx,tex,models,smat,structs:null,structVer:-1,structMeshes:[],world:null,flags:[],D:new THREE.Object3D(),col:new THREE.Color(),v:new THREE.Vector3(),
   M:new THREE.Matrix4(),M2:new THREE.Matrix4(),M3:new THREE.Matrix4(),M4:new THREE.Matrix4(),M5:new THREE.Matrix4(),M6:new THREE.Matrix4(),
-  wb:Array.from({length:64},()=>new THREE.Matrix4()),bones:Object.fromEntries(Object.entries(SKEL).map(([t,sk])=>[t,sk.map(()=>new THREE.Matrix4())])),q:new THREE.Quaternion(),e:new THREE.Euler(),p3:new THREE.Vector3(),s3:new THREE.Vector3(),cN:new THREE.Color(),cN2:new THREE.Color(),cD:new THREE.Color(),cH:new THREE.Color(),gT:0};
+  wb:Array.from({length:64},()=>new THREE.Matrix4()),bones:Object.fromEntries(Object.entries(SKEL).map(([t,sk])=>[t,sk.map(()=>new THREE.Matrix4())])),q:new THREE.Quaternion(),e:new THREE.Euler(),eT:new THREE.Euler(0,0,0,"YZX"),p3:new THREE.Vector3(),s3:new THREE.Vector3(),cN:new THREE.Color(),cN2:new THREE.Color(),cD:new THREE.Color(),cH:new THREE.Color(),gT:0};
  init3DParts(R3);
 }
 function onNewWorld(){if(R3)build3DWorld();}
@@ -2287,12 +2323,25 @@ function update3DCam(){const c=R3.camera,{tx,ty,yaw,pitch,D}=cam3,th=hAt(tx,ty);
  c.position.set(tx-D*Math.cos(pitch)*Math.sin(yaw),th+D*Math.sin(pitch),ty+D*Math.cos(pitch)*Math.cos(yaw));c.lookAt(tx,th,ty);
  c.near=Math.max(2,D/150);c.far=D*6+6000;c.updateProjectionMatrix();c.updateMatrixWorld();}
 const unitScale=()=>clamp(cam3.D/650,1,5);
+const ease01=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
+// v25: vehicles and guns pitch and roll with the ground under them, squat back as they pull away, dip their nose when they brake and rock on
+// recoil; jeeps roll out of a turn; running soldiers lean into it. All of it eases in rather than snapping.
+function bodyTilt(u,dt){if(u._pit==null){u._pit=0;u._rol=0;u._lh=u.heading;u._sp0=u.spd||0;}
+ const yr=dt>0?angDiff(u.heading,u._lh)/dt:0;u._lh=u.heading;let tp=0,tr=0;
+ if(u.type==='inf'){if(u.moving&&!u.wounded)tr=clamp(yr*(TU(u).speed*(u.spd||0))*.05,-.25,.25);}
+ else{const t=TU(u),L=t.size*.45,Wd=t.size*.3,c=Math.cos(u.heading),s=Math.sin(u.heading);
+  tp=Math.atan2(hAt(u.x+c*L,u.y+s*L)-hAt(u.x-c*L,u.y-s*L),2*L);tr=Math.atan2(hAt(u.x+s*Wd,u.y-c*Wd)-hAt(u.x-s*Wd,u.y+c*Wd),2*Wd);
+  tp=clamp(tp,-.45,.45);tr=clamp(tr,-.35,.35);  const ac=dt>0?((u.spd||0)-u._sp0)/dt:0;u._sp0=u.spd||0;
+  if(u.type==='tank'||u.type==='jeep'){tp+=clamp(ac*.06,-.07,.05);if(u.moving)tr+=clamp(-yr*(u.spd||0)*(u.type==='jeep'?.09:.03),-.09,.09);}
+  const rc=G.time-(u.firedT??-9);if(u.type==='tank'&&rc>=0&&rc<.8)tp+=.05*Math.sin(rc/.8*Math.PI)*(1-rc/.8);}
+ const k=dt>0?1-Math.exp(-dt*7):0;u._pit+=(tp-u._pit)*k;u._rol+=(tr-u._rol)*k;}
 function update3DUnits(){
  const k=unitScale(),R=R3,models=R.models;for(const t in models)for(const p of models[t])p.n=0;
  const dtG=Math.max(0,Math.min(.5,G.time-(R.lastT??G.time)));R.lastT=G.time;const fine=cam3.D<600;
  for(const u of G.units){if(!visible(u))continue;const parts=models[u.type],gh=groundH(u.x,u.y),lead=u.squad&&u.squad.members[0]===u,sc=MSCALE[u.type]*k*(lead?1.15:1);
   if(u._lx==null){u._lx=u.x;u._ly=u.y;u._od=Math.random()*9;u._ty=0;}const mv=Math.hypot(u.x-u._lx,u.y-u._ly);if(mv<20)u._od+=mv;u._lx=u.x;u._ly=u.y;u._dt=dtG;
-  R.q.setFromEuler(R.e.set(0,-u.heading,u.wounded?-Math.PI/2:0));R.M.compose(R.p3.set(u.x,gh+(u.wounded?.25*sc:0),u.y),R.q,R.s3.set(sc,sc,sc));
+  const fall=u.wounded?ease01((G.time-(u.woundT??-9))/.55):0;bodyTilt(u,dtG);
+  R.q.setFromEuler(R.eT.set(u._rol,-u.heading,u._pit-fall*Math.PI/2,'YZX'));R.M.compose(R.p3.set(u.x,gh+fall*.25*sc,u.y),R.q,R.s3.set(sc,sc,sc));
   const flash=u.hitT&&G.time-u.hitT<.2,sel=G.sel.has(u.id),n=NAT[u.nation];
   const br=sel?.58:.5;R.cN.setRGB(u.nation*.5,br,flash?1:0);R.cN2.setRGB(u.nation*.5,br*.86,flash?1:0); // camo-encoded: nation, brightness, flash
   R.cD.set(n.vdark);R.cH.set(flash?'#ffffff':n.helm);if(sel)R.cH.offsetHSL(0,0,.1);
