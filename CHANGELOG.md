@@ -1,5 +1,8 @@
 # Changelog
 
+## v24.2: 30-second IED option
+- **IED timer** choices are now 7, 8, 9, 10 or 30 s. AI jeeps use the 30 s fuse on enemies further off and when attackers close on their HQ.
+
 ## v24.1: Short IED fuses
 - **IED timers** are now 7 to 10 s (10 s to start). AI jeeps plant them only when the enemy is about that far off, and wait at a threatened HQ to set one off as the attackers arrive.
 

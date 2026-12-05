@@ -174,12 +174,12 @@ const costOf=(n,k)=>k==='tank'&&n===2?T.rtank.cost:COSTS[k];
 // Mines and IEDs (v24, Rebels only). Squads carry MINE.sq mines, recon jeeps MINE.jeep mines and MINE.jeepIed IEDs; planting takes MINE.plant s, halted.
 // A mine arms after MINE.arm s and goes off under the first enemy to move within MINE.trigInf m (men) or MINE.trigVeh m (vehicles):
 // tanks lose their tracks and take MINE.tank, jeeps and guns take MINE.veh, men take full damage within 2 m and half out to MINE.r m.
-// An IED goes off when its timer runs out (MINE.fuses, 7 to 10 s), as big as an artillery shell, and a tank within 8 m also takes MINE.iedTank.
+// An IED goes off when its timer runs out (MINE.fuses: 7 to 10 s, or 30 s), as big as an artillery shell, and a tank within 8 m also takes MINE.iedTank.
 // Each second an enemy close enough has a chance to spot it (MINE.spot: [metres, chance] for men, recon jeeps, other vehicles); a nation that has spotted a mine steps round it.
 // Restock near an HQ the Rebels hold: one mine per MINE.restock s per squad or jeep, one IED per MINE.restockIed s per jeep.
 // A nation can have at most MINE.cap mines in the ground at once (IEDs do not count).
 const minesOf=n=>G.mines.reduce((a,m)=>a+(m.n===n&&m.kind==='mine'),0);
-const MINE={cap:40,restockR:350,sq:2,jeep:3,jeepIed:2,plant:4,arm:3,trigInf:2.5,trigVeh:4,tank:12,veh:20,r:6,iedTank:20,spot:{inf:[8,.06],jeep:[25,.15],veh:[6,.03]},restock:45,restockIed:90,fuses:[7,8,9,10]};
+const MINE={cap:40,restockR:350,sq:2,jeep:3,jeepIed:2,plant:4,arm:3,trigInf:2.5,trigVeh:4,tank:12,veh:20,r:6,iedTank:20,spot:{inf:[8,.06],jeep:[25,.15],veh:[6,.03]},restock:45,restockIed:90,fuses:[7,8,9,10,30]};
 const REBEL_DOCTRINES=[ // ~1500 points each: squads 25, light tanks 110, AT guns 40, recon jeeps 40; no artillery
  {name:'Guerrilla',tank:2,at:4,jeep:6,sq:35,w:3},{name:'Raiders',tank:4,at:3,jeep:10,sq:21,w:2},{name:'Hold the Line',tank:3,at:7,jeep:4,sq:29,w:2}];
 const DOCTRINES=[ // ~1000 points each: squads 25, artillery 100, tanks 150, AT guns 40
@@ -1682,10 +1682,10 @@ function aiJeep(n,u,seen){const ai=G.ai[n],home=baseOf(n);if(u.plant)return;
  if(u.ieds>0){ // enemies marching this way: leave a timed IED where they will be and drive off. Men in a group are the best target (slow, so the timer is easier to judge)
   let pick=null,ps=-1;for(const[d,e]of near){const o=u._eds.get(e.id),h0=o.h[0];if(G.time-h0[0]<4||d<15)continue;const close=(h0[1]-d)/(G.time-h0[0]);if(close<.8)continue; // closing speed over the last 4-6 s
    const grp=seen.filter(f=>Math.abs(f.x-e.x)<40&&Math.abs(f.y-e.y)<40).length,sc=(e.type==='inf'?grp>=3?3:0:e.type==='tank'?1.5:.5)+grp*.1;if(sc>ps&&sc>=1){ps=sc;pick={d,close};}}
-  if(pick&&pick.d/pick.close-MINE.plant>=MINE.fuses[0]-1&&pick.d/pick.close-MINE.plant<=MINE.fuses[MINE.fuses.length-1]+1){const want=pick.d/pick.close-MINE.plant,fuse=MINE.fuses.reduce((a,f)=>Math.abs(f-want)<Math.abs(a-want)?f:a);u.route=[];u.plant={kind:'ied',t:MINE.plant,t0:G.time,fuse};return;}
+  const want=pick?pick.d/pick.close-MINE.plant:0,fuse=MINE.fuses.reduce((a,f)=>Math.abs(f-want)<Math.abs(a-want)?f:a);if(pick&&Math.abs(fuse-want)<=(fuse>=30?3:1.5)){u.route=[];u.plant={kind:'ied',t:MINE.plant,t0:G.time,fuse};return;}
   // enemies closing on an HQ we hold: wait at the HQ and set one off as they arrive
-  for(const h of hqsOf(n)){const hp=NAT[h].hq,att=seen.filter(e=>dist(e,hp)<350);if(att.length<3||dist(u,hp)>450)continue;const close=att.filter(e=>dist(e,hp)<110).length;const c=centroid(att),dd=dist(c,hp)||1,q={x:hp.x+(c.x-hp.x)/dd*40,y:hp.y+(c.y-hp.y)/dd*40};dry(q);
-   if(G.mines.some(m=>m.n===n&&m.kind==='ied'&&dist(m,q)<60))break;if(dist(u,q)<12&&!u.moving){if(close>=2)u.plant={kind:'ied',t:MINE.plant,t0:G.time,fuse:MINE.fuses[MINE.fuses.length-1]};return;}moveSmart(u,q.x,q.y);u.job={k:'ied',t0:G.time};return;}}
+  for(const h of hqsOf(n)){const hp=NAT[h].hq,att=seen.filter(e=>dist(e,hp)<350);if(att.length<3||dist(u,hp)>450)continue;const close=att.filter(e=>dist(e,hp)<110).length,mid=att.filter(e=>dist(e,hp)<220).length;const c=centroid(att),dd=dist(c,hp)||1,q={x:hp.x+(c.x-hp.x)/dd*40,y:hp.y+(c.y-hp.y)/dd*40};dry(q);
+   if(G.mines.some(m=>m.n===n&&m.kind==='ied'&&dist(m,q)<60))break;if(dist(u,q)<12&&!u.moving){if(close>=2||mid>=3)u.plant={kind:'ied',t:MINE.plant,t0:G.time,fuse:close>=2?10:30};return;}moveSmart(u,q.x,q.y);u.job={k:'ied',t0:G.time};return;}}
  if(near.length&&near[0][0]<(u.ieds>0?30:160)&&!(u.job&&u.job.k==='ied'&&G.time-u.job.t0<30)){flee(near[0][1]);return;}
  if(u.hp<u.maxHp*.5||((u.mines<=0||minesOf(n)>=MINE.cap)&&u.ieds<=0)||(u.job&&u.job.k==='home'&&u.mines<MINE.jeep)){if(dist(u,home)>120&&idle(u))moveSmart(u,home.x+(Math.random()-.5)*80,home.y+(Math.random()-.5)*80);u.job={k:'home'};return;}
  if(u.job&&u.job.k==='home')u.job=null;
