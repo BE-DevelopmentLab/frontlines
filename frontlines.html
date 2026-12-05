@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Frontlines: Three Nations</title>
+<title>Frontlines: Fog of War</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -28,7 +28,7 @@ button.big:disabled,button:disabled{opacity:.4;cursor:default}
 <style>
 #wrap{position:fixed;inset:0;display:grid;grid-template-rows:48px minmax(0,1fr);grid-template-columns:300px minmax(0,1fr)}
 #top{grid-column:1/3;display:flex;align-items:center;gap:14px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line);overflow-x:auto;white-space:nowrap}
-#top h1{font-size:20px;color:var(--acc)}
+#top h1{font-size:20px;color:var(--acc);white-space:nowrap}#top h1 .sub{color:#b9b39f;font-size:15px}
 #phase{color:var(--muted)}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border-radius:5px;background:var(--panel2);font-size:13px}
 .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
@@ -67,7 +67,7 @@ kbd{background:#30373c;border-radius:3px;padding:0 4px;font-size:11px;color:var(
 </style>
 <div id="wrap">
   <div id="top">
-    <h1>FRONTLINES</h1><span id="phase">Choose a nation</span>
+    <h1>FRONTLINES<span class="sub">: FOG OF WAR</span></h1><span id="phase">Choose a nation</span>
     <span id="chips"></span><span id="clock"></span>
     <div id="speed">
       <button data-s="0" title="Pause (Space)">❚❚</button><button data-s="1" class="on">1×</button><button data-s="2">2×</button><button data-s="4">4×</button>
@@ -123,10 +123,15 @@ tmg3:"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAAAAA//tIwAAAAAAAAA
 const W=3000,H=2100,CELL=100,GX=W/CELL,GY=H/CELL,DT=0.05,MAXH=140;
 const FR=10,FX=W/FR,FY=H/FR;          // 10 m feature grid (trees, roads, buildings)
 const VR=20,VX=W/VR,VY=H/VR,VN=VX*VY; // 20 m grid for vision and route finding
+// color/dark: map and UI colours only (territory, HQ flags, log). Troops and vehicles wear realistic uniforms and camouflage (v23):
+// uni = uniform [base, patch 1, patch 2, patch 3], helm = helmet / cap, veh = vehicle paint [base, patch 1, patch 2, patch 3], vdark = running gear
 const NAT=[
- {name:'North',color:'#4d8fe8',dark:'#163a6b',hq:{x:1350,y:320}},
- {name:'South',color:'#e2554b',dark:'#6e1b16',hq:{x:1170,y:1780}},
- {name:'Rebels',color:'#e9b53c',dark:'#6b4f0c',hq:{x:2670,y:1080}},
+ {name:'North',color:'#4d8fe8',dark:'#163a6b',hq:{x:1350,y:320},  // field grey, splinter smocks; dark-yellow armour with olive and red-brown
+  uni:['#6a7160','#56604a','#77705a','#454a3c'],helm:'#545a4e',veh:['#a8925e','#5b5f3a','#6e4a33','#2e2c25'],vdark:'#3a3a30'},
+ {name:'South',color:'#e2554b',dark:'#6e1b16',hq:{x:1170,y:1780}, // plain olive drab; olive armour with black and earth-brown disruptive bands
+  uni:['#6b6646','#625e40','#716b4b','#57543a'],helm:'#4f5235',veh:['#525435','#3f4229','#5f4c34','#232320'],vdark:'#2f3124'},
+ {name:'Rebels',color:'#e9b53c',dark:'#6b4f0c',hq:{x:2670,y:1080},// mismatched khaki and brown with field caps; sand vehicles with green and grey
+  uni:['#7d6e51','#5c5c3d','#4e4231','#302d26'],helm:'#5c4f3b',veh:['#a3916b','#6c6b46','#6b6c66','#3a3428'],vdark:'#3d382c'},
 ];
 const T={
  inf:{name:'Infantry',cost:25/9,hp:10,speed:4,range:300,sight:300,eye:1.8,reload:6,size:3.5,ammo:40,resup:.4},
@@ -1812,7 +1817,7 @@ function clampCam(){const w=SW/cam.s,h=SH/cam.s;cam.x=clamp(cam.x,Math.min(-50,(
 const toWorld2=(sx,sy)=>({x:cam.x+sx/cam.s,y:cam.y+sy/cam.s});
 // ---- 3D engine (true 1:1 relief) ----
 // ---- unit models: low-poly kits built from instanced parts (forward = +x, up = +y, right = +z) ----
-const MSCALE={inf:1.7,tank:1.15,at:1.4,art:1.4};
+const MSCALE={inf:2.0,tank:1.35,at:1.65,art:1.65}; // v23: about 18% larger so units stand out on the map
 // ---- unit skeletons and procedural animation (v14) ----
 // Each skeleton bone: [parent, x, y, z, scale] offset from its parent. Pose functions fill per-bone rotations (degrees for x and z, radians for y)
 // and extra translations. Positive z rotation swings a limb forward (+x, the way the unit faces).
@@ -1888,7 +1893,7 @@ function makeModels(){
  const isAR=u=>u.role2==='ar',notAR=u=>u.role2!=='ar';
   // one soldier figure on bones h..h+11 (hips, torso, head, R shoulder, R elbow, weapon, L shoulder, L elbow, L hip, L knee, R hip, R knee).
   // arm: carry the rifle / automatic rifle; show: extra visibility test (gun crews thin out as the gun takes damage)
- const MAN=(h,arm,show)=>{const BB=(k,geo,col,p,r,s,when,mat)=>B(h+k-1,geo,col,p,r,s,show&&when?u=>show(u)&&when(u):show||when,mat);
+ const MAN=(h,arm,show)=>{const BB=(k,geo,col,p,r,s,when,mat)=>Object.assign(B(h+k-1,geo,col,p,r,s,show&&when?u=>show(u)&&when(u):show||when,mat),{man:1});
   return[
    BB(1,box,'nat2',[0,0,0],Z,[.22,.18,.34]),BB(1,box,'#3b2c1e',[0,.08,0],Z,[.24,.06,.36]),BB(1,box,'#3b2c1e',[.13,.08,-.1],Z,[.06,.1,.1]),BB(1,box,'#3b2c1e',[.13,.08,.1],Z,[.06,.1,.1]),
    BB(2,box,'nat',[0,.25,0],Z,[.24,.48,.38]),BB(2,box,'nat',[.01,.47,0],Z,[.22,.08,.42]),
@@ -1989,12 +1994,23 @@ function makeModels(){
    B(20,cyl,'#b08d3c',[0,-.3,-.22],[H,0,0],[.07,.55,.07],u=>{const c=(G.time-u.firedT)/T.art.reload;return crewUp(u,1,4)&&!u.moving&&c>.15&&c<.55;}),
    M(44,cyl,'#1a1a1a',[[[.02,-.3,-.12],[0,0,H],[.04,.12,.04]],[[.02,-.3,-.26],[0,0,H],[.04,.12,.04]]],u=>crewUp(u,3,4))]};
 }
-function camoTexture(){ // greyscale blotches; multiplied by each unit's nation colour so tanks keep their nation hue
- const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#ffffff';x.fillRect(0,0,256,256);
- let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
- for(const col of ['#b9b9b9','#8c8c8c'])for(let i=0;i<14;i++){x.fillStyle=col;x.beginPath();const cx=rnd()*256,cy=rnd()*256;x.moveTo(cx,cy);for(let k=0;k<7;k++)x.lineTo(cx+(rnd()-.5)*90,cy+(rnd()-.5)*40);x.fill();}
- for(let i=0;i<3000;i++){x.fillStyle=`rgba(0,0,0,${rnd()*.1})`;x.fillRect(rnd()*256,rnd()*256,2,2);}
- const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;}
+function camoTexture(big){ // three blotch layers in the R, G and B channels; the camo shader paints each layer in the nation's own colours
+ const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,256,256);x.globalCompositeOperation='lighter';
+ let sd=big?7:31;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+ // (each blob reuses one random walk for its 9 wrapped copies so the tile repeats seamlessly)
+ const blobW=(col,n,sx,sy)=>{for(let i=0;i<n;i++){const cx=rnd()*256,cy=rnd()*256,pts=Array.from({length:7},()=>[cx+(rnd()-.5)*sx,cy+(rnd()-.5)*sy]);x.fillStyle=col;
+   for(const ox of[-256,0,256])for(const oy of[-256,0,256]){x.beginPath();x.moveTo(pts[0][0]+ox,pts[0][1]+oy);for(const q of pts)x.lineTo(q[0]+ox,q[1]+oy);x.fill();}}};
+ if(big){blobW('#ff0000',13,110,50);blobW('#00ff00',10,90,40);blobW('#0000ff',9,50,16);}
+ else{blobW('#ff0000',22,60,60);blobW('#00ff00',16,50,50);blobW('#0000ff',12,26,26);}
+ x.globalCompositeOperation='source-over';const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;if(!big)t.repeat.set(.3,.3);return t;}
+// Camouflage material: per-instance colour carries (nation/2, brightness/2, hit flash) instead of a colour; the shader looks up that nation's four
+// paint colours and lays the three texture layers over the base colour.
+function camoMat(tex,key){const pal=NAT.flatMap(n=>n[key].map(c=>new THREE.Color(c))),m=new THREE.MeshLambertMaterial({color:0xffffff,map:tex});
+ m.onBeforeCompile=sh=>{sh.uniforms.camP={value:pal};sh.fragmentShader=sh.fragmentShader.replace('uniform vec3 diffuse;','uniform vec3 diffuse;\nuniform vec3 camP[12];')
+  .replace('#include <map_fragment>',`vec4 cT=texture2D(map,vUv);float cn=vColor.r*2.0;vec3 a0,a1,a2,a3;
+   if(cn<.5){a0=camP[0];a1=camP[1];a2=camP[2];a3=camP[3];}else if(cn<1.5){a0=camP[4];a1=camP[5];a2=camP[6];a3=camP[7];}else{a0=camP[8];a1=camP[9];a2=camP[10];a3=camP[11];}
+   vec3 cc=mix(mix(mix(a0,a1,cT.r),a2,cT.g),a3,cT.b)*vColor.g*2.0;diffuseColor.rgb*=mix(cc,vec3(1.0),vColor.b);`).replace('#include <color_fragment>','');};
+ m.customProgramCacheKey=()=>'camo';return m;}
 function init3D(){
  const renderer=new THREE.WebGLRenderer({canvas:glCv,antialias:true});
  const scene=new THREE.Scene();scene.background=new THREE.Color(0x101314);
@@ -2003,10 +2019,10 @@ function init3D(){
  const gcv=document.createElement('canvas');gcv.width=1500;gcv.height=1050;const gctx=gcv.getContext('2d');
  const tex=new THREE.CanvasTexture(gcv);tex.anisotropy=renderer.capabilities.getMaxAnisotropy();
  const mat=new THREE.MeshLambertMaterial({color:0xffffff}),white=new THREE.Color(1,1,1),models=makeModels();
- const camo=camoTexture(),cmat=new THREE.MeshLambertMaterial({color:0xffffff,map:camo});
+ const cmat=camoMat(camoTexture(true),'veh'),umat=camoMat(camoTexture(false),'uni');
  for(const type in models)for(const part of models[type]){if(!part.ms)part.ms=[part.m];part.per=part.ms.length*(part.piv?part.piv.length:1);
   part.fine=type in SKEL&&(part.m.getMaxScaleOnAxis()<.15||part.per>8); // small details drawn only when zoomed in
-  const cap=(type==='inf'?2400:300)*part.per,m=new THREE.InstancedMesh(part.geo,part.mat==='camo'?cmat:mat,cap);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  const cam=part.col==='nat'||part.col==='nat2',cap=(type==='inf'?2400:300)*part.per,m=new THREE.InstancedMesh(part.geo,cam?(part.man?umat:cmat):mat,cap);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   for(let i=0;i<cap;i++)m.setColorAt(i,white);m.count=0;m.frustumCulled=false;scene.add(m);part.mesh=m;part.cap=cap;part.n=0;if(part.col[0]==='#')part.c=new THREE.Color(part.col);}
  const smat={concrete:new THREE.MeshLambertMaterial({color:0x7d7f78}),bags:new THREE.MeshLambertMaterial({color:0xa8946a}),floor:new THREE.MeshLambertMaterial({color:0x3c3a33}),
   trench:new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),pole:new THREE.MeshLambertMaterial({color:0x2a2a2a})};
@@ -2115,7 +2131,7 @@ function build3DBuildings(){
 function update3DCam(){const c=R3.camera,{tx,ty,yaw,pitch,D}=cam3,th=hAt(tx,ty);
  c.position.set(tx-D*Math.cos(pitch)*Math.sin(yaw),th+D*Math.sin(pitch),ty+D*Math.cos(pitch)*Math.cos(yaw));c.lookAt(tx,th,ty);
  c.near=Math.max(2,D/150);c.far=D*6+6000;c.updateProjectionMatrix();c.updateMatrixWorld();}
-const unitScale=()=>clamp(cam3.D/800,1,4);
+const unitScale=()=>clamp(cam3.D/650,1,5);
 function update3DUnits(){
  const k=unitScale(),R=R3,models=R.models;for(const t in models)for(const p of models[t])p.n=0;
  const dtG=Math.max(0,Math.min(.5,G.time-(R.lastT??G.time)));R.lastT=G.time;const fine=cam3.D<600;
@@ -2123,7 +2139,8 @@ function update3DUnits(){
   if(u._lx==null){u._lx=u.x;u._ly=u.y;u._od=Math.random()*9;u._ty=0;}const mv=Math.hypot(u.x-u._lx,u.y-u._ly);if(mv<20)u._od+=mv;u._lx=u.x;u._ly=u.y;u._dt=dtG;
   R.q.setFromEuler(R.e.set(0,-u.heading,u.wounded?-Math.PI/2:0));R.M.compose(R.p3.set(u.x,gh+(u.wounded?.25*sc:0),u.y),R.q,R.s3.set(sc,sc,sc));
   const flash=u.hitT&&G.time-u.hitT<.2,sel=G.sel.has(u.id),n=NAT[u.nation];
-  R.cN.set(flash?'#ffffff':n.color);if(sel)R.cN.offsetHSL(0,0,.12);R.cN2.copy(R.cN).offsetHSL(0,0,-.07);R.cD.set(n.dark);R.cH.set(n.dark).offsetHSL(0,-.2,.05);
+  const br=sel?.58:.5;R.cN.setRGB(u.nation*.5,br,flash?1:0);R.cN2.setRGB(u.nation*.5,br*.86,flash?1:0); // camo-encoded: nation, brightness, flash
+  R.cD.set(n.vdark);R.cH.set(flash?'#ffffff':n.helm);if(sel)R.cH.offsetHSL(0,0,.1);
   const rc=u.firedT!=null?G.time-u.firedT:9,recoil=rc>=0&&rc<.5?-.5*(rc<.05?rc/.05:1-(rc-.05)/.45):0;if(recoil)R.M3.makeTranslation(recoil,0,0);
   const BM=SKEL[u.type]?boneMats(u.type,u,R):null;if(BM){const WB=R.wb;for(let i=1;i<BM.length;i++)WB[i].multiplyMatrices(R.M,BM[i]);}
   for(const p of parts){if(p.fine&&!fine)continue;if(p.when&&!p.when(u))continue;if(p.n+p.per>p.cap)continue;const c=p.c||(p.col==='nat'?R.cN:p.col==='nat2'?R.cN2:p.col==='helm'?R.cH:R.cD);
@@ -2381,7 +2398,12 @@ function drawGround(c,px,bare){ // everything painted onto the ground, in world 
   c.fillStyle='#fff';c.beginPath();c.arc(P.x,P.y,4,0,6.283);c.fill();}
 }
 function bldOccupants(){const m=new Map();for(const s of G.slots){if(s.k!=='bld'||!s.occ)continue;const u=G.byId.get(s.occ);if(!u||!idle(u))continue;const e=m.get(s.b)||{n:u.nation,c:0};e.c++;m.set(s.b,e);}return m;}
-function badge(x,y,n,c){ctx.font='700 11px "IBM Plex Sans",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';const w=22;ctx.fillStyle=NAT[n].color;ctx.strokeStyle=NAT[n].dark;ctx.lineWidth=1.5;
+// 2D vehicle camouflage: a small tile of the nation's paint scheme, in world metres (8 m repeat)
+const CAMO2D=[];function camo2D(n){if(CAMO2D[n])return CAMO2D[n];const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d'),v=NAT[n].veh;let sd=11+n;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
+ x.fillStyle=v[0];x.fillRect(0,0,32,32);for(const[k,m,sz]of[[1,5,12],[2,4,10],[3,3,6]])for(let i=0;i<m;i++){const cx=r()*32,cy=r()*32,pts=Array.from({length:6},()=>[cx+(r()-.5)*sz,cy+(r()-.5)*sz*.6]);x.fillStyle=v[k];
+  for(const ox of[-32,0,32])for(const oy of[-32,0,32]){x.beginPath();pts.forEach((q,j)=>j?x.lineTo(q[0]+ox,q[1]+oy):x.moveTo(q[0]+ox,q[1]+oy));x.fill();}}
+ const p=ctx.createPattern(c,'repeat');if(p.setTransform)p.setTransform(new DOMMatrix().scale(.25));return CAMO2D[n]=p;}
+function badge(x,y,n,c){ctx.font='700 11px "IBM Plex Sans",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';const w=22;ctx.fillStyle='#cfc8b2';ctx.strokeStyle='#3a382f';ctx.lineWidth=1.5;
  ctx.beginPath();ctx.rect(x-w/2,y-8,w,16);ctx.fill();ctx.stroke();ctx.fillStyle='#111';ctx.fillText('×'+c,x,y+.5);ctx.textBaseline='alphabetic';}
 function shellPos(p,f){const L=Math.hypot(p.x-p.sx,p.y-p.sy),x=p.sx+(p.x-p.sx)*f,y=p.sy+(p.y-p.sy)*f;
  if(p.kind==='art')return{x,y,h:Math.sin(Math.PI*f)*Math.min(mode3d?160:90,L*(mode3d?.3:.15))+3};
@@ -2406,9 +2428,9 @@ function drawSmoke3D(){for(const c of G.smoke){const a=smokeA(c);ctx.fillStyle=`
 const hqLabel=i=>NAT[i].name.toUpperCase()+' HQ'+(G.hqOwner[i]!==i?' · held by '+NAT[G.hqOwner[i]].name:'');
 function squadMarks(){ // squad leader pip, plus a label when a squad is pinned or bounding under fire
  ctx.font='700 10px "IBM Plex Sans",sans-serif';ctx.textAlign='center';
- for(const sq of G.squads){const L=sq.members[0];if(!L||!visible(L))continue;const q=proj(L.x,L.y,mode3d?6*unitScale()+2:0);if(!q.ok)continue;
+ for(const sq of G.squads){const L=sq.members[0];if(!L||!visible(L))continue;const q=proj(L.x,L.y,mode3d?7*unitScale()+2:0);if(!q.ok)continue;
   const mine=sq.n===G.player,sel=mine&&G.sel.has(L.id);
-  ctx.fillStyle=sel?'#fff':'rgba(255,255,255,.75)';ctx.strokeStyle=NAT[sq.n].dark;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(q.x,q.y-11);ctx.lineTo(q.x+4,q.y-6);ctx.lineTo(q.x,q.y-1-0);ctx.lineTo(q.x-4,q.y-6);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.fillStyle=sel?'#fff':'rgba(255,255,255,.75)';ctx.strokeStyle='#2a2a24';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(q.x,q.y-11);ctx.lineTo(q.x+4,q.y-6);ctx.lineTo(q.x,q.y-1-0);ctx.lineTo(q.x-4,q.y-6);ctx.closePath();ctx.fill();ctx.stroke();
   for(let r=1;r<=sq.rank;r++){const y=q.y-2-r*3.2;ctx.strokeStyle='rgba(0,0,0,.6)';ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(q.x+6,y);ctx.lineTo(q.x+9,y-2.4);ctx.lineTo(q.x+12,y);ctx.stroke();ctx.strokeStyle='#f2d27a';ctx.lineWidth=1.3;ctx.stroke();} // rank chevrons
   const tag=sq.mergeInto&&mine?'JOINING':sq.retreat?'FALLING BACK':sq.morale==='broken'?'BROKEN':sq.pinned?'PINNED':sq.tending?'COVERING':sq.morale==='shaken'&&(mine||G.phase==='battle')?'SHAKEN':sq.drill||(sq.pend&&mine)?drillTag(sq):sq.mode==='move'&&sq.contact&&sq.stance==='normal'?'BOUNDING':!mine?'':sq.stance==='hold'&&!sq.sprung?'AMBUSH':sq.stance==='assault'?'ASSAULT':sq.stance==='fast'?'FAST':'';
   if(tag&&(mine||G.phase==='battle')){ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.7)';ctx.strokeText(tag,q.x,q.y-15);ctx.fillStyle=sq.pinned||tag==='BROKEN'||tag==='FALLING BACK'?'#ff8a70':tag==='SHAKEN'?'#ffb070':tag==='JOINING'||tag==='COVERING'?'#9fe39a':tag==='AMBUSH'?'#9fd3ff':tag==='ASSAULT'||tag==='ASSAULTING'||tag==='CLEARING'?'#ff9f6b':tag==='FLANKING'||tag==='ATTACKING'||tag==='CONTACT'?'#ffb84d':tag==='BASE OF FIRE'?'#f7e07a':'#ffd27a';ctx.fillText(tag,q.x,q.y-15);}
@@ -2448,20 +2470,20 @@ function render2D(){
   if(u.mission){const m=u.mission;ctx.strokeStyle=NAT[u.nation].color;ctx.beginPath();ctx.arc(m.x,m.y,20,0,6.283);ctx.moveTo(m.x-28,m.y);ctx.lineTo(m.x+28,m.y);ctx.moveTo(m.x,m.y-28);ctx.lineTo(m.x,m.y+28);ctx.stroke();}}
  for(const f of G.fx)if(f.k==='dead'&&fxVis(f)){ctx.globalAlpha=.5*(1-f.age/f.life);ctx.strokeStyle='#1a1a1a';ctx.lineWidth=1.5*px;const r=f.r;ctx.beginPath();ctx.moveTo(f.x-r,f.y-r);ctx.lineTo(f.x+r,f.y+r);ctx.moveTo(f.x+r,f.y-r);ctx.lineTo(f.x-r,f.y+r);ctx.stroke();}
  ctx.globalAlpha=1;
- for(const u of G.units){if(!visible(u))continue;const t=T[u.type],n=NAT[u.nation];const sz=Math.max(t.size,(u.type==='inf'?2.6:4.5)*px);
+ for(const u of G.units){if(!visible(u))continue;const t=T[u.type],n=NAT[u.nation];const sz=Math.max(t.size*1.18,(u.type==='inf'?3.3:5.6)*px),veh=u.type!=='inf',ink=veh?n.vdark:'#23221c';
   const isSel=G.sel.has(u.id),hit=u.hitT&&G.time-u.hitT<.2;
-  if(u.wounded){const r=sz*.8;ctx.fillStyle=n.dark;ctx.strokeStyle=n.color;ctx.lineWidth=1*px;ctx.beginPath();ctx.ellipse(u.x,u.y,r*1.3,r*.7,u.heading,0,6.283);ctx.fill();ctx.stroke();
+  if(u.wounded){const r=sz*.8;ctx.fillStyle=n.uni[3];ctx.strokeStyle=n.uni[0];ctx.lineWidth=1*px;ctx.beginPath();ctx.ellipse(u.x,u.y,r*1.3,r*.7,u.heading,0,6.283);ctx.fill();ctx.stroke();
    ctx.strokeStyle='#ff4a3d';ctx.lineWidth=Math.max(1,1.2*px);ctx.beginPath();ctx.moveTo(u.x-r*.7,u.y);ctx.lineTo(u.x+r*.7,u.y);ctx.moveTo(u.x,u.y-r*.7);ctx.lineTo(u.x,u.y+r*.7);ctx.stroke();continue;}
-  ctx.fillStyle=hit?'#fff':n.color;ctx.strokeStyle=n.dark;ctx.lineWidth=1.3*px;ctx.beginPath();
+  ctx.fillStyle=hit?'#fff':veh?camo2D(u.nation):n.uni[0];ctx.strokeStyle=ink;ctx.lineWidth=1.3*px;ctx.beginPath();
   if(u.type==='inf')ctx.arc(u.x,u.y,sz,0,6.283);
   else if(u.type==='art'){const a=sz*.75;ctx.rect(u.x-a,u.y-a,a*2,a*2);}
   else if(u.type==='at'){ctx.moveTo(u.x,u.y-sz);ctx.lineTo(u.x+sz,u.y);ctx.lineTo(u.x,u.y+sz);ctx.lineTo(u.x-sz,u.y);ctx.closePath();ctx.fill();ctx.stroke();
-   ctx.strokeStyle=n.dark;ctx.lineWidth=Math.max(1.5,1.6)*px;ctx.beginPath();ctx.moveTo(u.x,u.y);ctx.lineTo(u.x+Math.cos(u.heading)*sz*1.9,u.y+Math.sin(u.heading)*sz*1.9);ctx.stroke();ctx.beginPath();}
+   ctx.strokeStyle=ink;ctx.lineWidth=Math.max(1.5,1.6)*px;ctx.beginPath();ctx.moveTo(u.x,u.y);ctx.lineTo(u.x+Math.cos(u.heading)*sz*1.9,u.y+Math.sin(u.heading)*sz*1.9);ctx.stroke();ctx.beginPath();}
   else{const c=Math.cos(u.heading),s2=Math.sin(u.heading);const P=(f,l)=>[u.x+c*f-s2*l,u.y+s2*f+c*l];ctx.moveTo(...P(sz*1.2,0));ctx.lineTo(...P(-sz*.8,sz*.85));ctx.lineTo(...P(-sz*.8,-sz*.85));ctx.closePath();}
   ctx.fill();ctx.stroke();
-  if(u.type==='tank'){ctx.strokeStyle=n.dark;ctx.lineWidth=Math.max(1.5,1.6)*px;ctx.beginPath();ctx.moveTo(u.x,u.y);ctx.lineTo(u.x+Math.cos(u.tur)*sz*1.7,u.y+Math.sin(u.tur)*sz*1.7);ctx.stroke();}
-  if(u.type==='art'&&(u.moving||u.deployT<t.deploy)&&bat){ctx.fillStyle=n.dark;ctx.fillRect(u.x-sz*.3,u.y-sz*.3,sz*.6,sz*.6);}
-  if(u.role2==='ar'){ctx.fillStyle=n.dark;ctx.beginPath();ctx.arc(u.x,u.y,sz*.4,0,6.283);ctx.fill();}
+  if(u.type==='tank'){ctx.strokeStyle=ink;ctx.lineWidth=Math.max(1.5,1.6)*px;ctx.beginPath();ctx.moveTo(u.x,u.y);ctx.lineTo(u.x+Math.cos(u.tur)*sz*1.7,u.y+Math.sin(u.tur)*sz*1.7);ctx.stroke();}
+  if(u.type==='art'&&(u.moving||u.deployT<t.deploy)&&bat){ctx.fillStyle=ink;ctx.fillRect(u.x-sz*.3,u.y-sz*.3,sz*.6,sz*.6);}
+  if(u.role2==='ar'){ctx.fillStyle=n.uni[3];ctx.beginPath();ctx.arc(u.x,u.y,sz*.4,0,6.283);ctx.fill();}
   if(u.slot&&idle(u)){ctx.strokeStyle='rgba(255,236,180,.8)';ctx.lineWidth=1*px;ctx.beginPath();ctx.arc(u.x,u.y,sz+2*px,Math.PI*1.15,Math.PI*1.85);ctx.stroke();}
   if(isSel){ctx.strokeStyle='#fff';ctx.lineWidth=1.6*px;ctx.beginPath();ctx.arc(u.x,u.y,sz+3*px,0,6.283);ctx.stroke();}
   if(u.hp<u.maxHp&&(isSel||s>1.4)){const bw=Math.max(sz*2,10*px),f=u.hp/u.maxHp;ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(u.x-bw/2,u.y-sz-6*px,bw,2.5*px);ctx.fillStyle=f>.5?'#7ed46b':f>.25?'#e9c44a':'#e0533f';ctx.fillRect(u.x-bw/2,u.y-sz-6*px,bw*f,2.5*px);}}
@@ -2503,10 +2525,10 @@ function render3D(rdt){
   if(u.mission){const m=u.mission;ctx.strokeStyle=NAT[u.nation].color;ctx.lineWidth=1.5;pathOnGround(ring(m.x,m.y,20,24),1);ctx.stroke();pathOnGround([{x:m.x-28,y:m.y},{x:m.x+28,y:m.y}],1);ctx.stroke();pathOnGround([{x:m.x,y:m.y-28},{x:m.x,y:m.y+28}],1);ctx.stroke();}}
  for(const f of G.fx)if(f.k==='dead'&&fxVis(f)){const q=proj(f.x,f.y,1);if(!q.ok)continue;const r=Math.max(3,f.r*pxPerM(f.x,f.y));ctx.globalAlpha=.6*(1-f.age/f.life);ctx.strokeStyle='#111';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(q.x-r,q.y-r);ctx.lineTo(q.x+r,q.y+r);ctx.moveTo(q.x+r,q.y-r);ctx.lineTo(q.x-r,q.y+r);ctx.stroke();}
  ctx.globalAlpha=1;
- for(const u of G.units){if(!visible(u))continue;const t=T[u.type],sz=t.size*(u.type==='inf'?.8:1.3)*k,isSel=G.sel.has(u.id);
+ for(const u of G.units){if(!visible(u))continue;const t=T[u.type],sz=t.size*(u.type==='inf'?.95:1.5)*k,isSel=G.sel.has(u.id);
   if(isSel){ctx.strokeStyle='#fff';ctx.lineWidth=1.6;pathOnGround(ring(u.x,u.y,sz+3,20),.5);ctx.stroke();}
   if(u.slot&&idle(u)&&u.nation===G.player&&cam3.D<900&&u.slot.k!=='bld'){ctx.strokeStyle='rgba(255,236,180,.7)';ctx.lineWidth=1;pathOnGround(ring(u.x,u.y,sz+1.5,14),.5);ctx.stroke();}
-  const q=proj(u.x,u.y,6*k+4);if(!q.ok)continue;
+  const q=proj(u.x,u.y,7*k+4);if(!q.ok)continue;
   if(u.hp<u.maxHp&&(isSel||cam3.D<1000)){const f=u.hp/u.maxHp,bw=14;ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(q.x-bw/2,q.y,bw,3);ctx.fillStyle=f>.5?'#7ed46b':f>.25?'#e9c44a':'#e0533f';ctx.fillRect(q.x-bw/2,q.y,bw*f,3);}
   lowAmmoDot(q.x+9,q.y-4,u);}
  squadMarks();
