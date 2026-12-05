@@ -1,9 +1,13 @@
 # Changelog
 
-## v23.2: Better tank MG, artillery and mine blasts
+## v27.1: Better tank MG, artillery and mine blasts
 - **Tank machine guns** use new, heavier recordings: three bursts of a military machine gun plus a heavy MG and a .50 cal (5 takes).
 - **Artillery impacts** now play recorded explosions (5 takes) instead of the synthesised blast.
 - **Landmines** have their own recorded ground blast (3 takes). All CC0 from freesound.org.
+
+## v27: Team dots and tank wrecks
+- **Team dots:** every unit you can see now has a small dot above it in its team colour (blue, red or yellow), in 2D and 3D, so you can find your units and tell sides apart. Squad leader pips are filled in the team colour.
+- **Tank wrecks:** destroyed tanks stay on the map as burnt-out, blackened hulls with the turret knocked askew, for the rest of the battle. Visual only.
 
 ## v26: Bridges that span the water
 - **Bank to bank:** every bridge is now one straight span from dry ground on one bank to dry ground on the other, instead of 10 m tiles over the water cells that stopped short of the banks and floated in the air in 3D.

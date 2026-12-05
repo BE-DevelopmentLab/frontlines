@@ -1,4 +1,4 @@
-# Frontlines: Fog of War — design reference (v25)
+# Frontlines: Fog of War — design reference (v27)
 
 This document records every rule and number currently in `frontlines.html`. Distances are in metres, times in seconds and damage in hit points (HP).
 
@@ -208,7 +208,8 @@ Troops and vehicles no longer wear bright team colours, so at a glance it is har
 
 - **How it is drawn (3D):** each uniform and vehicle pattern is three layers of blotches laid over a base colour, in that nation's four colours. Uniform blotches are about hand-sized; vehicle blotches are about a metre across. A hit flashes the unit white as before; selected units are drawn slightly lighter.
 - **2D view:** soldiers are discs in the uniform's base colour with a dark outline; tanks, AT guns and artillery are filled with the nation's camouflage pattern at an 8 m repeat.
-- **Neutral markers:** squad leader pips and building-occupant badges are the same neutral colour for every nation. Your selection rings, orders and low-ammo dots still show only on your own units.
+- **Team dots** *(v27, Brad's request)*: every unit you can see has a small dot above it in its nation's map colour (blue North, red South, yellow Rebels), so units are easy to find and tell apart. Squad leaders show their pip filled in the team colour instead. Building-occupant badges stay neutral. Your selection rings, orders and low-ammo dots still show only on your own units.
+- **Wrecks** *(v27)*: a destroyed tank stays on the map for the rest of the battle as a charred, blackened hull with its turret knocked askew (dark triangle in 2D). It burns and smokes as before for 26–40 s. Wrecks are scenery only: they don't block movement, sight or fire, and they show no team dot. AT guns and artillery still vanish when destroyed.
 - **Unit size:** 3D models are drawn about 18% larger than before (soldiers 2.0× life size, tanks 1.35×, AT guns and artillery 1.65×). When you zoom out they grow further, starting at 650 m camera distance (was 800 m) up to 5× (was 4×). In 2D, shapes are 18% larger and never smaller than 3.3 px (soldiers) or 5.6 px (vehicles and guns) on screen.
 - **Rules unchanged:** sizes are visual only; hit chances, cover and spotting still use the real unit sizes.
 
@@ -414,7 +415,7 @@ Each soldier has suppression from 0 to 1. It decays 0.1 per second (faster with 
 
 ### 5c. Sound *(v18, all numbers default)*
 
-- **Recorded clips** *(v20.1)*: the moving tank, tank cannon, AT gun, artillery firing, incoming shell whistle, rifle shots *(v20.2)*, automatic rifle and tank MG bursts *(v20.3)*, hits on tanks *(v23.1)* artillery impacts and landmines *(v23.2)* use real recordings, embedded in the HTML as small mono MP3s (about 520 KB), so the game is still one file. A random take is picked each time with ±6% pitch, and the whistle is timed to end on impact. All are CC0 (public domain) from freesound.org:
+- **Recorded clips** *(v20.1)*: the moving tank, tank cannon, AT gun, artillery firing, incoming shell whistle, rifle shots *(v20.2)*, automatic rifle and tank MG bursts *(v20.3)*, hits on tanks *(v23.1)* artillery impacts and landmines *(v27.1)* use real recordings, embedded in the HTML as small mono MP3s (about 520 KB), so the game is still one file. A random take is picked each time with ±6% pitch, and the whistle is timed to end on impact. All are CC0 (public domain) from freesound.org:
   - Moving tank: "t26_moving_01" by greatmganga (T-26, 329800), looped.
   - Tank cannon: "Tank Shots" by qubodup (239135, US Government footage) and "Tank fire Mixed" by GaryQ (127845).
   - AT gun: "6 Pdr gun" by AdamHarvester (702455).
@@ -422,9 +423,9 @@ Each soldier has suppression from 0 to 1. It decays 0.1 per second (faster with 
   - Incoming shell: "Incoming mortar 1–3" by Zagge28 (241840, 241839, 241838).
   - Rifle *(v20.2)*: "Mauser 98k Shooting" by Walking.With.Microphones (802675), "lee enfield 303 rifle fire shot" by kyles (450852), "M1 Garand being shot once in the woods" by serøutōnin--deprivəd (883066), "M1 Garand Rifle" by nioczkus (386842), "Rifle gunshot, one shot" by felix.blume (710084).
   - Automatic rifle *(v20.3)*: "automatic rifle ... 4-round burst" by serøutōnin--deprivəd (855653), "Machine Gun Burst" (482121) and "Automatic Rifle Burst 5" (854507) by qubodup.
-  - Tank MG *(v23.2)*: three bursts from "R12-16-Military Machine Gun" by craigsmith (486047), "Heavy Machine Gun" by ShawnyBoy (165394) and ".50cal Avenger training" by qubodup (160355, US Government footage).
-  - Artillery impact *(v23.2)*: "Explosion" by qubodup (182429), "Explosion, Medium Blast" by Kinoton (516914), "Explosion" by FlashTrauma (398283), "explosion_big_01" by derplayer (587194), "Huge Explosion" by unfa (259300).
-  - Landmine *(v23.2)*: "M406 HE shell explosion on gravel" by vabadus (151076), "Explosive 1 v1 [DOD 130303]" by qubodup (182432, US Government footage), "explosion_big_02" by derplayer (587193).
+  - Tank MG *(v27.1)*: three bursts from "R12-16-Military Machine Gun" by craigsmith (486047), "Heavy Machine Gun" by ShawnyBoy (165394) and ".50cal Avenger training" by qubodup (160355, US Government footage).
+  - Artillery impact *(v27.1)*: "Explosion" by qubodup (182429), "Explosion, Medium Blast" by Kinoton (516914), "Explosion" by FlashTrauma (398283), "explosion_big_01" by derplayer (587194), "Huge Explosion" by unfa (259300).
+  - Landmine *(v27.1)*: "M406 HE shell explosion on gravel" by vabadus (151076), "Explosive 1 v1 [DOD 130303]" by qubodup (182432, US Government footage), "explosion_big_02" by derplayer (587193).
   - Hits on tanks *(v23.1)*: "Anvil Hit 1" and "Anvil Hit 2" by michorvath (270589, 270588), "Metallic Slam (Anvil)" by OOF9 (841804), "2lb sledge on anvil" by itinerantmonk108 (554012).
   - Glancing hits *(v23.1)*: "bullet ricochet" by aust_paul (30932), "Ricochet 2" by morganpurkis (392975), "Bullet_Ricochet_01" by Artmasterrich (345413), "HeavyBulletPing" by wilhellboy (351371).
 - **Procedural:** every other sound is synthesised with Web Audio from noise and oscillators, and the synthesised versions stand in for the clips if they can't be decoded. Audio starts with the first click or key press (browsers block it before that).
