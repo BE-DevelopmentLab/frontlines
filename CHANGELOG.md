@@ -1,5 +1,8 @@
 # Changelog
 
+## v22.1: Recorded hits on tanks
+- **Hits on tanks** now play recorded heavy metal impacts on the side and rear, and **glancing blows** on the front armour play a ricochet. All CC0 from freesound.org.
+
 ## v22: HQ sight zone
 - **No fog round your HQ:** each nation always sees everything within 700 m of each HQ it holds, even with no troops there, and including hidden AT guns and still veterans. Only the holder sees it; take an enemy HQ and its zone becomes yours. AI nations get the same.
 
