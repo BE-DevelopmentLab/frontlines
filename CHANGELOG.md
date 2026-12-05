@@ -1,5 +1,8 @@
 # Changelog
 
+## v23.1: Recorded hits on tanks
+- **Hits on tanks** now play recorded heavy metal impacts on the side and rear, and **glancing blows** on the front armour play a ricochet. All CC0 from freesound.org.
+
 ## v23: Fog of War
 - **New name:** the game is now *Frontlines: Fog of War*.
 - **Realistic uniforms and camouflage:** no more red, blue and yellow troops. North wears field grey with splinter smocks and drives dark-yellow armour with olive and red-brown blotches; South wears plain olive drab with olive, black and brown banded vehicles; Rebels wear mismatched khaki with field caps and drive sand vehicles with green and grey patches. Friend and foe now take a second look to tell apart. Team colours stay on the map, flags and interface only.
