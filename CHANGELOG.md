@@ -1,5 +1,9 @@
 # Changelog
 
+## v23.2: Better tank MG and artillery blasts
+- **Tank machine guns** use new, heavier recordings: three bursts of a military machine gun plus a heavy MG and a .50 cal (5 takes).
+- **Artillery impacts** now play recorded explosions (5 takes) instead of the synthesised blast. All CC0 from freesound.org.
+
 ## v26: Bridges that span the water
 - **Bank to bank:** every bridge is now one straight span from dry ground on one bank to dry ground on the other, instead of 10 m tiles over the water cells that stopped short of the banks and floated in the air in 3D.
 - **Looks like a bridge:** in 3D a plank deck with kerbs, rail posts and piers down to the river bed, rising to clear the water; in 2D a crisp deck with parapets and a shadow on the water.
