@@ -1,5 +1,11 @@
 # Changelog
 
+## v31: Machine-gun suppression, tank smoke against Javelins, side armour and reverse
+- **Machine guns pin squads.** A burst from a squad's automatic rifles or a tank or jeep MG now adds +0.4 suppression to the man aimed at and up to +0.2 to everyone within 13 m (was +0.3 / +0.12 within 9 m). Squads holding a position can now be pinned too, not only moving ones. A pinned squad can't move until the fire eases, and its men shoot at half accuracy and 1.5× slower, so a machine gun fixing a squad lets another one move on it.
+- **Tank smoke breaks Javelin locks.** Every tank has 2 smoke salvos (one more every 2 minutes in supply). A tank fires one by itself when a Javelin is launched at it, and a missile that arrives with the tank in smoke hits only 35% of the time. Smoke blocks sight, so it also breaks a lock in progress. **K** with tanks selected fires a salvo. AI tanks fire one when they spot an enemy Javelin team.
+- **AT4 side armour matters more:** damage is now 15% front, 55% side, 75% rear (was 25 / 50 / 75), and a side hit breaks a track 30% of the time. Gunners hold front shots unless the tank is within 60 m (was 100 m).
+- **Tanks reverse.** A tank sent less than 150 m behind itself backs up instead of turning round, keeping its front armour to the enemy, at 90% speed with quick acceleration. **R** backs selected tanks up 60 m. AI tanks back out of ambushes: when a Javelin is launched at them, when an AT4 hits their side or rear, or when they spot a Javelin team close in front.
+
 ## v30.2: Tank engines heard from the tank, out to 500 m
 - Each moving tank now makes its own engine and track sound, coming from where it is (panned left or right by its place on screen). Before, every moving tank on the map was mixed into one voice whose loudness barely depended on distance, so tanks seemed to come from the middle of the map and you heard enemy armour from anywhere.
 - You hear a tank only within **500 m** of where the camera is looking (the ground at the centre of the view): loud up close, faint at 400 to 450 m, silent at 500 m. Camera height doesn't count, so zooming out over your HQ doesn't make distant tanks audible.
