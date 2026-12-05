@@ -1,5 +1,11 @@
 # Changelog
 
+## v27: Shorelines
+- **A clear bank along every river:** roads, houses, villages, town blocks and trees now keep back from the water instead of dipping into it.
+- **Roads** stay 22 m from the water's edge, about where the bank levels out. They bend back to meet bridges and fords.
+- **Houses** stand at least 22 m back, **villages** are founded at least 70 m from water, and **town blocks** keep 30 m.
+- **Results:** on 25 random maps, 53 buildings used to stand within 10 m of water (22 of them in it). Now there are none. Every HQ is still reachable by vehicle on 40 random maps.
+
 ## v26: Bridges that span the water
 - **Bank to bank:** every bridge is now one straight span from dry ground on one bank to dry ground on the other, instead of 10 m tiles over the water cells that stopped short of the banks and floated in the air in 3D.
 - **Looks like a bridge:** in 3D a plank deck with kerbs, rail posts and piers down to the river bed, rising to clear the water; in 2D a crisp deck with parapets and a shadow on the water.

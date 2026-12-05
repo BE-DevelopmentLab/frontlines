@@ -338,6 +338,12 @@ const WATER=new Uint8Array(FX*FY),WLEV=new Float32Array(FX*FY),GNOISE=new Float3
 let FIELDS=[],ROCKS=[],MAPDEF=null,FORDS=[];
 const FORD=new Uint8Array(FX*FY); // shallow crossing cells on a deep river
 let BRIDGES=[];const BRG=new Int16Array(FX*FY); // v26: bridges as straight spans from dry bank to dry bank; BRG = bridge index+1 on every 10 m cell of its deck
+const SHORE_BUF={road:22,bld:22,village:70,city:30,tree:10,approach:30,ford:70}; // v27 shoreline: clear ground (m) between the water's edge and a road's centre line, a building's walls, a village centre, a town block and a tree; roads near a bridge end or a ford are left alone within the last two
+let SHORE=new Float32Array(FX*FY); // distance (m) from each 10 m cell to the nearest water, ice included
+function computeShore(){const D=SHORE,big=1e6;for(let k=0;k<FX*FY;k++)D[k]=WATER[k]?0:big;const d1=FR,d2=FR*1.4142; // two-pass chamfer distance transform
+ for(let y=0;y<FY;y++)for(let x=0;x<FX;x++){const k=y*FX+x;let v=D[k];if(x>0)v=Math.min(v,D[k-1]+d1);if(y>0){v=Math.min(v,D[k-FX]+d1);if(x>0)v=Math.min(v,D[k-FX-1]+d2);if(x<FX-1)v=Math.min(v,D[k-FX+1]+d2);}D[k]=v;}
+ for(let y=FY-1;y>=0;y--)for(let x=FX-1;x>=0;x--){const k=y*FX+x;let v=D[k];if(x<FX-1)v=Math.min(v,D[k+1]+d1);if(y<FY-1){v=Math.min(v,D[k+FX]+d1);if(x<FX-1)v=Math.min(v,D[k+FX+1]+d2);if(x>0)v=Math.min(v,D[k+FX-1]+d2);}D[k]=v;}}
+const shoreAt=(x,y)=>SHORE[fIdx(x,y)];
 const BRIDGE={w:9,foot:6,bank:1,clear:1.4,reach:45,min:6,dry:15}; // deck width, footprint half-width, abutment must stand this far above the water, deck clearance over water, max search past the water, min run onto dry land, run onto low dry ground that counts as a bank (m)
 function deckT(b,x,y){return clamp(((x-b.ax)*(b.bx-b.ax)+(y-b.ay)*(b.by-b.ay))/(b.len*b.len),0,1);}
 function deckShape(b,t){const d=Math.min(t,1-t)*b.len/b.ramp;return d>=1?1:d*d*(3-2*d);} // 0 at the abutments, 1 from where the water starts
@@ -346,21 +352,21 @@ function keepOnDeck(u,t){const b=bridgeAt(u.x,u.y);if(!b)return; // v26: whoever
  const ux=(b.bx-b.ax)/b.len,uy=(b.by-b.ay)/b.len,along=(u.x-b.ax)*ux+(u.y-b.ay)*uy;if(along<0||along>b.len)return;const off=-(u.x-b.ax)*uy+(u.y-b.ay)*ux,lim=BRIDGE.w/2-(u.type==='inf'?.6:Math.min(3,t.size*.5+.5));
  if(Math.abs(off)>lim&&Math.abs(off)<BRIDGE.w/2+3){const o=Math.sign(off)*lim;u.x=b.ax+ux*along-uy*o;u.y=b.ay+uy*along+ux*o;}}
 function bridgeAt(x,y){const i=BRG[fIdx(x,y)];return i?BRIDGES[i-1]:null;}
-function buildBridges(rivers){ // every road crossing of open water (not ice, not a ford) gets one straight span that lands on dry bank at both ends
+function buildBridges(rivers,nStreet){ // every road crossing of open water (not ice, not a ford) gets one straight span that lands on dry bank at both ends
  BRIDGES=[];BRG.fill(0);const wet=(x,y)=>{const k=fIdx(x,y),w=WATER[k];return w&&w!==3&&!FORD[k];};
  const near=p=>{let best=null;for(const v of rivers){if(v.ice)continue;for(let i=1;i<v.pts.length;i++){const a=v.pts[i-1],b=v.pts[i],vx=b.x-a.x,vy=b.y-a.y,L=Math.hypot(vx,vy)||1,t=clamp(((p.x-a.x)*vx+(p.y-a.y)*vy)/(L*L),0,1),cx=a.x+vx*t,cy=a.y+vy*t,nx=-vy/L,ny=vx/L,d=Math.hypot(p.x-cx,p.y-cy);
    if(!best||d<best.d)best={d,sd:(p.x-cx)*nx+(p.y-cy)*ny,nx,ny,cx,cy,half:v.w/2};}}return best;}; // nearest river: signed distance and the normal to its course
- const toBank=(p,sg)=>{const q=near(p);if(!q)return;const off=sg*(q.half+9)-q.sd;p.x=clamp(p.x+q.nx*off,4,W-4);p.y=clamp(p.y+q.ny*off,4,H-4);p.mod=1;}; // move a road point out of the water onto its own bank
+ const toBank=(p,sg)=>{const q=near(p);if(!q)return;const off=sg*(q.half+SHORE_BUF.road)-q.sd;p.x=clamp(p.x+q.nx*off,4,W-4);p.y=clamp(p.y+q.ny*off,4,H-4);p.mod=1;}; // move a road point out of the water onto its own bank
  const span=(A,B,wl)=>{const len=Math.max(1,dist(A,B)),br={ax:A.x,ay:A.y,bx:B.x,by:B.y,len,ha:hAt(A.x,A.y),hb:hAt(B.x,B.y),wl,lift:0,ramp:4};
   if(wet(A.x,A.y)||wet(B.x,B.y))return null; // no dry bank to land on: no bridge
   let w0=len,w1=0;for(let d=0;d<=len;d+=2){const x=A.x+(B.x-A.x)*d/len,y=A.y+(B.y-A.y)*d/len;if(wet(x,y)){w0=Math.min(w0,d);w1=d;}}br.ramp=clamp(Math.min(w0,len-w1),4,25);
   for(let t=0;t<=1;t+=2/len){const x=A.x+(B.x-A.x)*t,y=A.y+(B.y-A.y)*t,k=fIdx(x,y);const need=Math.max(WATER[k]&&WATER[k]!==3?WLEV[k]+BRIDGE.clear:-1e9,hAt(x,y)+.3)-(br.ha+(br.hb-br.ha)*t);
    if(need>0&&deckShape(br,t)>.3)br.lift=Math.max(br.lift,need/deckShape(br,t));}
   br.lift=Math.min(br.lift,5);BRIDGES.push(br);return br;};
- ROADS=ROADS.map(rd=>{const S=[];let s=0;S.push({x:rd[0].x,y:rd[0].y,s:0,v:1});
+ ROADS=ROADS.map((rd,ri)=>{const S=[];let s=0;S.push({x:rd[0].x,y:rd[0].y,s:0,v:1});
   for(let i=1;i<rd.length;i++){const a=rd[i-1],b=rd[i],L=dist(a,b),n=Math.max(1,Math.ceil(L/2));for(let k=1;k<=n;k++)S.push({x:a.x+(b.x-a.x)*k/n,y:a.y+(b.y-a.y)*k/n,s:s+L*k/n,v:k===n?1:0});s+=L;}
   const runs=[];for(let i=0;i<S.length;i++){if(!wet(S[i].x,S[i].y))continue;const R=runs[runs.length-1];if(R&&S[i].s-S[R[1]].s<14)R[1]=i;else runs.push([i,i]);}
-  if(!runs.length)return rd;const cuts=[];
+  const cuts=[];
   for(const[i0,i1]of runs){let wl=-1e9;for(let i=i0;i<=i1;i++)if(wet(S[i].x,S[i].y))wl=Math.max(wl,WLEV[fIdx(S[i].x,S[i].y)]);
    const dry=(i,i2)=>!wet(S[i].x,S[i].y)&&(hAt(S[i].x,S[i].y)>=wl+BRIDGE.bank||Math.abs(S[i].s-S[i2].s)>=BRIDGE.dry);
    let a=i0;while(a>0&&S[i0].s-S[a].s<BRIDGE.reach&&(S[i0].s-S[a].s<BRIDGE.min||!dry(a,i0)))a--;
@@ -376,13 +382,22 @@ function buildBridges(rivers){ // every road crossing of open water (not ice, no
    const A=end(sa),B=end(sb);for(let i=i0;i<=i1;i++)if(wet(S[i].x,S[i].y))toBank(S[i],i<ic?sa:sb);
    let ca=ic,cb=ic;while(ca>0&&dist(S[ca],A)>dist(S[ca-1],A))ca--;while(cb<S.length-1&&dist(S[cb],B)>dist(S[cb+1],B))cb++; // road samples nearest the two abutments
    if(span(A,B,wl)){S[ca].x=A.x;S[ca].y=A.y;S[cb].x=B.x;S[cb].y=B.y;cuts.push({a:ca,b:cb});}}
+  // v27 shoreline: road points that come within SHORE_BUF.road of a river's edge move back onto their own bank, except on the approach to a bridge or a ford
+  if(ri<nStreet){const ends=[];for(const c of cuts)ends.push(S[c.a].s,S[c.b].s);const inCut=i=>cuts.some(c=>i>=c.a&&i<=c.b),wasMod=S.map(P=>!!P.mod);
+   for(let i=0;i<S.length;i++){const P=S[i];if(P.mod||inCut(i)||P.x<25||P.y<25||P.x>W-25||P.y>H-25||wet(P.x,P.y))continue;
+    let ds=Infinity;for(const e of ends)ds=Math.min(ds,Math.abs(P.s-e));for(const f of FORDS)ds=Math.min(ds,dist(f,P)-SHORE_BUF.ford+SHORE_BUF.approach);
+    const w=clamp((ds-SHORE_BUF.approach*.4)/SHORE_BUF.approach,0,1);if(w<=0)continue; // eases in over the approach to a bridge end or a ford
+    const q=near(P);if(!q||Math.abs(q.sd)-q.half>=SHORE_BUF.road)continue;const off=((Math.sign(q.sd)||1)*(q.half+SHORE_BUF.road)-q.sd)*w;
+    P.x=clamp(P.x+q.nx*off,4,W-4);P.y=clamp(P.y+q.ny*off,4,H-4);P.mod=1;}
+   for(let pass=0;pass<4;pass++){const X=S.map(P=>P.x),Y=S.map(P=>P.y); // smooth the moved stretches so the road bends gently away from the shore
+    for(let i=2;i<S.length-2;i++){const P=S[i];if(!P.mod||inCut(i)||wasMod[i])continue;let sx=0,sy=0;for(let k=-2;k<=2;k++){sx+=X[i+k];sy+=Y[i+k];}const nx=sx/5,ny=sy/5;if(!wet(nx,ny)){P.x=nx;P.y=ny;}}}}
   // rebuild the road: original bends, moved points (every 10 m), and each span as one straight leg so the drawn road, the deck and the route grid agree
   const out=[];let ci=0,lastMod=-99;cuts.sort((x,y)=>x.a-y.a);
   for(let i=0;i<S.length;i++){const c=cuts[ci];if(c&&i>=c.a){if(i===c.a)out.push({x:S[i].x,y:S[i].y});if(i>=c.b){out.push({x:S[c.b].x,y:S[c.b].y});ci++;}continue;}
    const P=S[i];if(P.v||(P.mod&&i-lastMod>=5)||(!P.mod&&lastMod===i-1)||i===S.length-1){out.push({x:P.x,y:P.y});if(P.mod)lastMod=i;}}
   return out;});
- // re-rasterise roads that moved off the water
- for(const rd of ROADS)for(let i=1;i<rd.length;i++){const a=rd[i-1],b=rd[i];for(let y=Math.max(0,Math.floor((Math.min(a.y,b.y)-10)/FR));y<=Math.min(FY-1,Math.floor((Math.max(a.y,b.y)+10)/FR));y++)for(let x=Math.max(0,Math.floor((Math.min(a.x,b.x)-10)/FR));x<=Math.min(FX-1,Math.floor((Math.max(a.x,b.x)+10)/FR));x++)if(segDist({x:(x+.5)*FR,y:(y+.5)*FR},a,b)<7)ROAD[y*FX+x]=1;}
+ // re-rasterise every road from its final line (roads moved off the water and back from the shore)
+ ROAD.fill(0);for(const rd of ROADS)for(let i=1;i<rd.length;i++){const a=rd[i-1],b=rd[i];for(let y=Math.max(0,Math.floor((Math.min(a.y,b.y)-10)/FR));y<=Math.min(FY-1,Math.floor((Math.max(a.y,b.y)+10)/FR));y++)for(let x=Math.max(0,Math.floor((Math.min(a.x,b.x)-10)/FR));x<=Math.min(FX-1,Math.floor((Math.max(a.x,b.x)+10)/FR));x++)if(segDist({x:(x+.5)*FR,y:(y+.5)*FR},a,b)<7)ROAD[y*FX+x]=1;}
  // a road stub left over open water off the straight span is no longer road; every deck cell is road
  for(let k=0;k<FX*FY;k++)if(ROAD[k]&&WATER[k]&&WATER[k]!==3)ROAD[k]=0;
  BRIDGES.forEach((b,bi)=>{const x0=Math.floor((Math.min(b.ax,b.bx)-10)/FR),x1=Math.floor((Math.max(b.ax,b.bx)+10)/FR),y0=Math.floor((Math.min(b.ay,b.by)-10)/FR),y1=Math.floor((Math.max(b.ay,b.by)+10)/FR);
@@ -419,6 +434,7 @@ function genWorld(seed,mapId){
   const pts=meander(r,hAt(a.x,a.y)>hAt(b.x,b.y)?a:b,hAt(a.x,a.y)>hAt(b.x,b.y)?b:a,40,160+r()*160);
   if(pts.some(p=>NAT.some(n=>dist(n.hq,p)<230)))continue;rivers.push({pts,w:16+r()*14,depth:3+r()*2});break;}}
  for(const v of rivers)carveRiver(v.pts,v.w,v.depth,v.ice);
+ computeShore();
  // ---- roads ----
  const mkRoad=(a,b)=>{const pts=meander(r,a,b,40,70+r()*130);ROADS.push(pts);};
  if(def.roads){for(const rd of def.roads){const pts=[];for(let i=1;i<rd.length;i++){const a={x:rd[i-1][0],y:rd[i-1][1]},b={x:rd[i][0],y:rd[i][1]},n=Math.max(2,Math.ceil(dist(a,b)/60));
@@ -436,7 +452,7 @@ function genWorld(seed,mapId){
  const nStreet=ROADS.length; // roads before this index are country roads; city streets come after
  for(const C of CITIES){C.ox=Math.round((C.x-50)/20)*20;C.oy=Math.round((C.y-50)/20)*20;const n=Math.ceil(C.R/60)+1;
   for(let k=-n;k<=n;k++)for(const vert of[0,1]){const off=(vert?C.ox:C.oy)+50+k*60,c0=vert?C.x:C.y,c1=vert?C.y:C.x,h=C.R+20;const e=Math.sqrt(Math.max(0,h*h-(off-c0)**2));if(e<40)continue;
-   let cur=[];for(let t=-e;t<=e+.1;t+=20){const p=vert?{x:off,y:c1+t}:{x:c1+t,y:off};if(!inMap(p.x,p.y)||WATER[fIdx(p.x,p.y)]||NAT.some(q=>dist(q.hq,p)<120)){if(cur.length>1)ROADS.push(cur);cur=[];continue;}cur.push(p);}
+   let cur=[];for(let t=-e;t<=e+.1;t+=20){const p=vert?{x:off,y:c1+t}:{x:c1+t,y:off};if(!inMap(p.x,p.y)||shoreAt(p.x,p.y)<SHORE_BUF.road||NAT.some(q=>dist(q.hq,p)<120)){if(cur.length>1)ROADS.push(cur);cur=[];continue;}cur.push(p);}
    if(cur.length>1)ROADS.push(cur);}}
  for(const rd of ROADS)for(let i=1;i<rd.length;i++){const a=rd[i-1],b=rd[i];const x0=Math.min(a.x,b.x)-10,x1=Math.max(a.x,b.x)+10,y0=Math.min(a.y,b.y)-10,y1=Math.max(a.y,b.y)+10;
   for(let y=Math.floor(y0/FR);y<=Math.floor(y1/FR);y++)for(let x=Math.floor(x0/FR);x<=Math.floor(x1/FR);x++){if(x<0||y<0||x>=FX||y>=FY)continue;if(segDist({x:(x+.5)*FR,y:(y+.5)*FR},a,b)<7)ROAD[y*FX+x]=1;}}
@@ -446,17 +462,17 @@ function genWorld(seed,mapId){
     const k=y*FX+x,d=Math.hypot((x+.5)*FR-fx,(y+.5)*FR-fy);if(WATER[k]&&(d<=30||ROAD[k])){WATER[k]=1;ROAD[k]=0;FORD[k]=1;}}
    for(let j=Math.floor((fy-30)/HR);j<=Math.ceil((fy+30)/HR);j++)for(let i=Math.floor((fx-30)/HR);i<=Math.ceil((fx+30)/HR);i++){if(i<0||j<0||i>=HNX||j>=HNY)continue;
     const fk=fIdx(i*HR,j*HR);if(FORD[fk])HGT[j*HNX+i]=Math.max(HGT[j*HNX+i],WLEV[fk]-.7);}}}
- buildBridges(rivers);
+ buildBridges(rivers,nStreet);
  // ---- buildings: villages strung along roads, towns with blocks around a centre ----
  const inCity=b=>CITIES.some(C=>Math.hypot(C.x-b.x,C.y-b.y)<C.R+60),cornerRoad=b=>{const c=Math.cos(b.a||0),s=Math.sin(b.a||0);return[[-1,-1],[1,-1],[-1,1],[1,1]].some(([u,v])=>{const lx=u*(b.w/2+3),ly=v*(b.h/2+3);return ROAD[fIdx(b.x+lx*c-ly*s,b.y+lx*s+ly*c)];});};
- const okLot=b=>inMap(b.x,b.y)&&!PLAZAS.some(q=>b.x>q.x-b.br&&b.x<q.x+q.w+b.br&&b.y>q.y-b.br&&b.y<q.y+q.h+b.br)&&!ROAD[fIdx(b.x,b.y)]&&!WATER[fIdx(b.x,b.y)]&&!BRIDGES.some(q=>segDist(b,{x:q.ax,y:q.ay},{x:q.bx,y:q.by})<Math.hypot(b.w,b.h)/2+BRIDGE.w/2+2)&&!(inCity(b)&&cornerRoad(b))&&!NAT.some(n=>dist(n.hq,b)<70)&&!BUILDINGS.some(o=>Math.hypot(o.x-b.x,o.y-b.y)<(o.br||9)+Math.hypot(b.w,b.h)/2+2);
+ const okLot=b=>inMap(b.x,b.y)&&!PLAZAS.some(q=>b.x>q.x-b.br&&b.x<q.x+q.w+b.br&&b.y>q.y-b.br&&b.y<q.y+q.h+b.br)&&!ROAD[fIdx(b.x,b.y)]&&shoreAt(b.x,b.y)>=Math.hypot(b.w,b.h)/2+SHORE_BUF.bld&&!BRIDGES.some(q=>segDist(b,{x:q.ax,y:q.ay},{x:q.bx,y:q.by})<Math.hypot(b.w,b.h)/2+BRIDGE.w/2+2)&&!(inCity(b)&&cornerRoad(b))&&!NAT.some(n=>dist(n.hq,b)<70)&&!BUILDINGS.some(o=>Math.hypot(o.x-b.x,o.y-b.y)<(o.br||9)+Math.hypot(b.w,b.h)/2+2);
  const roofs=['#8a5a44','#6f6b66','#9b7b5a','#7a4e3e','#5e5a55'];
  const nearRoad=(x,y)=>{let best=null,bd=Infinity;for(const rd of ROADS)for(let i=1;i<rd.length;i++){const d=segDist({x,y},rd[i-1],rd[i]);if(d<bd){bd=d;best=Math.atan2(rd[i].y-rd[i-1].y,rd[i].x-rd[i-1].x);}}return{d:bd,a:best||0};};
  const town=(cx,cy,R,n)=>{for(let t=0,c=0;t<n*8&&c<n;t++){const a=r()*6.283,m=Math.sqrt(r())*R,x=cx+Math.cos(a)*m,y=cy+Math.sin(a)*m,nr=nearRoad(x,y);
    const nearC=CITIES.some(C=>Math.hypot(C.x-x,C.y-y)<C.R+90),barn=!nearC&&r()<.22;
    const b=barn?{x,y,w:16+r()*9,h:9+r()*4,kind:'barn',floors:1}:{x,y,w:9+r()*7,h:7+r()*5,kind:'house',floors:nearC?(r()<.6?2:3):(r()<.45?2:1)};
    b.a=nr.d<60?nr.a:Math.round(r()*2)*Math.PI/2+.1;b.roof=roofs[Math.floor(r()*roofs.length)];b.br=Math.hypot(b.w,b.h)/2;if(okLot(b)){BUILDINGS.push(b);c++;}}};
- const blockFree=(x0,y0,x1,y1)=>{for(let y=y0;y<y1;y+=FR)for(let x=x0;x<x1;x+=FR){if(!inMap(x,y)||WATER[fIdx(x+1,y+1)])return false;}return!NAT.some(n=>Math.hypot(n.hq.x-(x0+x1)/2,n.hq.y-(y0+y1)/2)<140);};
+ const blockFree=(x0,y0,x1,y1)=>{for(let y=y0;y<y1;y+=FR)for(let x=x0;x<x1;x+=FR){if(!inMap(x,y)||shoreAt(x+1,y+1)<SHORE_BUF.city)return false;}return!NAT.some(n=>Math.hypot(n.hq.x-(x0+x1)/2,n.hq.y-(y0+y1)/2)<140);};
  const segs=[];for(let q=0;q<nStreet;q++){const rd=ROADS[q];for(let i=1;i<rd.length;i++)if(CITIES.some(C=>segDist(C,rd[i-1],rd[i])<C.R+80))segs.push([rd[i-1],rd[i]]);}
  const clearOfRoads=o=>{for(let y=-o.h/2;y<=o.h/2+.1;y+=o.h/Math.ceil(o.h/4))for(let x=-o.w/2;x<=o.w/2+.1;x+=o.w/Math.ceil(o.w/4)){const ca=Math.cos(o.a||0),sa=Math.sin(o.a||0),p={x:o.x+x*ca-y*sa,y:o.y+x*sa+y*ca};for(const[a,b]of segs)if(segDist(p,a,b)<10.5)return false;}return true;}; // country roads keep a clear lane through town
  const put=o=>{o.a=o.a||0;o.br=Math.hypot(o.w,o.h)/2;if(!o.roof)o.roof=roofs[Math.floor(r()*roofs.length)];if(clearOfRoads(o)){BUILDINGS.push(o);return true;}return false;};
@@ -476,7 +492,7 @@ function genWorld(seed,mapId){
    if(r()<.6)put({x:r()<.5?bx+6.5:bx+29.5,y:by+18,w:13,h:8.5,kind:'row',floors:fl()});});} // one side of the yard stays open
  if(def.towns)for(const[cx,cy,R,n]of def.towns)town(cx,cy,R,n);
  else{const villages=[];for(let tries=0;tries<300&&villages.length<9;tries++){const rd=ROADS[Math.floor(r()*ROADS.length)],i=2+Math.floor(r()*(rd.length-4)),p=rd[i];
-   if(NAT.some(n=>dist(n.hq,p)<260)||villages.some(v=>dist(v,p)<330)||WATER[fIdx(p.x,p.y)])continue;villages.push(p);town(p.x,p.y,70+r()*50,8+Math.floor(r()*8));}}
+   if(NAT.some(n=>dist(n.hq,p)<260)||villages.some(v=>dist(v,p)<330)||shoreAt(p.x,p.y)<SHORE_BUF.village)continue;villages.push(p);town(p.x,p.y,70+r()*50,8+Math.floor(r()*8));}}
  NAT.forEach((n,i)=>{const b={x:n.hq.x+30,y:n.hq.y-28,w:16,h:11,a:0,roof:'#59605a',hq:i,kind:'hq',floors:2};b.br=Math.hypot(b.w,b.h)/2;BUILDINGS.push(b);});
  const WALLS={house:['#cfc4ad','#bfb39a','#d9d0bd','#b8a68a','#a99b85'],barn:['#7a4a32','#6d5a45','#86634a'],row:['#9a5b45','#a8705a','#8c6a52','#b59b7e','#c9bda3','#bfae92'],
   block:['#bdb6a8','#a9a294','#c8c0ae','#9d8f7c'],church:['#b9b2a3'],factory:['#8a4f3c','#7d5a48'],hq:['#8f948c']};
@@ -494,7 +510,7 @@ function genWorld(seed,mapId){
  for(let y=0;y<FY;y++)for(let x=0;x<FX;x++){const i=y*FX+x,cx=(x+.5)*FR,cy=(y+.5)*FR;
   let v=f[i];for(const[bx,by,br]of blobs){const d=Math.hypot(cx-bx,cy-by)/br;if(d<.85+(f[i]-.5)*.7)v=Math.max(v,thr+.05+(1-d)*.1);}
   for(const[qx,qy,qr]of clear)if(Math.hypot(cx-qx,cy-qy)<qr)v=0;
-  if(v<thr||ROAD[i]||BLD[i]||WATER[i])continue;if(NAT.some(n=>Math.hypot(n.hq.x-cx,n.hq.y-cy)<170))continue;if(BUILDINGS.some(b=>Math.hypot(b.x-cx,b.y-cy)<b.br+8))continue;
+  if(v<thr||ROAD[i]||BLD[i]||SHORE[i]<SHORE_BUF.tree)continue;if(NAT.some(n=>Math.hypot(n.hq.x-cx,n.hq.y-cy)<170))continue;if(BUILDINGS.some(b=>Math.hypot(b.x-cx,b.y-cy)<b.br+8))continue;
   TREE[i]=1;const kind=kindAt(cx,cy),k=v>thr+.09?2:1;for(let j=0;j<k;j++)plant(cx+(r()-.5)*9,cy+(r()-.5)*9,3.2+r()*2.6,kind);}
  // ---- farm fields and (in bocage) hedgerows ----
  const flatOpen=(x,y)=>inMap(x,y)&&!TREE[fIdx(x,y)]&&!WATER[fIdx(x,y)]&&!BLD[fIdx(x,y)]&&!CITIES.some(C=>Math.hypot(C.x-x,C.y-y)<C.R+50);
@@ -504,12 +520,12 @@ function genWorld(seed,mapId){
    if(flatOpen(ctr.x,ctr.y)&&r()<.85)FIELDS.push({pts:corners,crop:Math.floor(r()*4)});
    for(let e=0;e<2;e++){if(r()<.18)continue;const a=corners[e],b=corners[e+1],L=dist(a,b);const gap=r()*.7;
     for(let d=0;d<L;d+=4.5){const t=d/L;if(t>gap&&t<gap+.12)continue;const x=a.x+(b.x-a.x)*t+(r()-.5)*2,y=a.y+(b.y-a.y)*t+(r()-.5)*2,i=fIdx(x,y);
-     if(!inMap(x,y)||ROAD[i]||BLD[i]||WATER[i]||NAT.some(n=>dist(n.hq,{x,y})<120))continue;TREE[i]=1;plant(x,y,2.4+r()*1.6,2);}}}}
+     if(!inMap(x,y)||ROAD[i]||BLD[i]||SHORE[i]<SHORE_BUF.tree||NAT.some(n=>dist(n.hq,{x,y})<120))continue;TREE[i]=1;plant(x,y,2.4+r()*1.6,2);}}}}
  else{const nF=def.fields===undefined?55:Math.round(110*def.fields);for(let t=0,c=0;t<nF*6&&c<nF;t++){const x=200+r()*(W-400),y=200+r()*(H-400);
    if(!flatOpen(x,y)||NAT.some(n=>dist(n.hq,{x,y})<150))continue;const big=def.bigFields?2.2:1,w=(80+r()*140)*big,h=(60+r()*110)*big,a=r()*Math.PI,ca=Math.cos(a),sa=Math.sin(a);
    const pts=[[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2]].map(([u,v])=>({x:x+u*ca-v*sa,y:y+u*sa+v*ca}));
    if(pts.some(p=>!flatOpen(p.x,p.y))||FIELDS.some(F=>Math.hypot(F.cx-x,F.cy-y)<(F.sz+Math.min(w,h))*.5))continue;FIELDS.push({pts,crop:Math.floor(r()*4),a,cx:x,cy:y,sz:Math.min(w,h)});c++;}}
- for(let k=0;k<200;k++){const x=r()*W,y=r()*H,i=fIdx(x,y);if(ROAD[i]||BLD[i]||WATER[i]||NAT.some(n=>dist(n.hq,{x,y})<170))continue;TREE[i]=1;plant(x,y,3+r()*2,kindAt(x,y));}
+ for(let k=0;k<200;k++){const x=r()*W,y=r()*H,i=fIdx(x,y);if(ROAD[i]||BLD[i]||SHORE[i]<SHORE_BUF.tree||NAT.some(n=>dist(n.hq,{x,y})<170))continue;TREE[i]=1;plant(x,y,3+r()*2,kindAt(x,y));}
  // ---- rocks on steep ground ----
  for(let k=0;k<4000&&ROCKS.length<500;k++){const x=r()*W,y=r()*H,g=Math.hypot(hAt(x+5,y)-hAt(x-5,y),hAt(x,y+5)-hAt(x,y-5))/10;if(g>.22&&!WATER[fIdx(x,y)]&&!ROAD[fIdx(x,y)])ROCKS.push({x,y,s:.6+r()*1.6,rot:r()*6});}
  // ground colour variation

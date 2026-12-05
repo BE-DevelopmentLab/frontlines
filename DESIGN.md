@@ -571,6 +571,11 @@ The historical maps were laid out by hand from the real geography and compressed
   - **Deck:** 9 m wide, planks, kerbs, rail posts every ~4 m and piers every ~12 m down to the bed. It runs from the ground height at one abutment to the other and is lifted (up to 5 m) to keep 1.4 m above the water, easing up over the bank stretch.
   - **Map and routes:** the road is redrawn straight over the span, so the 2D road, the deck and the route grid agree. Every 10 m cell within 6 m of the span is road; road left over open water off the span is not. Routes that cross water within 30 m of a bridge are pulled onto the deck, abutment to abutment. A unit on the deck is held between the parapets, and vehicles can't drive off a bridge or a bank road into a deep river.
   - Buildings are not placed over a bridge. Tooltip: *Bridge*.
+- **Shoreline (v27):** a band of open bank is kept along every stream and river (ice included), measured from the water's edge:
+  - **Roads** keep their centre line 22 m back, which is about where the carved bank levels out. A road that comes closer is moved back onto its own bank and smoothed so it bends gently. It eases back to its own line over the last 12–42 m before a bridge end or within ~70 m of a ford, and roads over ice and at the map edge are left alone.
+  - **Buildings:** walls at least 22 m from the water (lot centre ≥ half-diagonal + 22 m). **Village centres** (random maps) at least 70 m. **Town blocks and streets:** at least 30 m and 22 m.
+  - **Trees** stay out of the cell next to the water (10 m).
+  - All five maps and 40 random seeds were checked: no building within 10 m of water, and all HQs reachable by vehicle.
 - Craters from impacts: scorch ring, rim, pit and debris. Explosion effects: see section 3, *Explosions and battle effects*.
 
 ---
