@@ -1,5 +1,12 @@
 # Changelog
 
+## v26: Bridges that span the water
+- **Bank to bank:** every bridge is now one straight span from dry ground on one bank to dry ground on the other, instead of 10 m tiles over the water cells that stopped short of the banks and floated in the air in 3D.
+- **Looks like a bridge:** in 3D a plank deck with kerbs, rail posts and piers down to the river bed, rising to clear the water; in 2D a crisp deck with parapets and a shadow on the water.
+- **Roads line up:** a road that meets the river at a shallow angle or runs along it now keeps to its bank and crosses square to the stream, so there are no long causeways down the river. The drawn road, the deck and the route grid all match.
+- **Units use the deck:** routes that cross water next to a bridge are pulled onto it end to end, units stay between the parapets, and vehicles can no longer slip off a bridge or a bank road into a deep river. In testing a tank drove across every bridge on every map both ways, and vehicles can reach every HQ on every map and 40 random maps.
+- Fords are unchanged. The AI uses bridges automatically, since it is how every route is planned.
+
 ## v25: Smoother movement and animation
 - **Vehicles steer:** tanks, jeeps and guns now turn at a realistic rate and drive the way they face. Tanks and guns stop and turn on the spot for sharp turns; jeeps swing round in an arc.
 - **Acceleration and braking:** units pull away and slow into their stop instead of starting and stopping dead. Tanks take about 2.5 s to reach full speed.

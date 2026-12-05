@@ -30,6 +30,7 @@ The original specification came from the designer. Everything marked *(default)*
 | Rubble *(v21)* | Infantry 80%, vehicles 50% | Open; cover like a trench |
 | Stream (fordable) | Infantry 35%, vehicles 25% | Open |
 | River, 20 m or wider | Infantry 35% (wading); **vehicles blocked except at bridges and fords** | Open |
+| Bridge *(v26)* | Road speed (+15%) for everyone; units keep between the parapets | Open |
 | Ford (on a river) | Infantry 35%, vehicles 25%; no bridge, the river bed is raised to about 0.7 m under the surface | Open |
 | Frozen stream | 80% | Open |
 | Slope | Speed × clamp(1 − 2.5 × gradient, 0.55, 1.15) | Hills block line of sight |
@@ -564,6 +565,12 @@ The historical maps were laid out by hand from the real geography and compressed
 - Ground colour noise.
 - Wet banks along water.
 - Bridges where roads cross water, except at fords: shallow, paler water with a gravel bar, and no bridge.
+- **Bridges (v26):** each road crossing of open water (streams and rivers, not ice, not fords) is one straight span that lands on dry bank at both ends:
+  - **Abutments:** at least 6 m past the water, on ground at least 1 m above the water line, or 15 m past the water on low banks; the search stops 45 m out. With no dry bank in reach, or where the road leaves the map in the water, there is no bridge.
+  - **Line:** a road that meets the water within 45° of square and is in the water for 70 m or less keeps its own line. A road that meets it at a shallow angle or wanders along it keeps to its bank (9 m outside the water) and crosses square to the stream where it meets the centre line. A road that only grazes the water keeps to its bank with no bridge.
+  - **Deck:** 9 m wide, planks, kerbs, rail posts every ~4 m and piers every ~12 m down to the bed. It runs from the ground height at one abutment to the other and is lifted (up to 5 m) to keep 1.4 m above the water, easing up over the bank stretch.
+  - **Map and routes:** the road is redrawn straight over the span, so the 2D road, the deck and the route grid agree. Every 10 m cell within 6 m of the span is road; road left over open water off the span is not. Routes that cross water within 30 m of a bridge are pulled onto the deck, abutment to abutment. A unit on the deck is held between the parapets, and vehicles can't drive off a bridge or a bank road into a deep river.
+  - Buildings are not placed over a bridge. Tooltip: *Bridge*.
 - Craters from impacts: scorch ring, rim, pit and debris. Explosion effects: see section 3, *Explosions and battle effects*.
 
 ---
