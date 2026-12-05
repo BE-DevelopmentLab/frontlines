@@ -1,5 +1,15 @@
 # Changelog
 
+## v29: Wrecks, craters and walls as cover; window fire, vaulting and dragging the wounded
+- **Burnt-out tanks are hard cover.** A wreck now blocks movement (units and vehicles go round it), blocks sight and shots along the ground (a man on a hill or in a building sees over it) and stops 60% of rounds that pass through it. A man beside it takes hits × 0.4 when the wreck is between him and the shooter, and blasts × 0.6.
+- **Shell craters are cover.** Artillery craters (4 m radius and up) take 3 men each: hits × 0.6, blasts × 0.5. In 3D they are now real hollows with a thrown-up earth rim instead of a mark on the ground. The oldest small holes are cleared first when the map passes 600 craters.
+- **Stone walls and fences.** About 45% of field edges now have a low dry-stone wall or a split-rail fence (none on the bocage, stone on most of Gettysburg, rail fences on Brandywine). A stone wall halves hits from the far side (blasts × 0.6); a fence only hides (× 0.85). Infantry vault them, tanks knock them down, jeeps and guns flatten fences and bump over walls, and shells break them up.
+- **Taking cover:** squads that halt now choose the lee side of wrecks and walls and shell craters; a squad pinned on the move sends each man to the best crater, wreck, wall or wood edge within 15 m; medics drag the wounded there too, and now pull them right into the spot. The AI uses all of this through the same code.
+- **Window fire (3D):** soldiers holding a building stand at real windows on their floor, leaning out over the sill with the rifle out, turning toward their target and firing with a muzzle flash.
+- **Vaulting (3D):** soldiers crossing a wall or fence go up and over with a hand on the wall.
+- **Dragging the wounded (3D):** the medic walks backwards, bent double with his hands on the man's collar, and the casualty slides along behind him.
+- **Tooltip** names wrecks, shell craters, walls and fences and what they do.
+
 ## v28: Shorelines
 - **A clear bank along every river:** roads, houses, villages, town blocks and trees now keep back from the water instead of dipping into it.
 - **Roads** stay 22 m from the water's edge, about where the bank levels out. They bend back to meet bridges and fords.
