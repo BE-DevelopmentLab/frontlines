@@ -1,4 +1,4 @@
-# Frontlines: design reference (v21)
+# Frontlines: Fog of War — design reference (v23)
 
 This document records every rule and number currently in `frontlines.html`. Distances are in metres, times in seconds and damage in hit points (HP).
 
@@ -151,19 +151,35 @@ The original specification came from the designer. Everything marked *(default)*
 - **Traverse:** fires within 30° either side of where the gun points; outside that the crew swings the trail round at about 29°/s before firing *(v17, default)*. Its shield halves small-arms damage from within 45° of the way it points.
 - **Target priority:** tanks first.
 - **Against infantry:** fires HE at 80% accuracy, with the same falloff as the tank's HE (10 damage within 5 m, 50% to 10 m, 20% to 15 m).
-- **3D model:** rubber-tyred wheels with rims in the nation's dark colour, axle, cradle with recoil cylinders, a spaced V-shaped shield in the nation colour with bevelled top and lower apron, a tapered barrel with a double-baffle muzzle brake, and a sight. Emplaced, the trails spread apart with spades dug in; moving, they close together with a towing eye. The barrel recoils about 0.5 m for half a second when it fires.
+- **3D model:** rubber-tyred wheels with dark running-gear rims, axle, cradle with recoil cylinders, a spaced V-shaped shield in the nation's vehicle camouflage with bevelled top and lower apron, a tapered barrel with a double-baffle muzzle brake, and a sight. Emplaced, the trails spread apart with spades dug in; moving, they close together with a towing eye. The barrel recoils about 0.5 m for half a second when it fires.
 
 ### 3D models and animation (infantry, tanks, AT guns and artillery)
 
-- **Rifleman:** about 45 parts on a 12-bone skeleton (hips, torso, head, two arms with elbows, two legs with knees, rifle). Tunic in the nation colour, trousers a shade darker, helmet in the nation's dark colour. Rebels wear field caps instead of helmets. Kit: belt and ammo pouches, Y-straps, pack with rolled blanket, bread bag, canteen. Riflemen carry a bolt-action rifle; automatic riflemen carry a heavier gun with a top magazine and bipod.
+- **Rifleman:** about 45 parts on a 12-bone skeleton (hips, torso, head, two arms with elbows, two legs with knees, rifle). Uniform in the nation's own colours and pattern (see *Uniforms and camouflage* below), trousers a shade darker. Rebels wear field caps instead of helmets. Kit: belt and ammo pouches, Y-straps, pack with rolled blanket, bread bag, canteen. Riflemen carry a bolt-action rifle; automatic riflemen carry a heavier gun with a top magazine and bipod.
 - **Soldier poses:** walking (rifle at port arms) or running when the squad stance is Move fast or Assault (longer stride, leaning forward). Pinned squads go prone: they crawl when moving and fire lying down. Stationary soldiers kneel when they fired in the last 4 s or sit in a trench or cover, and shoulder the rifle to fire (kick and muzzle flash). Otherwise they stand at ease. The wounded lie on their side. The stride follows distance actually covered, so it stays in step at any game speed.
-- **Tank:** camouflage-painted hull and turret (the pattern is tinted with the nation colour), side skirts, sloped glacis with spare track links, vision ports and hull MG, engine grille, exhausts, tools and tow cable, a turret with stowage bin, cupola with the commander showing, hatches and smoke dischargers, and a long gun with a muzzle brake.
+- **Tank:** camouflage-painted hull and turret in the nation's paint scheme, side skirts, sloped glacis with spare track links, vision ports and hull MG, engine grille, exhausts, tools and tow cable, a turret with stowage bin, cupola with the commander showing, hatches and smoke dischargers, and a long gun with a muzzle brake.
 - **Tank animation:** track cleats move and road wheels, sprocket and idler turn with distance driven. The hull bobs and rocks slightly on the move. The turret turns toward the tank's current target at about 50° a second. The gun recoils about 0.45 m with a muzzle flash when it fires.
 - **AT gun crew:** three soldiers on the same jointed skeleton as riflemen (no rifles), drawn 1.2× life size so they read next to the gun. Emplaced, the gunner crouches at the sight on the left of the breech, the loader kneels on the right and the ammo bearer kneels behind with two ammo crates. During the reload (15–55% of the cycle) the loader swings a shell from his hip to the breech. When the gun fires, everyone but the gunner ducks. Moving, two crew push on the trails and one on the shield, walking in step with the distance covered. The wheels turn with distance driven.
 - **Artillery:** a 105 mm field howitzer: spoked wheels (eight spokes, tyre, hub) that turn as it moves, axle and saddle, a double shield with bevelled top and apron, cradle with recuperator, a long barrel with breech and muzzle. Emplaced, the split trails spread with spades and ammo crates and shells lie behind; moving, the trails close with a towing eye. The barrel elevates with the range of the last target, from 15° up to 60° (18° + 42° per km), turning at 15° a second (4° while moving), recoils 0.7 m and shows a muzzle flash.
 - **Artillery crew:** four soldiers: gunner at the sight, loader with a shell, ammo bearer kneeling by the crates and a spotter standing off to the side with binoculars. They duck when the gun fires and push it when it moves.
 - **Crew losses:** crews thin out as the gun takes damage. With n crew, crewman i (counting from 0) stays while HP is above i/(n+0.5) of maximum: an AT gun loses its ammo bearer below about 57% and its loader below about 29%; the gunner stays until the gun is destroyed.
 - **Detail at a distance:** small parts (pouches, straps, hands, wheel bolts, track cleats and similar) are drawn only when the camera is closer than 600 m.
+
+### Uniforms, camouflage and unit size *(v23, all colours default)*
+
+Troops and vehicles no longer wear bright team colours, so at a glance it is hard to tell friend from foe; spotting is part of the fight. Red, blue and yellow stay only on the map and in the interface: territory tint, HQ rings and flags, fort pennants, the nation chips and the battle log.
+
+| Nation | Uniform | Headgear | Vehicles and guns |
+|---|---|---|---|
+| North | Field grey smocks with olive and brown splinter patches | Grey steel helmet | Dark-yellow base with olive green and red-brown blotches |
+| South | Plain olive drab, faintly mottled | Olive steel helmet | Olive drab with black and earth-brown disruptive bands |
+| Rebels | Mismatched khaki with green and brown patches | Brown field cap | Sand base with faded green and grey patches |
+
+- **How it is drawn (3D):** each uniform and vehicle pattern is three layers of blotches laid over a base colour, in that nation's four colours. Uniform blotches are about hand-sized; vehicle blotches are about a metre across. A hit flashes the unit white as before; selected units are drawn slightly lighter.
+- **2D view:** soldiers are discs in the uniform's base colour with a dark outline; tanks, AT guns and artillery are filled with the nation's camouflage pattern at an 8 m repeat.
+- **Neutral markers:** squad leader pips and building-occupant badges are the same neutral colour for every nation. Your selection rings, orders and low-ammo dots still show only on your own units.
+- **Unit size:** 3D models are drawn about 18% larger than before (soldiers 2.0× life size, tanks 1.35×, AT guns and artillery 1.65×). When you zoom out they grow further, starting at 650 m camera distance (was 800 m) up to 5× (was 4×). In 2D, shapes are 18% larger and never smaller than 3.3 px (soldiers) or 5.6 px (vehicles and guns) on screen.
+- **Rules unchanged:** sizes are visual only; hit chances, cover and spotting still use the real unit sizes.
 
 ### Explosions and battle effects *(v19, cosmetic only)*
 
@@ -367,7 +383,7 @@ Each soldier has suppression from 0 to 1. It decays 0.1 per second (faster with 
 
 ### 5c. Sound *(v18, all numbers default)*
 
-- **Recorded clips** *(v20.1)*: the moving tank, tank cannon, AT gun, artillery firing, incoming shell whistle, rifle shots *(v20.2)*, automatic rifle and tank MG bursts *(v20.3)*, and hits on tanks *(v22.1)* use real recordings, embedded in the HTML as small mono MP3s (about 380 KB), so the game is still one file. A random take is picked each time with ±6% pitch, and the whistle is timed to end on impact. All are CC0 (public domain) from freesound.org:
+- **Recorded clips** *(v20.1)*: the moving tank, tank cannon, AT gun, artillery firing, incoming shell whistle, rifle shots *(v20.2)*, automatic rifle and tank MG bursts *(v20.3)*, and hits on tanks *(v23.1)* use real recordings, embedded in the HTML as small mono MP3s (about 380 KB), so the game is still one file. A random take is picked each time with ±6% pitch, and the whistle is timed to end on impact. All are CC0 (public domain) from freesound.org:
   - Moving tank: "t26_moving_01" by greatmganga (T-26, 329800), looped.
   - Tank cannon: "Tank Shots" by qubodup (239135, US Government footage) and "Tank fire Mixed" by GaryQ (127845).
   - AT gun: "6 Pdr gun" by AdamHarvester (702455).
@@ -376,10 +392,10 @@ Each soldier has suppression from 0 to 1. It decays 0.1 per second (faster with 
   - Rifle *(v20.2)*: "Mauser 98k Shooting" by Walking.With.Microphones (802675), "lee enfield 303 rifle fire shot" by kyles (450852), "M1 Garand being shot once in the woods" by serøutōnin--deprivəd (883066), "M1 Garand Rifle" by nioczkus (386842), "Rifle gunshot, one shot" by felix.blume (710084).
   - Automatic rifle *(v20.3)*: "automatic rifle ... 4-round burst" by serøutōnin--deprivəd (855653), "Machine Gun Burst" (482121) and "Automatic Rifle Burst 5" (854507) by qubodup.
   - Tank MG *(v20.3)*: "MG42 SFX" by morganpurkis (387508), "Machine Gun Shots Fast" (165393) and "Machine Gun Shots" (165391) by ShawnyBoy.
-  - Hits on tanks *(v22.1)*: "Anvil Hit 1" and "Anvil Hit 2" by michorvath (270589, 270588), "Metallic Slam (Anvil)" by OOF9 (841804), "2lb sledge on anvil" by itinerantmonk108 (554012).
-  - Glancing hits *(v22.1)*: "bullet ricochet" by aust_paul (30932), "Ricochet 2" by morganpurkis (392975), "Bullet_Ricochet_01" by Artmasterrich (345413), "HeavyBulletPing" by wilhellboy (351371).
+  - Hits on tanks *(v23.1)*: "Anvil Hit 1" and "Anvil Hit 2" by michorvath (270589, 270588), "Metallic Slam (Anvil)" by OOF9 (841804), "2lb sledge on anvil" by itinerantmonk108 (554012).
+  - Glancing hits *(v23.1)*: "bullet ricochet" by aust_paul (30932), "Ricochet 2" by morganpurkis (392975), "Bullet_Ricochet_01" by Artmasterrich (345413), "HeavyBulletPing" by wilhellboy (351371).
 - **Procedural:** every other sound is synthesised with Web Audio from noise and oscillators, and the synthesised versions stand in for the clips if they can't be decoded. Audio starts with the first click or key press (browsers block it before that).
-- **Sounds:** rifle crack; automatic rifle bursts (5 rounds, ~9 a second); tank MG bursts (8 rounds, ~13 a second); tank cannon (crack, boom and rumble); AT gun (sharper crack); artillery firing (deep boom); an incoming shell whistle ending on impact; artillery impact (big blast with falling debris); tank and AT HE impacts; hand and AT grenades; a heavy metal clang when AP, AT-gun or AT-grenade hits strike a tank's side or rear, and a ricochet when they strike the front armour (where they do × 0.75, a glancing blow) *(v22.1)*; a tank brewing up when destroyed (blast with secondary cook-off bangs); the pop and hiss of smoke; and an engine and track sound for tanks that only plays while they move (no idle sound).
+- **Sounds:** rifle crack; automatic rifle bursts (5 rounds, ~9 a second); tank MG bursts (8 rounds, ~13 a second); tank cannon (crack, boom and rumble); AT gun (sharper crack); artillery firing (deep boom); an incoming shell whistle ending on impact; artillery impact (big blast with falling debris); tank and AT HE impacts; hand and AT grenades; a heavy metal clang when AP, AT-gun or AT-grenade hits strike a tank's side or rear, and a ricochet when they strike the front armour (where they do × 0.75, a glancing blow) *(v23.1)*; a tank brewing up when destroyed (blast with secondary cook-off bangs); the pop and hiss of smoke; and an engine and track sound for tanks that only plays while they move (no idle sound).
 - **Where you hear from:** the ground at the centre of the view, raised by the camera's height, so zooming in brings the fight closer. Loudness is ref / (ref + distance), where ref is how far the sound carries: rifle 220 m, automatic rifle 260 m, tank MG 280 m, smoke 200 m, grenade 350 m, AP clang 400 m, shell whistle 420 m, HE impact 450 m, AT gun 550 m, tank cannon 600 m, tank brewing up 800 m, artillery firing and impact 900 m, engines 180 m. Far sounds lose their treble, and sounds pan left or right by where they are on screen.
 - **Limits:** at most 2 to 4 starts of each sound per 0.12 s and 48 playing at once, so big fights stay readable.
 - **Controls:** a speaker button (or **N**) mutes, and a slider sets the volume. Both are remembered between visits.

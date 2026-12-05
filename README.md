@@ -1,4 +1,4 @@
-# Frontlines: Three Nations
+# Frontlines: Fog of War
 
 A top-down / 3D real-time tactics game in a single HTML file. Three nations (North, South, Rebels) each start with territory and an HQ. You buy forces with 1,000 points, dig in, then fight two AI nations. The last nation that still holds an HQ wins.
 
