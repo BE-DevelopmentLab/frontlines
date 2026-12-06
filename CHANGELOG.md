@@ -1,5 +1,12 @@
 # Changelog
 
+## v36.6: Textured random maps and trees that shellfire knocks down
+Brad's request: more texture on random maps, and trees that artillery eventually destroys.
+- **Random maps look like real ground:** patches of lush meadow, dry grass, heath with scrub, bare soil, mud and puddles by the water, gravel on steep slopes and leaf litter under the woods, with a fine grain and wildflowers. Six kinds of field, cart tracks from fields to the roads, and undergrowth along the wood edges. The map layout itself is unchanged.
+- **Closer to the ground in 3D:** a fine grass-and-grit detail texture on every map that fades out with distance.
+- **Trees take shell damage:** artillery and IEDs strip trees (smaller, browner, broken crowns) and then fell them (stump plus trunk on the ground), with flying leaves and splinters. Tank HE chips at them too.
+- **Woods lose their value as they go:** stripped woods give half the screen; flattened woods give no cover, no sight block and no slowdown. Squads (AI and yours) sitting in woods that get flattened look for new cover, and the AI's cover and route choices use the live woods map.
+
 ## v36.5: AT4 smoke trail and hit flash
 - **AT4 shots are easy to follow:** backblast dust behind the gunner, a grey smoke trail along the rocket's path that hangs for about 3 s, and a bright motor at its head.
 - **A tank hit is obvious:** sharp flash that lights the tank, a small fireball, sparks and a puff of dark smoke, with a bang over the metal clang.
