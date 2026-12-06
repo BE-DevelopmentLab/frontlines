@@ -1,5 +1,12 @@
 # Changelog
 
+## v32: Tank crew repair
+- **P** (or the Repair button in the new Tanks panel) sends a crewman out of a damaged tank. He works for **60 s** and brings it back to **100%**: HP climbs over the minute, and a broken track, knocked-out engine or Javelin cripple is fixed at the end. Then he climbs back in.
+- He kneels 6 m behind the tank in the open, an ordinary soldier who can't fire back, so choose a quiet moment. The tank can't move while he is out, but its guns still fire. A move order calls him back in early (HP gained so far is kept).
+- If he is killed, the tank fights a man short (reloads 25% slower per man lost) and after two losses can't repair any more.
+- AI tanks repair when badly hurt and no enemy is within 450 m, and call the crewman in if enemy troops come within 200 m.
+- The Tanks panel shows each selected tank's strength, repair progress, damage and smoke salvos.
+
 ## v31: Machine-gun suppression, tank smoke against Javelins, side armour and reverse
 - **Machine guns pin squads.** A burst from a squad's automatic rifles or a tank or jeep MG now adds +0.4 suppression to the man aimed at and up to +0.2 to everyone within 13 m (was +0.3 / +0.12 within 9 m). Squads holding a position can now be pinned too, not only moving ones. A pinned squad can't move until the fire eases, and its men shoot at half accuracy and 1.5× slower, so a machine gun fixing a squad lets another one move on it.
 - **Tank smoke breaks Javelin locks.** Every tank has 2 smoke salvos (one more every 2 minutes in supply). A tank fires one by itself when a Javelin is launched at it, and a missile that arrives with the tank in smoke hits only 35% of the time. Smoke blocks sight, so it also breaks a lock in progress. **K** with tanks selected fires a salvo. AI tanks fire one when they spot an enemy Javelin team.

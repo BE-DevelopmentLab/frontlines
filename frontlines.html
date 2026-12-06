@@ -238,6 +238,14 @@ const SUPP={tgt:.4,near:.2,r:13,acc:.5,reload:1.5,unpin:.3};
 const TSMOKE={salvos:2,restock:120,n:3,dist:14,spread:.6,r:18,life:30,jamHit:.35,gap:6};
 // v31 tank reverse: a tank whose next stop is behind it (more than REV.arc rad off its nose) and less than REV.max m away backs up instead of turning,
 // keeping its front armour to the enemy, at REV.mul of forward speed with REV.acc x the acceleration. R with tanks selected backs them up REV.dist m.
+// v32 tank crew repair (designer's spec: a crewman climbs out, a minute's work brings the tank back to 100% including tracks, engine and the Javelin cripple,
+// then he climbs back in; the player chooses when). REPAIR.climb s to climb out, REPAIR.time s of work, then he climbs back in. He kneels REPAIR.off m behind
+// the hull in the open: an ordinary 10-HP soldier who can't fire back. The tank can't move while he is out, but its guns still fire. HP comes back evenly over
+// the minute; tracks, engine and cripple are fixed at the end. A move order ends it early (HP restored so far is kept, broken parts stay broken).
+// If the crewman is killed the tank fights one man short (reload x REPAIR.shortCrew for each man lost); after REPAIR.maxLost losses it can't repair any more.
+const REPAIR={time:60,climb:3,off:6,shortCrew:1.25,maxLost:2};
+// AI: repairs a tank below REPAIR_AI.hp of full HP (or tracked, engine out or crippled) when it sees no enemy within REPAIR_AI.safe m.
+const REPAIR_AI={hp:.7,safe:450,abort:200};
 const REV={arc:2.1,keep:1.3,max:150,mul:.9,acc:2.5,dist:60};
 const HQVIS=700; // every HQ reveals this radius to whoever holds it: no fog there, troops or not
 const INF_ACC=[[0,.9],[50,.8],[100,.55],[200,.25],[300,.1]];
@@ -1059,6 +1067,7 @@ function step(dt){
  squadTick(dt);
  {const M=new Map();for(const u of G.units){const k=((u.x/20)|0)+((u.y/20)|0)*1000;let a=M.get(k);if(!a)M.set(k,a=[]);a.push(u);}G._mg=M;}
  for(const u of G.units){moveUnit(u,dt);faceTick(u,dt);if(u.sup>0)u.sup=Math.max(0,u.sup-.1*dt*RK(u).rally);}
+ repairTick(dt);
  separate();
  for(const u of G.units){if(u.cool>0)u.cool-=dt;if(u.cool<=0){if(u.wounded){u.cool=1;continue;}SRC=u.squad;const np=G.proj.length,a0=u.ammo;tryFire(u);for(let i=np;i<G.proj.length;i++)G.proj[i].sq=u.squad;if(u.ammo!==a0||G.proj.length!==np){u.shotT=G.time;if(u.squad&&u.squad.tending&&!u.medicFor)u.cool*=CARE.coverFire;else if(u.squad&&u.squad.drill&&!u.squad.drill.man.has(u.id))u.cool*=DRILL.baseFire;}}}SRC=null;
  for(const u of G.units)if((u.type==='tank'||u.type==='jeep')&&(u.mgCool-=dt)<=0)tankMG(u);
@@ -1088,6 +1097,7 @@ function moveUnit(u,dt){
  u.moving=false;
  if(u.haltT>G.time)goal=null; // halted to fire
  if(u.engineOut){goal=null;u.route=[];} // v30: AT4 rear hit
+ if(u.rep)goal=null; // v32: a crewman is outside repairing
  if(goal){const dx=goal.x-u.x,dy=goal.y-u.y,d=Math.hypot(dx,dy);
   if(d<stopR&&!u.focus){if(!fol){u.route.shift();if(!u.route.length&&u.slot&&last){u.x=u.slot.x;u.y=u.slot.y;}}}
   else if(d>=.5){let ux=dx/d,uy=dy/d;const yl=giveWay(u,ux,uy,t);if(yl){ux=yl.x;uy=yl.y;}const slope=(hAt(u.x+ux*5,u.y+uy*5)-hAt(u.x,u.y))/5;
@@ -1423,7 +1433,7 @@ function tryFire(u){
   G.proj.push({kind:'tank',n:u.nation,m:t.mul||1,sx:u.x,sy:u.y,x:ix,y:iy,age:0,dur:Math.max(.05,dist(u,{x:ix,y:iy})/700)});
   G.fx.push({k:'flash',x:u.x+Math.cos(u.tur)*12,y:u.y+Math.sin(u.tur)*12,r:6,age:0,life:.15,n:u.nation});sfx('cannon',u.x,u.y);
  }
- u.cool=t.reload*(.9+Math.random()*.2)*(1+.8*u.sup)*pinRel(u);
+ u.cool=t.reload*(.9+Math.random()*.2)*(1+.8*u.sup)*pinRel(u)*(u.crewLost?REPAIR.shortCrew**u.crewLost:1);
 }
 const mgBears=(u,e)=>{if(u.type==='jeep')return true;const a=angTo(u,e);return Math.abs(angDiff(a,u.tur))<=TANKMG.arc||Math.abs(angDiff(a,u.heading))<=TANKMG.arc;};
 function tankMG(u){const R=TANKMG.range,eh=eyeOf(u),ok=e=>e.nation!==u.nation&&e.type!=='tank'&&!e.wounded&&e.hp>0;
@@ -1529,6 +1539,22 @@ function backUp(u,fx,fy){if(u.type!=='tank'||u.engineOut||u.hp<=0)return false;c
  const p={x:clamp(u.x+Math.cos(a)*REV.dist,10,W-10),y:clamp(u.y+Math.sin(a)*REV.dist,10,H-10)};pushOutBld(p,TU(u).size);dry(p);
  release(u);u.focus=null;u.mission=null;u.hold=false;u.haltT=0;u.route=[p];u.revT=G.time;return true;}
 function aiBackUp(u,fx,fy){if(G.time-(u.revT??-99)<15)return;if(backUp(u,fx,fy))u.revBack=G.time;}
+function needsRepair(u){return u.type==='tank'&&u.hp>0&&(u.hp<u.maxHp-.05||u.tracked||u.engineOut||u.javHit);}
+function canRepair(u){return needsRepair(u)&&!u.rep&&(u.crewLost||0)<REPAIR.maxLost;}
+function startRepair(u){if(!canRepair(u))return false;const a=u.heading+Math.PI,p={x:clamp(u.x+Math.cos(a)*REPAIR.off,6,W-6),y:clamp(u.y+Math.sin(a)*REPAIR.off,6,H-6)};pushOutBld(p,2);
+ const c=mkUnit(u.nation,'inf',u.x,u.y,null);c.crewOf=u.id;c.cool=1e9;c.ammo=0;c.maxAmmo=0;c.heading=angTo(p,u);c.route=[p];c.indiv=true;
+ u.rep={c:c.id,t:0,hp0:u.hp,p};u.spd=0;
+ if(u.nation===G.player)log('A crewman climbs out to repair the tank (about a minute). He is exposed until he is back inside.',G.player);return true;}
+function endRepair(u,done){const r=u.rep;if(!r)return;const c=G.byId.get(r.c);u.rep=null;
+ if(c&&c.hp>0){G.units=G.units.filter(x=>x!==c);G.byId.delete(c.id);G.sel.delete(c.id);}
+ if(done){u.hp=u.maxHp;u.tracked=false;u.engineOut=false;u.javHit=false;if(u.nation===G.player)log('Repairs done: the tank is back to full strength and the crewman is inside.',G.player);}
+ else if(u.nation===G.player)log(`Repair stopped at ${Math.round(100*u.hp/u.maxHp)}%: the crewman climbs back in.`,G.player);panelDirty=true;}
+function repairTick(dt){for(const u of G.units){const r=u.rep;if(!r)continue;const c=G.byId.get(r.c);
+  if(!c||c.hp<=0){u.rep=null;u.crewLost=(u.crewLost||0)+1;if(u.nation===G.player)log(`Your repairing crewman was killed. The tank fights a man short${u.crewLost>=REPAIR.maxLost?' and can make no more repairs':''}.`,G.player);panelDirty=true;continue;}
+  if(u.hp<=0){continue;}
+  c.cool=1e9;r.t+=dt;if(r.t>REPAIR.climb){c.route=[];c.focus=null;c.x=r.p.x;c.y=r.p.y;c.heading=angTo(c,u);c.moving=false;} // he stays at his work
+  if(r.t>REPAIR.climb)u.hp=Math.max(u.hp,Math.min(u.maxHp,r.hp0+(u.maxHp-r.hp0)*(r.t-REPAIR.climb)/REPAIR.time));
+  if(r.t>=REPAIR.climb+REPAIR.time)endRepair(u,true);}}
 function routeLen(u){let L=0,a=u;for(const q of u.route){L+=Math.hypot(q.x-a.x,q.y-a.y);a=q;if(L>REV.max)break;}return L;}
 function bestCluster(u,t){
  let cand=G.units.filter(e=>e.nation!==u.nation&&inRange(u,e,t)&&seenBy(u.nation,e));if(!cand.length){let best=null,bs=0;for(const[b]of occMap()){if(!inRange(u,b,t))continue;const k=bldKnown(u.nation,b);if(k>bs){bs=k;best=b;}}return best?{x:best.x,y:best.y}:null;}
@@ -2097,6 +2123,10 @@ function aiThink(n){
  for(const u of mine){if(u.type!=='tank')continue; // v31: AI tanks screen themselves from Javelin teams they spot and back out of the ambush
   const jt=seen.find(e=>e.type==='at'&&dist(u,e)<T.at.range&&los(e,u,eyeOf(e)));
   if(jt&&!smokeShrouded(u,{sx:jt.x,sy:jt.y})){popTankSmoke(u,jt);if(dist(u,jt)<400&&aspectOf(u,jt.x,jt.y)==='front')aiBackUp(u,jt.x,jt.y);}
+  // v32: repair when no enemy is close (none seen within REPAIR_AI.safe m); call the crewman back in if enemy troops come within REPAIR_AI.abort m early on
+  const near=seen.reduce((m,e)=>e.type==='jeep'?m:Math.min(m,dist(u,e)),1e9);
+  if(!u.rep&&canRepair(u)&&(u.hp<u.maxHp*REPAIR_AI.hp||u.tracked||u.engineOut||u.javHit)&&near>REPAIR_AI.safe)startRepair(u);
+  else if(u.rep&&near<REPAIR_AI.abort&&u.rep.t<REPAIR.climb+REPAIR.time*.75)endRepair(u,false);
   if(u.revBack&&G.time-u.revBack>25&&!u.moving){u.revBack=null;if(u.role==='atk'&&!u.javHit)ai.routeKey=null;}} // v30.1: a crippled tank stops and fights where it is
  const defs=mine.filter(u=>u.role==='def'&&u.home&&!u.wounded&&!(u.squad&&(u.squad.retreat||u.squad.mergeInto)));
  if(threatAt.length){const tp=NAT[threatAt[0].h].hq,near=defs.filter(u=>dist(u,tp)<650);if(near.length&&!ai.rally){ai.rally=true;garrison(near,tp,false);}}
@@ -2212,7 +2242,7 @@ function renderPanel(){
   const am=Math.round(ammoFrac(sel)*100),mine=G.units.filter(u=>u.nation===n),low=mine.filter(u=>u.ammo/u.maxAmmo<.25).length,cut=mine.filter(u=>!supplyAt(n,u.x,u.y)).length;
   h=`<h2>Command</h2>${callUI(n)}
   <h3>Selected</h3><div class="stats">${sel.length?`${sqLine}${sps.indiv.length?sps.indiv.length+' individually controlled soldier'+(sps.indiv.length===1?'':'s')+'<br>':''}Suppression ${Math.round(supAvg*100)}%<br>${c.inf} infantry · ${c.art} artillery · ${c.at} AT · ${c.tank} tank${c.tank===1?'':'s'}${c.jeep?' · '+c.jeep+' jeep'+(c.jeep===1?'':'s'):''} · ${Math.round(100*hp/mhp)}% strength · ${gar} in positions<br>Ammunition ${am}% · ${ins} of ${sel.length} in supply<div class="bar"><i style="width:${am}%;background:${am>50?'#7ed46b':am>25?'#e9c44a':'#e0533f'}"></i></div>`:'Nothing selected.'}</div>
-  ${stanceUI(sps.squads)}${mineUI()}
+  ${stanceUI(sps.squads)}${tankUI(sel)}${mineUI()}
   ${G.fireMode?'<p style="color:var(--acc)">Fire mission: click a target point for selected artillery. Esc cancels.</p>':''}
   <h3>Squad drill</h3><div class="stats">Each fire team has an automatic rifleman (dark centre): short bursts, less accurate, heavy suppression. Soldiers throw grenades at enemies within 30 m, especially ones dug in or in buildings. Each squad carries one AT4 for tanks within 300 m: it waits for a side or rear shot unless the tank is close. Smoke blocks sight for 45 s. Machine-gun bursts suppress hard: a squad under heavy fire is pinned, moving or not, and can't move until the fire eases; pinned men shoot at half accuracy and slower. Squads march in a double column on roads, single file in woods and a wedge in the open. When they stop, each soldier takes the best cover nearby. In contact they bound: one fire team covers while the other moves. Heavy fire pins them down until it eases.</div>
   <h3>Battle drills</h3><div class="stats">Right-click an enemy soldier or gun (or a building it holds) with squads selected to attack it. One squad: fire team A is the base of fire while the leader takes team B round the better-covered flank, then assaults. Several squads: the nearest fixes the enemy and the rest flank from alternating sides. Enemies in a building are grenaded, then cleared at close quarters, and the squad moves in. A squad moving in Normal stance does this by itself when it meets an enemy in its way that it can take on, then carries on to where you sent it. Squads not dug in move out of an artillery bracket.</div>
@@ -2220,7 +2250,7 @@ function renderPanel(){
   <h3>Logistics</h3><div class="stats">${low} unit${low===1?'':'s'} low on ammunition · ${cut} out of supply. Ammo refills inside your supply network (<kbd>U</kbd> to view); units beyond it can't reload.</div>
   <h3>Orders</h3><div class="keys">Drag a box: whole squads · Shift: add<br>Click a soldier: just him (he holds exactly where you send him) · click the squad leader ◆: whole squad<br>Right-click: move by best route (roads, around woods)<br>Right-click and drag: move, then face the way you dragged (units line up across it)<br><kbd>Alt</kbd>+right-click: move straight to that point<br>
   <kbd>Shift</kbd>+click ground: add a waypoint<br>Right-click enemy: squads attack it (base of fire + flank), others focus fire<br>Right-click an enemy-held building with tanks or artillery: shell it<br>Right-click trench, fort or building: man it · <kbd>G</kbd> nearest positions<br>
-  <kbd>F</kbd> then click: artillery fire mission · <kbd>B</kbd> plant mine · <kbd>J</kbd> plant IED (Rebels) · <kbd>K</kbd> smoke (squads throw it, tanks fire their launchers) · <kbd>R</kbd> tanks back up 60 m, front to the enemy · <kbd>H</kbd> halt · <kbd>N</kbd> sound on/off<br><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> all infantry / artillery / tanks / jeeps · <kbd>Ctrl</kbd>+<kbd>A</kbd> all<br>
+  <kbd>F</kbd> then click: artillery fire mission · <kbd>B</kbd> plant mine · <kbd>J</kbd> plant IED (Rebels) · <kbd>K</kbd> smoke (squads throw it, tanks fire their launchers) · <kbd>R</kbd> tanks back up 60 m, front to the enemy · <kbd>P</kbd> tank repair (a crewman climbs out for a minute) · <kbd>H</kbd> halt · <kbd>N</kbd> sound on/off<br><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> all infantry / artillery / tanks / jeeps · <kbd>Ctrl</kbd>+<kbd>A</kbd> all<br>
   <kbd>L</kbd> sight preview · <kbd>U</kbd> supply map<br>Wheel zoom · <kbd>WASD</kbd> or middle-drag pan<br><kbd>Q</kbd>/<kbd>E</kbd> rotate · <kbd>Z</kbd>/<kbd>X</kbd> tilt · <kbd>Alt</kbd>+drag orbit · <kbd>V</kbd> 2D/3D · <kbd>Space</kbd> pause</div>
   <h3>Your force</h3><div class="stats">${countStr(n)}</div>
   <h3>Battle log</h3><div class="log">${G.log.map(l=>`<div><span style="color:${l.n!=null?NAT[l.n].color:'var(--muted)'}">${fmtTime(l.t)}</span> ${l.msg}</div>`).join('')}</div>`;
@@ -2236,6 +2266,10 @@ function stanceUI(sqs){if(!sqs.length)return'';const cur=sqs.every(q=>q.stance==
 function expLine(sqs){if(!sqs.length)return'';const k=sqs.reduce((a,q)=>a+q.kills,0),r=Math.max(...sqs.map(q=>q.rank)),nx=sqs.length===1&&r<RANKS.length-1?` · next rank at ${RANKS[r+1].k}`:'';
  return`<p class="stats">Experience: ${sqs.length===1?RANKS[r].name+' · '+(Math.round(k*10)/10)+' kills'+nx:'best '+RANKS[r].name}${r?` · +${Math.round((RANKS[r].acc-1)*100)}% accuracy, ${Math.round((1-RANKS[r].cover)*100)}% of hits shrugged off when still${RANKS[r].conceal<999?', hidden beyond '+RANKS[r].conceal+' m when still and silent':''}`:''}</p>`;}
 function setStance(k){for(const sq of splitSel(selUnits()).squads){sq.stance=k;sq.sprung=false;}panelDirty=true;}
+function repairSel(){let n=0;for(const u of selUnits())if(u.type==='tank'&&startRepair(u))n++;if(!n&&selUnits().some(u=>u.type==='tank'))log('No selected tank can repair now (undamaged, already repairing, or out of spare crew).',G.player);panelDirty=true;}
+function tankUI(sel){const tks=sel.filter(u=>u.type==='tank');if(!tks.length)return'';const rep=tks.filter(u=>u.rep),can=tks.filter(canRepair),sm=tks.reduce((a,u)=>a+(u.tsmoke||0),0);
+ const st=tks.slice(0,4).map(u=>`${Math.round(100*u.hp/u.maxHp)}%${u.rep?` · repairing ${Math.min(100,Math.round(100*Math.max(0,u.rep.t-REPAIR.climb)/REPAIR.time))}%`:''}${u.engineOut?' · engine out':''}${u.tracked?' · track broken':''}${u.javHit?' · crippled':''}${u.crewLost?` · ${u.crewLost} crew lost`:''}`).join('<br>');
+ return`<h3>Tanks</h3><p class="stats">${st}${tks.length>4?'<br>…':''}<br>${sm} smoke salvo${sm===1?'':'s'}</p><div class="row"><button id="rep" ${can.length?'':'disabled'} title="A crewman climbs out and works for a minute; he can be shot while outside. A move order stops the repair.">Repair <kbd>P</kbd></button><button id="smk" ${sm?'':'disabled'}>Smoke <kbd>K</kbd></button></div>${rep.length?'<p class="stats">A move order calls the crewman back in.</p>':''}`;}
 function smokeSel(){let n=0,t=0;for(const sq of splitSel(selUnits()).squads)if(popSmoke(sq,threatDir(sq.n,sq.members[0],sq.hd)))n++;
  for(const u of selUnits())if(u.type==='tank'){const d=threatDir(u.nation,u,u.tur);if(popTankSmoke(u,{x:u.x+d.x*50,y:u.y+d.y*50}))t++;}
  if(n)log(`${n} squad${n===1?'':'s'} threw smoke.`,G.player);if(t)log(`${t} tank${t===1?'':'s'} fired smoke launchers.`,G.player);panelDirty=true;}
@@ -2271,6 +2305,7 @@ side.addEventListener('click',e=>{
  else if(b.id==='losp')toggleLos();
  else if(b.dataset.stance)setStance(b.dataset.stance);
  else if(b.id==='smk')smokeSel();
+ else if(b.id==='rep')repairSel();
  else if(b.id==='mrg')mergeSel();
  else if(b.id==='undo'){const s=G.buildStack.pop();if(s){if(s.k==='fort')G.forts.splice(G.forts.indexOf(s.f),1);else{G.trenchUsed-=s.used;s.items.forEach(t=>G.trenches.splice(G.trenches.indexOf(t),1));}rebuildStructs();}panelDirty=true;}
  else if(b.id==='manall'){const mine=G.units.filter(u=>u.nation===G.player&&u.type==='inf'&&!u.slot);for(const u of mine){const s=G.slots.filter(s=>!s.occ&&ownerAt(s.x,s.y)===G.player).sort((a,c)=>dist(a,u)-dist(c,u))[0];if(s){s.occ=u.id;u.slot=s;u.x=s.x;u.y=s.y;u.route=[];}}computeVision(G.player);panelDirty=true;}
@@ -2833,6 +2868,7 @@ window.addEventListener('keydown',e=>{
  if(k==='l'&&(G.phase==='build'||G.phase==='battle'))toggleLos();
  if(k==='u')toggleSup();
  if(k==='k'&&G.phase==='battle')smokeSel();
+ if(k==='p'&&G.phase==='battle')repairSel();
  if(k==='r'&&G.phase==='battle'){let c=0;for(const u of selUnits())if(backUp(u))c++;if(c)log(`${c} tank${c===1?'':'s'} backing up.`,G.player);}
  if(k==='b'&&(G.phase==='battle'||G.phase==='build'))plantSel('mine');
  if(k==='j'&&G.phase==='battle')plantSel('ied');
@@ -2865,6 +2901,7 @@ function planFace(list,p,ang){const sp=splitSel(list),rx=-Math.sin(ang),ry=Math.
  return{items,width,sp};}
 function setFace(list,ang){const sqs=new Set();for(const u of list){u.face=ang;u.aimId=null;if(u.squad&&u.squad.members.every(m=>G.sel.has(m.id)))sqs.add(u.squad);}sqs.forEach(sq=>sq.face=ang);}
 function command(p,sx,sy,direct,face){
+ if(G.phase==='battle')for(const u of selUnits())if(u.rep)endRepair(u,false);
  for(const u of selUnits()){u.plant=null;if(u.squad)u.squad.plant=null;}
  if(G.phase==='battle')dropRetreating();let list=selUnits();if(!list.length)return;list.forEach(u=>u.bTgt=null);
  if(face!=null)return commandFace(list,p,direct,face);
