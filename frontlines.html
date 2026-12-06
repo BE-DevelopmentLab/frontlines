@@ -229,7 +229,7 @@ const AT4={range:300,speed:290,acc:[[0,.95],[100,.85],[200,.65],[300,.4]],movMul
 // v30.1: a tank that survives a Javelin hit is crippled: it moves at JAV.slow of its speed for the rest of the battle (repairs come later).
 // v36: the Javelin is for vehicles and buildings only, never fired at men in the open. Out of armour to shoot at, a team with at least JAV.keep missiles
 // left fires at a building the enemy is known to hold (JAV.minB m or more away): the building takes JAV.bld damage (tank HE 35, artillery 100), and men
-// inside within JAV.menR m of the impact take JAV.men damage (x the building's cover against blasts), half that out to twice as far. A miss lands harmlessly.
+// near the impact are blasted (javBlast). v36.2: a miss blasts whoever is near where it lands too.
 // Reload doubled to 16 s (T.at.reload). Experienced teams lock faster, reload faster and hit more often (x rank accuracy).
 const JAV={lock:3,reload:16,speed:140,hit:.9,dmg:30,spot:220,reveal:10,slow:.15,bld:60,men:15,menR:6,minB:40,keep:2};
 // Artillery (v36): reload doubled to 24 s, cost 200. A gun must lay on a new aim point for ART_AIM s before its first round; it keeps firing at the same
@@ -294,7 +294,8 @@ const HE_FALL=r=>r<=5?1:r<=10?.5:r<=15?.2:0;
 // v36 (designer asked for a smaller kill radius): infantry 100% within 6 m, 60% to 12 m, 30% to 20 m, 10% to 30 m (was 100/75/50/20% to 10/20/35/40 m);
 // guns and Javelin teams 75% / 45% / 20% to 6 / 12 / 20 m (was 75/50/25% to 10/20/35 m); tanks unchanged.
 // Men who are down take less outside the 6 m kill zone: infantry standing still x ART_DOWN.still, in a pinned squad x ART_DOWN.pinned (both on top of cover; moving men take it all).
-const ART_PCT={inf:r=>r<=6?1:r<=12?.6:r<=20?.3:r<=30?.1:0,gun:r=>r<=6?.75:r<=12?.45:r<=20?.2:0,tank:r=>r<=6?.6:r<=12?.25:0},ART_R=30;
+// v36.2 (designer): a little more at 7-15 m: infantry 75% (was 60% to 12 m, then 30%), guns 55% (was 45% to 12 m).
+const ART_PCT={inf:r=>r<=6?1:r<=15?.75:r<=20?.3:r<=30?.1:0,gun:r=>r<=6?.75:r<=15?.55:r<=20?.2:0,tank:r=>r<=6?.6:r<=12?.25:0},ART_R=30;
 const ART_DOWN={still:.75,pinned:.55};
 // ---- casualty care, morale and experience (v12, care reworked in v16) ----
 // A soldier dropped to 0 HP is wounded instead of killed CARE.woundP of the time (infantry in a squad only). A wounded man can't move or fight and dies from a further hit.
@@ -1739,12 +1740,11 @@ function explode(p){
     if(asp==='side'&&tk.hp>0&&!tk.tracked&&Math.random()<AT4.track){tk.tracked=true;if(tk.nation===G.player||p.n===G.player)log(tk.nation===G.player?'AT4 hit in the side: one of your tanks has a broken track.':'AT4 side hit: enemy tank tracked.',G.player);}
     if(tk.hp>0&&tk.nation!==G.player&&asp!=='front')aiBackUp(tk,p.sx,p.sy);
     if(asp==='rear'&&tk.hp>0&&!tk.engineOut){tk.engineOut=true;tk.route=[];if(tk.nation===G.player||p.n===G.player)log(tk.nation===G.player?'AT4 hit in the rear: one of your tanks has lost its engine.':'AT4 rear hit: enemy tank immobilised.',G.player);}}
-   G.fx.push({k:'boom',t:'hit',x:p.x,y:p.y,r:p.kind==='jav'?14:10,age:0,life:.6});armourSfx(tk,p);if(p.kind==='jav')sfx('javboom',p.x,p.y);}
+   G.fx.push({k:'boom',t:'hit',x:p.x,y:p.y,r:p.kind==='jav'?14:10,age:0,life:.6});armourSfx(tk,p);if(p.kind==='jav'){sfx('javboom',p.x,p.y);javBlast(p);}}
   else if(p.kind==='jav'&&p.bld){const b=p.bld; // v36: missile into a building
-   for(const e of G.units){if(e.type==='tank')continue;const r=Math.hypot(e.x-p.x,e.y-p.y);if(r<20)e.sup=Math.min(1,e.sup+.5*(1-r/20));
-    if(r>JAV.menR*2||(e.nation===p.n&&!G.ff))continue;if(!(e.slot&&e.slot.b===b)&&!insideBld(b,e.x,e.y,1))continue;damage(e,JAV.men*(r<=JAV.menR?1:.5)*splashMod(e)*(e.type==='inf'?1:.5),p.n);}
+   javBlast(p);
    G.fx.push({k:'boom',t:'he',x:p.x,y:p.y,r:12,age:0,life:.6});sfx('javboom',p.x,p.y);hitStructs(p.x,p.y,JAV.bld,0,p.n);}
-  else{const jav=p.kind==='jav';for(const e of G.units){if(e.type==='tank')continue;const r=Math.hypot(e.x-p.x,e.y-p.y);if(r<12)e.sup=Math.min(1,e.sup+.4*(1-r/12));if(!jav&&r<3&&(e.nation!==p.n||G.ff))damage(e,5,p.n);} // a Javelin that misses its vehicle harms no one
+  else{const jav=p.kind==='jav';if(jav)javBlast(p);else for(const e of G.units){if(e.type==='tank')continue;const r=Math.hypot(e.x-p.x,e.y-p.y);if(r<12)e.sup=Math.min(1,e.sup+.4*(1-r/12));if(r<3&&(e.nation!==p.n||G.ff))damage(e,5,p.n);} // v36.2: a Javelin that misses still blasts whoever is near where it lands
    G.fx.push({k:'boom',t:jav?'he':'gren',x:p.x,y:p.y,r:jav?11:8,age:0,life:.5});sfx(jav?'javboom':'gren',p.x,p.y);}
   addCrater(p.x,p.y,2);return;}
  if(p.kind==='gren'){const inB=bldUnder(p.x,p.y);
@@ -1763,6 +1763,10 @@ function explode(p){
   for(const e of G.units){const r=Math.hypot(e.x-p.x,e.y-p.y);if(r<20&&e.type!=='tank')e.sup=Math.min(1,e.sup+.35*(1-r/20));if(e.nation===p.n&&!G.ff)continue;if(e.type==='tank'){if(r<=5){damage(e,TANKGUN.ap*(p.m||1)*armourMul(e,p.sx,p.sy),p.n);armourSfx(e,p);hitT=1;}}else{const q=HE_FALL(r);if(q)damage(e,10*q*(p.m||1)*splashMod(e),p.n);}}
   G.fx.push({k:'boom',t:hitT?'hit':'he',x:p.x,y:p.y,r:7,age:0,life:.45});sfx('boom',p.x,p.y);addCrater(p.x,p.y,2);hitStructs(p.x,p.y,BLDG.tank,0,p.n);wallBlast(p.x,p.y,LOWW.heR);}
 }
+// v36.2: every Javelin impact (vehicle, building or ground) blasts the men around it: JAV.men damage within JAV.menR m, half that out to twice as far,
+// x their cover against blasts (a building x0.35); guns and Javelin crews take half. Tanks are not hurt by it. It still never aims at men.
+function javBlast(p){for(const e of G.units){if(e.type==='tank')continue;const r=Math.hypot(e.x-p.x,e.y-p.y);if(r<20)e.sup=Math.min(1,e.sup+.5*(1-r/20));
+ if(r>JAV.menR*2||(e.nation===p.n&&!G.ff))continue;damage(e,JAV.men*(r<=JAV.menR?1:.5)*splashMod(e)*(e.type==='inf'?1:.5),p.n);}}
 function addCrater(x,y,r){const deb=[];for(let i=0;i<7;i++)deb.push([Math.random()*6.283,1.3+Math.random()*1.1,.35+Math.random()*.25*r]);const k={x,y,r,deb};G.craters.push(k);G.craterVer=(G.craterVer||0)+1;
  if(r>=CRATER.minR)craterSlots(k);
  if(G.craters.length>CRATER.cap){let i=G.craters.findIndex(q=>q.r<CRATER.minR);if(i<0)i=0;const old=G.craters.splice(i,1)[0]; // v29: small holes go first; shell craters last
