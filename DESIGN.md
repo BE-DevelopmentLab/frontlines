@@ -239,7 +239,7 @@ Troops and vehicles no longer wear bright team colours, so at a glance it is har
 - **How it is drawn (3D):** each uniform and vehicle pattern is three layers of blotches laid over a base colour, in that nation's four colours. Uniform blotches are about hand-sized; vehicle blotches are about a metre across. A hit flashes the unit white as before; selected units are drawn slightly lighter.
 - **2D view:** soldiers are discs in the uniform's base colour with a dark outline; tanks, Javelin teams and artillery are filled with the nation's camouflage pattern at an 8 m repeat.
 - **Team dots** *(v27, Brad's request)*: every unit you can see has a small dot above it in its nation's map colour (blue North, red South, yellow Rebels), so units are easy to find and tell apart. Squad leaders show their pip filled in the team colour instead. Building-occupant badges stay neutral. Your selection rings, orders and low-ammo dots still show only on your own units.
-- **Wrecks** *(v27)*: a destroyed tank stays on the map for the rest of the battle as a charred, blackened hull with its turret knocked askew (dark triangle in 2D). It burns and smokes as before for 26–40 s. Since v29 it is hard cover that blocks sight, fire and movement (§4b). Wrecks show no team dot. Javelin teams and artillery still vanish when destroyed.
+- **Wrecks** *(v27)*: a destroyed tank stays on the map for the rest of the battle as a charred, blackened hull with its turret knocked askew (dark triangle in 2D). It burns and smokes for 45–70 s (26–40 s before v35). Since v29 it is hard cover that blocks sight, fire and movement (§4b). Wrecks show no team dot. Javelin teams and artillery still vanish when destroyed.
 - **Unit size:** 3D models are drawn about 18% larger than before (soldiers 2.0× life size, tanks 1.35×, Javelin teams and artillery 1.65×). When you zoom out they grow further, starting at 650 m camera distance (was 800 m) up to 5× (was 4×). In 2D, shapes are 18% larger and never smaller than 3.3 px (soldiers) or 5.6 px (vehicles and guns) on screen.
 - **Rules unchanged:** sizes are visual only; hit chances, cover and spotting still use the real unit sizes.
 
@@ -249,17 +249,20 @@ Effects are particles that move on game time, so pausing freezes them and every 
 
 | Effect | What you see |
 |---|---|
-| **Artillery (105 mm)** | White-hot flash that lights the ground and nearby units for 0.3 s; a rolling fireball (about 12 m) that cools from yellow to dark red in under a second; a column of earth thrown 15–25 m up that falls back over 2–3 s; about 26 dirt clods arcing out to 15–30 m and landing; a ring of dust racing out along the ground; sparks; then grey-brown smoke up to about 24 m across that drifts downwind for 6–10 s. Leaves a crater with a scorch ring. |
-| **Tank HE** | Flash, a 7 m fireball, a smaller earth spray, about 10 clods and grey smoke for 4–6 s. |
+| **Artillery (105 mm)** *(v35)* | A white-hot flash (about 22–36 m across, 0.17 s) inside a wider orange glow that lights the ground and nearby units for 0.4 s; about 30 **spark streaks** flying out at 22–55 m/s, drawn along their flight; a rolling fireball that cools from yellow to dark red in under a second; earth (snow on winter maps) thrown 15–25 m up in lumpy clouds; about 32 clods and 6 large dark chunks flung out and landing; a ring of dust racing out along the ground. Then a **tall column of black smoke**: 44 lit puffs fed from the ground over about 3.5 s, fast ones rising highest and growing biggest, so the column is narrow at the foot and billows out at the top, 30–40 m high after 6 s. The puffs are lumpy *cauliflower* clusters whose edges facing the sun are lit off-white and whose far sides are shaded, like the reference shots. A low skirt of smoke rolls out round the foot. The column leans and drifts with the wind and thins out over 11–16 s. Leaves a crater and a **scorch splat** (§ *Shell craters*). |
+| **IED** *(v35)* | As artillery, but 20% bigger, with more earth and clods, a browner, wider column (50 puffs), and 4 patches of burning debris on the ground around it for 6–12 s. Its damage is unchanged (an artillery shell plus the tank-track hit). |
+| **Tank HE** | Flash, a 7 m fireball, a smaller earth spray, about 10 clods, 8 spark streaks *(v35)* and lit grey smoke for 4–7 s. |
 | **Hand grenade / AT4 or Javelin miss** | Short flash, small burst of flame, a puff of dirt and a few clods, light smoke for 3–4 s. |
 | **Round striking armour** | A shower of about 20 sparks, a small flash and a puff of black smoke. |
-| **Tank destroyed** | Secondary explosion with a fireball, flying black debris and sparks, then the wreck **burns**: flames for the first 45% of 26–40 s and a column of black smoke the whole time, thinning as it dies down. |
+| **Tank destroyed** | Secondary explosion with a fireball, flying black debris, sparks and spark streaks, then the wreck **burns** *(v35: longer and thicker)*: flames for the first 45% of 45–70 s and a plume of lit black smoke the whole time, one puff every 0.25 s, rising 30 m and more and leaning downwind, thinning as it dies down. |
 | **Gun destroyed** | Larger HE burst with black smoke. |
+| **Recon jeep destroyed** *(v35)* | The same burst, then the spot burns with a smaller plume for 20–30 s. |
 | **Big guns firing** | Tank and artillery shots throw a tongue of flame and a puff of grey propellant smoke; artillery also kicks up a ring of dust. Shown only where you can see the gun. |
 
 - **Wind:** each battle picks a random wind of 0.8–2.2 m/s; smoke drifts with it.
-- **Snow maps** (Ardennes): the earth thrown up is pale grey-white instead of brown.
-- **Load:** up to 6,000 particles; above 3,000 new bursts use 60% of the particles, above 4,500 35%. A 40-shell barrage is about 2,300 particles.
+- **Snow maps** (Ardennes): the earth thrown up is pale grey-white instead of brown, so the black column and scorch stand out against the snow.
+- **Lit smoke** *(v35)*: in 3D the shader lights each smoke puff from the sun's direction as seen from the camera, so the bright edges stay on the sun side as you rotate the view. In 2D the puffs are lit from the top left.
+- **Load:** up to 6,000 particles; above 3,000 new bursts use 60% of the particles, above 4,500 35%. A 40-shell barrage is about 2,300 particles. Since v35 a shell makes about twice as many (a 12-shell barrage peaks around 1,600), and the smoke lasts longer; the same caps apply.
 - **Far zoom:** in 3D, particles grow with the square root of the unit scale-up, so blasts stay readable when units are drawn larger.
 
 ---
@@ -640,7 +643,7 @@ The historical maps were laid out by hand from the real geography and compressed
   - **Buildings:** walls at least 22 m from the water (lot centre ≥ half-diagonal + 22 m). **Village centres** (random maps) at least 70 m. **Town blocks and streets:** at least 30 m and 22 m.
   - **Trees** stay out of the cell next to the water (10 m).
   - All five maps and 40 random seeds were checked: no building within 10 m of water, and all HQs reachable by vehicle.
-- Craters from impacts: scorch ring, rim, pit and debris; in 3D, craters 2 m and up are also modelled as a hollow with a raised earth rim *(v29)*. Explosion effects: see section 3, *Explosions and battle effects*.
+- Craters from impacts: scorch ring, rim, pit and debris; in 3D, craters 2 m and up are also modelled as a hollow with a raised earth rim *(v29)*. Since v35 craters of 2 m and up leave a **scorch splat** out to 3.6× their radius (about 20 m for a shell): a dark, irregular blot with blast rays and flung earth, laid on the ground in both views, and the crater lip is darker. Explosion effects: see section 3, *Explosions and battle effects*.
 - **Stone walls and fences** *(v29)*: grey dry-stone walls with cap stones and brown two-rail fences with posts, in 2D and 3D (§4b).
 
 ---
