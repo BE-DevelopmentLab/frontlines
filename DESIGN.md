@@ -1,4 +1,4 @@
-# Frontlines: Fog of War — design reference (v36.2)
+# Frontlines: Fog of War — design reference (v36.6)
 
 This document records every rule and number currently in `frontlines.html`.
 
@@ -336,6 +336,16 @@ Tanks and jeeps never get cover.
 - AI squads move, halt and get pinned through the same code, so they use all of it.
 
 **Tooltip:** hovering shows *Burnt-out tank*, *Shell crater*, *Stone wall* or *Fence* with what it does.
+
+### 4c. Shelled woods *(v36.6, designer asked for trees that artillery eventually destroys; all numbers default)*
+- **Tree strength:** conifers and broadleaf trees 4 points, hedgerow bushes 2.
+- **Damage:** an artillery shell or IED takes 2 points from every tree whose crown edge is within 7 m of the burst and 1 point out to 16 m. A tank HE round takes 0.5 within 5 m. Small arms, grenades, AT4s and Javelins do not hurt trees.
+- **Stripped (half points or less):** the crown shrinks to about 60%, turns brown-olive and looks broken (2D: a ragged outline; 3D: a shorter cone or smaller crown). Leaves and splinters fly when it happens.
+- **Felled (0 points):** a splintered stump, its trunk lying on the ground in a random direction (broadleaf and conifer; bushes just vanish), and churned earth with splinters on the map.
+- **Thinned woods:** a 10 m woods cell whose trees are all stripped blocks sight and stops shots half as well (each such cell counts 0.5 of the 4 woods cells that block sight; 12.5% instead of 25% chance to stop a round). Tooltip: *Shelled woods*.
+- **Flattened woods:** once every tree of a cell is felled, the cell is open ground: no sight block, no cover, no slowdown, and the route grid is updated. Tooltip: *Shattered trees (no cover left)*. Shell craters left by the barrage still give their usual cover (§4b).
+- **AI and squads:** every cover, route and flanking choice (spreading to cover, flank routes, crawling to cover when pinned, AI positions) reads the live woods map, so flattened woods stop counting as cover at once. A squad of any nation sitting idle in woods that are flattened under it looks again for cover around where it is (other woods, craters, walls, higher ground). Sight lines of every unit within 420 m are recomputed.
+- About 14 shells landing inside 30 m felled roughly 40% of the trees in that patch in testing.
 
 ### 4a. Towns, buildings and destruction *(v21, all numbers default)*
 
@@ -684,6 +694,8 @@ The historical maps were laid out by hand from the real geography and compressed
   - All five maps and 40 random seeds were checked: no building within 10 m of water, and all HQs reachable by vehicle.
 - Craters from impacts: scorch ring, rim, pit and debris; in 3D, craters 2 m and up are also modelled as a hollow with a raised earth rim *(v29)*. Since v35 craters of 2 m and up leave a **scorch splat** out to 3.6× their radius (about 20 m for a shell): a dark, irregular blot with blast rays and flung earth, laid on the ground in both views, and the crater lip is darker. Explosion effects: see section 3, *Explosions and battle effects*.
 - **Stone walls and fences** *(v29)*: grey dry-stone walls with cap stones and brown two-rail fences with posts, in 2D and 3D (§4b).
+- **Random-map ground texture** *(v36.6, all colours and thresholds default; random maps only, the map layout is unchanged)*: seven kinds of ground are blended over the height colour by their own noise fields on the 10 m grid: lush meadow, dry grass, heath with scrub tufts, bare soil, mud on low ground within 60 m of water (with puddles), gravel on slopes steeper than about 15%, and leaf litter on the woods floor. A fine 2 m grain and a few wildflower flecks in the meadows. Fields come in six crops (stubble, ploughed earth, green rows, hay, dark ploughland, pale stubble) with their own furrow spacing. About 45% of fields get a cart track (worn strip with two wheel ruts) to the nearest road within 500 m. Undergrowth clumps line the edges of the woods.
+- **3D ground detail** *(v36.6, all maps)*: a tiling grey detail texture (grass blades, grit, small stones) is multiplied over the ground at two scales (9 m and 31 m repeats) and fades out between 250 m and 1,400 m from the camera, so the ground reads as ground up close. Cosmetic only.
 
 ---
 
