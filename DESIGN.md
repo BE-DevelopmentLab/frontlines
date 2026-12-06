@@ -139,7 +139,8 @@ AT grenades are gone. Every infantry squad (Rebels too) carries one AT4.
 
 ### Tank smoke launchers *(v31, designer asked for smoke to break Javelin locks; numbers default)*
 
-- **Carried:** 2 salvos per tank; one more every 120 s in full supply (up to 2).
+- **Carried:** **3 salvos per tank** *(v36.3, designer)*. They **reload only at an HQ your side holds**: one salvo every 20 s within 250 m of it *(designer; 20 s and 250 m default)*. Supply lines elsewhere don't refill them. (v31: 2 salvos, one back every 120 s anywhere in supply.)
+- **AI:** an attacking tank that has used all its smoke drives back to its nearest HQ to reload while its side regroups between assaults.
 - **Salvo:** 3 clouds 14 m out toward the threat, about 35° apart, each 18 m radius, lasting 30 s. At least 6 s between salvos.
 - **Breaks Javelin locks:** smoke blocks sight, so a Javelin team locking on through it loses the lock.
 - **Missile warning:** a tank fires a salvo by itself the moment a Javelin is launched at it (player tanks too). A missile that arrives with its target inside smoke, or with a cloud on its last 40 m, hits only **35%** of the time instead of 90%. In a staged test (12 runs, 500 m, tank parked) Javelins hit 12/12 tanks without smoke and 6/12 with 2 salvos.
