@@ -243,6 +243,15 @@ const TSMOKE={salvos:2,restock:120,n:3,dist:14,spread:.6,r:18,life:30,jamHit:.35
 // the hull in the open: an ordinary 10-HP soldier who can't fire back. The tank can't move while he is out, but its guns still fire. HP comes back evenly over
 // the minute; tracks, engine and cripple are fixed at the end. A move order ends it early (HP restored so far is kept, broken parts stay broken).
 // If the crewman is killed the tank fights one man short (reload x REPAIR.shortCrew for each man lost); after REPAIR.maxLost losses it can't repair any more.
+// v33 drones (designer asked for a recon drone that spots through fog for about 60 s and FPV attack drones against tanks; numbers default).
+// Bought with reinforcement points during the battle. Recon: flies from your HQ at speed m/s to the point you click, then circles there for life s,
+// showing everything within r m (fog, hidden Javelin teams and still veterans included). Each enemy squad, tank or jeep within downR m that sees it has
+// downP a second to shoot it down. FPV: flown from your unit nearest the target at speed m/s (out to range m) onto a tank, jeep or artillery piece your side
+// can see; it follows the target. A tank's MGs shoot it down mgDown of the time (if it has MG ammo); smoke round the target cuts its hit chance to smokeHit;
+// otherwise it hits hit of the time. A hit does dmg to a tank (top attack, any facing) and knocks out the engine engine of the time; it destroys a jeep and
+// does artDmg to artillery. At most max of each kind in the air per side.
+const DRONE={recon:{cost:30,life:60,r:300,speed:40,alt:70,downR:250,downP:.006,max:2},
+ fpv:{cost:35,speed:30,range:2000,hit:.8,dmg:14,engine:.35,artDmg:15,mgDown:.25,smokeHit:.3,alt:20,max:3}};
 const REPAIR={time:60,climb:3,off:6,shortCrew:1.25,maxLost:2};
 // AI: repairs a tank below REPAIR_AI.hp of full HP (or tracked, engine out or crippled) when it sees no enemy within REPAIR_AI.safe m.
 const REPAIR_AI={hp:.7,safe:450,abort:200};
@@ -764,7 +773,7 @@ const cellOf=(x,y)=>clamp(Math.floor(x/CELL),0,GX-1)+clamp(Math.floor(y/CELL),0,
 const ownerAt=(x,y)=>G.owner[cellOf(x,y)];
 let CELLROAD;
 function newGame(seed,mapId){mapId=mapId||'random';
- G={seed,mapId,phase:'menu',player:null,units:[],wrecks:[],squads:[],nextSq:1,smoke:[],byId:new Map(),trenches:[],segs:[],forts:[],ruins:[],bldVer:0,slots:[],proj:[],fx:[],craters:[],
+ G={seed,mapId,phase:'menu',player:null,units:[],drones:[],droneMode:null,wrecks:[],squads:[],nextSq:1,smoke:[],byId:new Map(),trenches:[],segs:[],forts:[],ruins:[],bldVer:0,slots:[],proj:[],fx:[],craters:[],
   owner:new Int8Array(GX*GY),cap:new Float32Array(GX*GY),capBy:new Int8Array(GX*GY).fill(-1),
   hqOwner:[0,1,2],vis:[new Uint8Array(VN),new Uint8Array(VN),new Uint8Array(VN)],supply:[new Float32Array(GX*GY),new Float32Array(GX*GY),new Float32Array(GX*GY)],
   time:0,acc:0,speed:1,prevSpeed:1,log:[],nextId:1,ai:{},ff:false,sel:new Set(),tool:'select',fireMode:false,losMode:false,supView:false,preview:null,
@@ -903,11 +912,12 @@ const inHqVis=(n,e)=>{for(let h=0;h<3;h++)if(G.hqOwner[h]===n){const p=NAT[h].hq
 function computeVision(n){const v=G.vis[n];v.fill(0);
  if(G.alive[n]!==false)for(let h=0;h<3;h++)if(G.hqOwner[h]===n)for(const c of hqVisCells(h))v[c]=1;
  for(const u of G.units){if(u.nation!==n)continue;if(u.squad&&u.squad.mode==='move'&&!u.indiv){const i=u.squad.members.indexOf(u);if(i!==0&&i!==1&&i!==5)continue;}const b=inBld(u),key=Math.round(u.x/4)+Math.round(u.y/4)*1000+(b?7e6:0);
-  if(key!==u.vkey||!u.vcells){u.vkey=key;u.vcells=visionFrom(u.x,u.y,u.tk||u.type,b);}for(const c of u.vcells)v[c]=1;}}
-function atSpotted(n,e){if(G.time-e.firedT<JAV.reveal)return true;if(G.time-e.spotC[n]<.5)return e.spotR[n];e.spotC[n]=G.time;
+  if(key!==u.vkey||!u.vcells){u.vkey=key;u.vcells=visionFrom(u.x,u.y,u.tk||u.type,b);}for(const c of u.vcells)v[c]=1;}
+ if(G.drones)for(const d of G.drones)if(d.n===n&&d.k==='recon'&&d.on)for(const c of droneCells(d))v[c]=1;}
+function atSpotted(n,e){if(G.time-e.firedT<JAV.reveal||droneSees(n,e))return true;if(G.time-e.spotC[n]<.5)return e.spotR[n];e.spotC[n]=G.time;
  let r=false;for(const u of G.units)if(u.nation===n&&Math.abs(u.x-e.x)<JAV.spot&&Math.abs(u.y-e.y)<JAV.spot&&dist(u,e)<JAV.spot){r=true;break;}e.spotR[n]=r;return r;}
 const seenBy=(n,e)=>G.vis[n][vIdx(e.x,e.y)]===1&&(e.nation===n||inHqVis(n,e)||((e.type!=='at'||atSpotted(n,e))&&(!e.squad||e.squad.rank<2||infSpotted(n,e))));
-function infSpotted(n,e){if(e.moving||G.time-(e.shotT||-99)<5)return true;if(G.time-e.spotC[n]<.5)return e.spotR[n];e.spotC[n]=G.time; // veterans lying still and silent are only seen up close
+function infSpotted(n,e){if(e.moving||G.time-(e.shotT||-99)<5||droneSees(n,e))return true;if(G.time-e.spotC[n]<.5)return e.spotR[n];e.spotC[n]=G.time; // veterans lying still and silent are only seen up close
  const R=RANKS[e.squad.rank].conceal;let r=false;for(const u of G.units)if(u.nation===n&&Math.abs(u.x-e.x)<R&&Math.abs(u.y-e.y)<R&&dist(u,e)<R){r=true;break;}e.spotR[n]=r;return r;}
 function inSmoke(x,y){for(const c of G.smoke)if(Math.abs(x-c.x)<c.r&&Math.abs(y-c.y)<c.r&&(x-c.x)**2+(y-c.y)**2<c.r*c.r)return true;return false;}
 function smokeChanged(c){for(const u of G.units)if(Math.abs(u.x-c.x)<340&&Math.abs(u.y-c.y)<340)u.vcells=null;}
@@ -1067,7 +1077,7 @@ function step(dt){
  squadTick(dt);
  {const M=new Map();for(const u of G.units){const k=((u.x/20)|0)+((u.y/20)|0)*1000;let a=M.get(k);if(!a)M.set(k,a=[]);a.push(u);}G._mg=M;}
  for(const u of G.units){moveUnit(u,dt);faceTick(u,dt);if(u.sup>0)u.sup=Math.max(0,u.sup-.1*dt*RK(u).rally);}
- repairTick(dt);
+ repairTick(dt);droneTick(dt);
  separate();
  for(const u of G.units){if(u.cool>0)u.cool-=dt;if(u.cool<=0){if(u.wounded){u.cool=1;continue;}SRC=u.squad;const np=G.proj.length,a0=u.ammo;tryFire(u);for(let i=np;i<G.proj.length;i++)G.proj[i].sq=u.squad;if(u.ammo!==a0||G.proj.length!==np){u.shotT=G.time;if(u.squad&&u.squad.tending&&!u.medicFor)u.cool*=CARE.coverFire;else if(u.squad&&u.squad.drill&&!u.squad.drill.man.has(u.id))u.cool*=DRILL.baseFire;}}}SRC=null;
  for(const u of G.units)if((u.type==='tank'||u.type==='jeep')&&(u.mgCool-=dt)<=0)tankMG(u);
@@ -1555,6 +1565,61 @@ function repairTick(dt){for(const u of G.units){const r=u.rep;if(!r)continue;con
   c.cool=1e9;r.t+=dt;if(r.t>REPAIR.climb){c.route=[];c.focus=null;c.x=r.p.x;c.y=r.p.y;c.heading=angTo(c,u);c.moving=false;} // he stays at his work
   if(r.t>REPAIR.climb)u.hp=Math.max(u.hp,Math.min(u.maxHp,r.hp0+(u.maxHp-r.hp0)*(r.t-REPAIR.climb)/REPAIR.time));
   if(r.t>=REPAIR.climb+REPAIR.time)endRepair(u,true);}}
+// ---- drones (v33) ----
+function droneCount(n,k){return G.drones.filter(d=>d.n===n&&d.k===k).length;}
+function fpvTarget(e){return e&&e.hp>0&&(e.type==='tank'||e.type==='jeep'||e.type==='art');}
+function launchRecon(n,p){const D=DRONE.recon;if(G.pts[n]<D.cost||droneCount(n,'recon')>=D.max)return false;const h=baseOf(n);
+ G.pts[n]-=D.cost;G.drones.push({id:G.nextId++,k:'recon',n,x:h.x,y:h.y,tx:clamp(p.x,5,W-5),ty:clamp(p.y,5,H-5),t:0,on:false,a:Math.random()*6.28});
+ if(n===G.player)log(`Recon drone launched (${D.cost} pts): ${Math.round(dist(h,p)/D.speed)} s to the target, then ${D.life} s overhead.`,n);panelDirty=true;return true;}
+function launchFPV(n,e){const D=DRONE.fpv;if(!fpvTarget(e)||e.nation===n||G.pts[n]<D.cost||droneCount(n,'fpv')>=D.max)return false;
+ let op=null,bd=D.range;for(const u of G.units)if(u.nation===n&&!u.crewOf){const d=dist(u,e);if(d<bd){bd=d;op=u;}}
+ if(!op){if(n===G.player)log(`No unit of yours within ${D.range/1000} km of that target to fly an FPV drone.`,n);return false;}
+ G.pts[n]-=D.cost;G.drones.push({id:G.nextId++,k:'fpv',n,x:op.x,y:op.y,tx:e.x,ty:e.y,tgt:e.id,t:0});
+ if(n===G.player)log(`FPV drone away (${D.cost} pts), ${Math.round(bd/D.speed)} s to the target.`,n);
+ else if(e.nation===G.player&&seenBy(G.player,op))log('Enemy FPV drone inbound!',G.player);panelDirty=true;return true;}
+function droneSees(n,e){for(const d of G.drones)if(d.n===n&&d.k==='recon'&&d.on&&Math.abs(e.x-d.x)<DRONE.recon.r&&Math.abs(e.y-d.y)<DRONE.recon.r&&Math.hypot(e.x-d.x,e.y-d.y)<DRONE.recon.r)return true;return false;}
+function droneCells(d){const out=[],r=DRONE.recon.r;
+ for(let y=Math.max(0,Math.floor((d.y-r)/VR));y<=Math.min(VY-1,Math.floor((d.y+r)/VR));y++)for(let x=Math.max(0,Math.floor((d.x-r)/VR));x<=Math.min(VX-1,Math.floor((d.x+r)/VR));x++)
+  if(((x+.5)*VR-d.x)**2+((y+.5)*VR-d.y)**2<=r*r)out.push(x+y*VX);return out;}
+function droneBoom(d,x,y){G.fx.push({k:'boom',t:'hit',x,y,r:7,age:0,life:.5});sfx('gren',x,y);}
+function droneTick(dt){for(let i=G.drones.length-1;i>=0;i--){const d=G.drones[i],D=DRONE[d.k];d.t+=dt;let gone=false;
+  if(d.k==='recon'){
+   if(!d.on){const dx=d.tx-d.x,dy=d.ty-d.y,L=Math.hypot(dx,dy),st=D.speed*dt;if(L<=st+40){d.on=true;d.onT=0;if(d.n===G.player)log('Recon drone on station: everything within 300 m is in view for 60 s.',d.n);computeVision(d.n);}else{d.x+=dx/L*st;d.y+=dy/L*st;}}
+   else{d.onT+=dt;d.a+=dt*D.speed/60;d.x=d.tx+Math.cos(d.a)*40;d.y=d.ty+Math.sin(d.a)*40;if(d.onT>=D.life){gone=true;if(d.n===G.player)log('Recon drone out of battery, heading home.',d.n);}}
+   // ground fire: each enemy squad, tank or jeep near it that can see it may bring it down
+   if(!gone&&(d._ck=(d._ck||0)+dt)>=1){d._ck=0;let p=0;const seenSq=new Set();
+    for(const u of G.units){if(u.nation===d.n||u.wounded||Math.abs(u.x-d.x)>D.downR||Math.abs(u.y-d.y)>D.downR)continue;if(u.type==='inf'&&u.squad){if(seenSq.has(u.squad))continue;seenSq.add(u.squad);p+=D.downP;}else if(u.type==='tank'||u.type==='jeep')p+=D.downP;}
+    if(Math.random()<p){gone=true;droneBoom(d,d.x,d.y);if(d.n===G.player)log('Your recon drone was shot down.',d.n);}}}
+  else{const e=G.byId.get(d.tgt);
+   if(!fpvTarget(e)){let b=null,bd=300;for(const u of G.units)if(u.nation!==d.n&&fpvTarget(u)&&seenBy(d.n,u)){const q=dist(u,d);if(q<bd){bd=q;b=u;}}if(b)d.tgt=b.id;else{gone=true;droneBoom(d,d.x,d.y);}}
+   else{d.tx=e.x;d.ty=e.y;const dx=e.x-d.x,dy=e.y-d.y,L=Math.hypot(dx,dy),st=D.speed*dt;
+    if(L>st+2){d.x+=dx/L*st;d.y+=dy/L*st;}
+    else{gone=true;const sm=smokeShrouded(e,{sx:d.x-dx/(L||1)*30,sy:d.y-dy/(L||1)*30}),downed=e.type==='tank'&&e.mg>=1&&Math.random()<D.mgDown,hit=!downed&&Math.random()<(sm?D.smokeHit:D.hit);
+     const mine=e.nation===G.player,ours=d.n===G.player;
+     if(downed){droneBoom(d,d.x-dx/(L||1)*15,d.y-dy/(L||1)*15);if(mine||ours)log(mine?'Your tank\'s machine gun shot down an FPV drone.':'Your FPV drone was shot down by the tank\'s MG.',G.player);}
+     else if(!hit){droneBoom(d,e.x+(Math.random()-.5)*14,e.y+(Math.random()-.5)*14);if(mine||ours)log(ours?'FPV drone missed.':'An enemy FPV drone missed your '+e.type+'.',G.player);}
+     else{SRC=null;if(e.type==='jeep')damage(e,e.hp+1,d.n);else if(e.type==='art')damage(e,D.artDmg,d.n);
+      else{damage(e,D.dmg,d.n);if(e.hp>0&&!e.engineOut&&Math.random()<D.engine){e.engineOut=true;e.route=[];}}
+      G.fx.push({k:'boom',t:'hit',x:e.x,y:e.y,r:9,age:0,life:.6});armourSfx(e,{x:e.x,y:e.y});
+      if(mine||ours)log(ours?`FPV drone hit an enemy ${e.type==='art'?'gun':e.type}${e.hp<=0?' and destroyed it':e.engineOut?': engine out':''}.`:`An enemy FPV drone hit your ${e.type==='art'?'gun':e.type}${e.hp<=0?': destroyed':e.engineOut?': engine out':''}.`,G.player);
+      if(e.type==='tank'&&e.hp>0&&e.nation!==G.player)aiBackUp(e,d.x,d.y);}}}}
+  if(gone){G.drones.splice(i,1);if(d.k==='recon')computeVision(d.n);panelDirty=true;}}}
+function droneUI(n){const R=DRONE.recon,F=DRONE.fpv,pts=G.pts[n];
+ return`<h3>Drones</h3><div class="row"><button id="drR" class="${G.droneMode==='recon'?'on':''}" ${pts>=R.cost&&droneCount(n,'recon')<R.max?'':'disabled'} title="Click a point: the drone flies there from your HQ and shows everything within ${R.r} m for ${R.life} s">Recon ${R.cost} <kbd>O</kbd></button><button id="drF" class="${G.droneMode==='fpv'?'on':''}" ${pts>=F.cost&&droneCount(n,'fpv')<F.max?'':'disabled'} title="Click an enemy tank, jeep or gun you can see: an FPV drone flies into it from your nearest unit">FPV strike ${F.cost} <kbd>I</kbd></button></div>
+ ${G.droneMode?`<p style="color:var(--acc)">${G.droneMode==='recon'?'Click where the recon drone should circle.':'Click an enemy tank, jeep or gun you can see.'} Esc cancels.</p>`:''}<p class="stats">${droneCount(n,'recon')} recon, ${droneCount(n,'fpv')} FPV in the air. Recon: ${R.life} s overhead, sees ${R.r} m through fog, can be shot down. FPV: ${Math.round(F.hit*100)}% hit, ${F.dmg} damage to a tank from above and may stop its engine; tank MGs and smoke can beat it.</p>`;}
+function droneClick(p,sx,sy){const n=G.player;
+ if(G.droneMode==='recon'){launchRecon(n,p);G.droneMode=null;}
+ else{const e=unitAtScreen(sx,sy,false);if(e&&fpvTarget(e)){launchFPV(n,e);G.droneMode=null;}else log('Pick an enemy tank, jeep or artillery piece you can see for the FPV drone.',n);}
+ panelDirty=true;}
+function drawDrones(){if(!G.drones||!G.drones.length)return;const bat=isBat();
+ for(const d of G.drones){const D=DRONE[d.k];if(bat&&d.n!==G.player&&!(G.vis[G.player][vIdx(d.x,d.y)]===1||G.units.some(u=>u.nation===G.player&&Math.abs(u.x-d.x)<400&&Math.abs(u.y-d.y)<400)))continue;
+  const a=projScreen({x:d.x,y:d.y,h:mode3d?D.alt:D.alt*.25});if(!a.ok)continue;
+  if(d.k==='recon'&&d.on&&d.n===G.player){const g=projScreen({x:d.tx,y:d.ty,h:0});ctx.strokeStyle='rgba(159,211,255,.35)';ctx.setLineDash([5,5]);ctx.lineWidth=1.2;
+   if(mode3d){pathOnGround(ring(d.tx,d.ty,D.r,40),1);ctx.stroke();}else{ctx.beginPath();ctx.arc(g.x,g.y,D.r*cam.s,0,6.283);ctx.stroke();}ctx.setLineDash([]);}
+  const s=d.k==='recon'?8:6;ctx.strokeStyle='rgba(0,0,0,.8)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(a.x-s,a.y-s);ctx.lineTo(a.x+s,a.y+s);ctx.moveTo(a.x+s,a.y-s);ctx.lineTo(a.x-s,a.y+s);ctx.stroke();
+  ctx.strokeStyle=d.n===G.player?'#e8eef2':'#ffb3a8';ctx.lineWidth=1.4;ctx.stroke();ctx.fillStyle=NAT[d.n].color;
+  for(const[ox,oy]of[[-s,-s],[s,s],[s,-s],[-s,s]]){ctx.beginPath();ctx.arc(a.x+ox,a.y+oy,2.8,0,6.283);ctx.fill();ctx.strokeStyle='rgba(0,0,0,.7)';ctx.lineWidth=1;ctx.stroke();}
+  {const g=projScreen({x:d.x,y:d.y,h:0});ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(g.x,g.y,s,s*.5,0,0,6.283);ctx.fill();}}}
 function routeLen(u){let L=0,a=u;for(const q of u.route){L+=Math.hypot(q.x-a.x,q.y-a.y);a=q;if(L>REV.max)break;}return L;}
 function bestCluster(u,t){
  let cand=G.units.filter(e=>e.nation!==u.nation&&inRange(u,e,t)&&seenBy(u.nation,e));if(!cand.length){let best=null,bs=0;for(const[b]of occMap()){if(!inRange(u,b,t))continue;const k=bldKnown(u.nation,b);if(k>bs){bs=k;best=b;}}return best?{x:best.x,y:best.y}:null;}
@@ -2137,6 +2202,7 @@ function aiThink(n){
  aiSpend(n,seen,threatAt.length>0);
  aiMines(n,seen);
  aiJavelins(n,mine,seen,ai,ctr,dir);
+ aiDrones(n,mine,seen,ai,thq);
  for(const u of mine){if(u.role!=='art'||u.moving)continue;
   const near=seen.length?seen.reduce((a,b)=>dist(u,a)<dist(u,b)?a:b):null;
   if(near&&dist(u,near)<180){const d=dist(u,near);moveSmart(u,u.x-(near.x-u.x)/d*250,u.y-(near.y-u.y)/d*250);continue;}
@@ -2148,6 +2214,17 @@ function aiThink(n){
 // v30: Javelin overwatch. Half of the AI's Javelin teams (role 'ow') leave the HQ line: with enemy armour in reach they hold where they are;
 // in an assault they follow 250 m behind the infantry (on supplied, dry ground), facing the objective; between assaults they fall back to their post.
 // The rest stay on the HQ line (role 'def'). Every team picks its own targets (atFire), tanks first.
+// v33 AI drones: while attacking (or when its HQ is threatened) it keeps a recon drone over the enemy HQ it is after or the threat, spending
+// only what it can spare above AI_DRONE.keep points; FPV drones go at enemy tanks (then guns and jeeps) it can see within AI_DRONE.fpvR m of its own units, one every AI_DRONE.gap s.
+const AI_DRONE={keep:40,fpvR:1500,gap:15,reconGap:45};
+function aiDrones(n,mine,seen,ai,thq){const spare=G.pts[n]-AI_DRONE.keep;if(spare<=0)return;
+ if(spare>=DRONE.fpv.cost&&G.time-(ai.fpvT??-99)>AI_DRONE.gap){let best=null,bs=-1;
+  for(const e of seen){if(!fpvTarget(e))continue;if(G.drones.some(d=>d.n===n&&d.tgt===e.id))continue;const near=mine.some(u=>Math.abs(u.x-e.x)<AI_DRONE.fpvR&&Math.abs(u.y-e.y)<AI_DRONE.fpvR);if(!near)continue;
+   const sc=(e.type==='tank'?3:e.type==='art'?2:1)+(e.engineOut?-1:0)+(1-e.hp/e.maxHp);if(sc>bs){bs=sc;best=e;}}
+  if(best&&launchFPV(n,best))ai.fpvT=G.time;}
+ if(G.pts[n]-AI_DRONE.keep>=DRONE.recon.cost&&!droneCount(n,'recon')&&G.time-(ai.reconT??-99)>AI_DRONE.reconGap){
+  const thr=seen.find(e=>hqsOf(n).some(h=>dist(e,NAT[h].hq)<550));const p=thr?{x:thr.x,y:thr.y}:ai.phase==='advance'?thq:null;
+  if(p&&launchRecon(n,p))ai.reconT=G.time;}}
 function aiJavelins(n,mine,seen,ai,ctr,dir){const js=mine.filter(u=>u.type==='at');if(!js.length)return;
  const ow=js.filter(u=>u.role==='ow'),want=Math.floor(js.length/2);
  for(const u of js)if(ow.length<want&&u.role==='def'){u.role='ow';u.post=u.home||{x:u.x,y:u.y};release(u);ow.push(u);}
@@ -2240,7 +2317,7 @@ function renderPanel(){
   const sqLine=sps.squads.length?`${sps.squads.length} squad${sps.squads.length===1?'':'s'}: ${sps.squads.map(q=>`#${q.id} ${q.mergeInto?'joining #'+q.mergeInto.id:q.retreat?'falling back':q.tending?'covering a casualty':q.pinned?'pinned':q.drill||q.pend?drillTag(q).toLowerCase():q.mode==='move'?(q.contact?'bounding':q.form==='column'?'road column':q.form==='file'?'single file':'wedge'):'holding'} (${q.members.length}/9${q.wounded.length?', '+q.wounded.length+' wounded':''}) ${RANKS[q.rank].name}${q.morale!=='steady'?' · '+q.morale:''}`).slice(0,6).join(', ')}${sps.squads.length>6?'…':''}<br>`:'';
   const c={inf:0,art:0,tank:0,at:0,jeep:0};let hp=0,mhp=0,gar=0,ins=0;sel.forEach(u=>{c[u.type]++;hp+=u.hp;mhp+=u.maxHp;if(u.slot)gar++;if(supplyAt(u.nation,u.x,u.y)>0)ins++;});
   const am=Math.round(ammoFrac(sel)*100),mine=G.units.filter(u=>u.nation===n),low=mine.filter(u=>u.ammo/u.maxAmmo<.25).length,cut=mine.filter(u=>!supplyAt(n,u.x,u.y)).length;
-  h=`<h2>Command</h2>${callUI(n)}
+  h=`<h2>Command</h2>${callUI(n)}${droneUI(n)}
   <h3>Selected</h3><div class="stats">${sel.length?`${sqLine}${sps.indiv.length?sps.indiv.length+' individually controlled soldier'+(sps.indiv.length===1?'':'s')+'<br>':''}Suppression ${Math.round(supAvg*100)}%<br>${c.inf} infantry · ${c.art} artillery · ${c.at} AT · ${c.tank} tank${c.tank===1?'':'s'}${c.jeep?' · '+c.jeep+' jeep'+(c.jeep===1?'':'s'):''} · ${Math.round(100*hp/mhp)}% strength · ${gar} in positions<br>Ammunition ${am}% · ${ins} of ${sel.length} in supply<div class="bar"><i style="width:${am}%;background:${am>50?'#7ed46b':am>25?'#e9c44a':'#e0533f'}"></i></div>`:'Nothing selected.'}</div>
   ${stanceUI(sps.squads)}${tankUI(sel)}${mineUI()}
   ${G.fireMode?'<p style="color:var(--acc)">Fire mission: click a target point for selected artillery. Esc cancels.</p>':''}
@@ -2250,7 +2327,7 @@ function renderPanel(){
   <h3>Logistics</h3><div class="stats">${low} unit${low===1?'':'s'} low on ammunition · ${cut} out of supply. Ammo refills inside your supply network (<kbd>U</kbd> to view); units beyond it can't reload.</div>
   <h3>Orders</h3><div class="keys">Drag a box: whole squads · Shift: add<br>Click a soldier: just him (he holds exactly where you send him) · click the squad leader ◆: whole squad<br>Right-click: move by best route (roads, around woods)<br>Right-click and drag: move, then face the way you dragged (units line up across it)<br><kbd>Alt</kbd>+right-click: move straight to that point<br>
   <kbd>Shift</kbd>+click ground: add a waypoint<br>Right-click enemy: squads attack it (base of fire + flank), others focus fire<br>Right-click an enemy-held building with tanks or artillery: shell it<br>Right-click trench, fort or building: man it · <kbd>G</kbd> nearest positions<br>
-  <kbd>F</kbd> then click: artillery fire mission · <kbd>B</kbd> plant mine · <kbd>J</kbd> plant IED (Rebels) · <kbd>K</kbd> smoke (squads throw it, tanks fire their launchers) · <kbd>R</kbd> tanks back up 60 m, front to the enemy · <kbd>P</kbd> tank repair (a crewman climbs out for a minute) · <kbd>H</kbd> halt · <kbd>N</kbd> sound on/off<br><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> all infantry / artillery / tanks / jeeps · <kbd>Ctrl</kbd>+<kbd>A</kbd> all<br>
+  <kbd>F</kbd> then click: artillery fire mission · <kbd>B</kbd> plant mine · <kbd>J</kbd> plant IED (Rebels) · <kbd>K</kbd> smoke (squads throw it, tanks fire their launchers) · <kbd>R</kbd> tanks back up 60 m, front to the enemy · <kbd>P</kbd> tank repair (a crewman climbs out for a minute) · <kbd>O</kbd> recon drone · <kbd>I</kbd> FPV drone strike · <kbd>H</kbd> halt · <kbd>N</kbd> sound on/off<br><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> all infantry / artillery / tanks / jeeps · <kbd>Ctrl</kbd>+<kbd>A</kbd> all<br>
   <kbd>L</kbd> sight preview · <kbd>U</kbd> supply map<br>Wheel zoom · <kbd>WASD</kbd> or middle-drag pan<br><kbd>Q</kbd>/<kbd>E</kbd> rotate · <kbd>Z</kbd>/<kbd>X</kbd> tilt · <kbd>Alt</kbd>+drag orbit · <kbd>V</kbd> 2D/3D · <kbd>Space</kbd> pause</div>
   <h3>Your force</h3><div class="stats">${countStr(n)}</div>
   <h3>Battle log</h3><div class="log">${G.log.map(l=>`<div><span style="color:${l.n!=null?NAT[l.n].color:'var(--muted)'}">${fmtTime(l.t)}</span> ${l.msg}</div>`).join('')}</div>`;
@@ -2306,6 +2383,7 @@ side.addEventListener('click',e=>{
  else if(b.dataset.stance)setStance(b.dataset.stance);
  else if(b.id==='smk')smokeSel();
  else if(b.id==='rep')repairSel();
+ else if(b.id==='drR'||b.id==='drF'){const k=b.id==='drR'?'recon':'fpv';G.droneMode=G.droneMode===k?null:k;G.fireMode=false;panelDirty=true;}
  else if(b.id==='mrg')mergeSel();
  else if(b.id==='undo'){const s=G.buildStack.pop();if(s){if(s.k==='fort')G.forts.splice(G.forts.indexOf(s.f),1);else{G.trenchUsed-=s.used;s.items.forEach(t=>G.trenches.splice(G.trenches.indexOf(t),1));}rebuildStructs();}panelDirty=true;}
  else if(b.id==='manall'){const mine=G.units.filter(u=>u.nation===G.player&&u.type==='inf'&&!u.slot);for(const u of mine){const s=G.slots.filter(s=>!s.occ&&ownerAt(s.x,s.y)===G.player).sort((a,c)=>dist(a,u)-dist(c,u))[0];if(s){s.occ=u.id;u.slot=s;u.x=s.x;u.y=s.y;u.route=[];}}computeVision(G.player);panelDirty=true;}
@@ -2818,6 +2896,7 @@ cv.addEventListener('mousedown',e=>{
  if(G.phase==='build'&&G.tool==='trench'){if(p)trenchDraw=[p];return;}
  if(G.phase==='build'&&G.tool==='fort'){if(p)placeFort(p);return;}
  if(G.phase==='battle'&&G.fireMode){if(p)fireMission(p);return;}
+ if(G.phase==='battle'&&G.droneMode){if(p)droneClick(p,mouse.sx,mouse.sy);return;}
  if(G.phase==='build'||G.phase==='battle')drag={sx:mouse.sx,sy:mouse.sy,shift:e.shiftKey};
 });
 window.addEventListener('mousemove',e=>{
@@ -2858,7 +2937,7 @@ window.addEventListener('keydown',e=>{
  if(e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();keys.add(k);
  if(k===' '&&G.phase==='battle'&&!G.reinforce){e.preventDefault();if(G.speed){G.prevSpeed=G.speed;G.speed=0;}else G.speed=G.prevSpeed||1;syncSpeed();}
  if(k==='escape'&&document.getElementById('over').style.display==='grid'&&document.getElementById('qno')){document.getElementById('qno').click();return;}
- if(k==='escape'){rdrag=null;G.fireMode=false;G.sel.clear();if(G.losMode)toggleLos();panelDirty=true;}
+ if(k==='escape'){rdrag=null;G.fireMode=false;G.droneMode=null;G.sel.clear();if(G.losMode)toggleLos();panelDirty=true;}
  if((e.ctrlKey||e.metaKey)&&k==='a'){e.preventDefault();G.units.forEach(u=>{if(u.nation===G.player)G.sel.add(u.id);});panelDirty=true;}
  const tk={'1':'inf','2':'art','3':'tank','4':'jeep'}[k];if(tk){G.sel.clear();G.units.forEach(u=>{if(u.nation===G.player&&u.type===tk)G.sel.add(u.id);});panelDirty=true;}
  if(k==='f'&&G.phase==='battle'&&selUnits().some(u=>u.type==='art')){G.fireMode=true;panelDirty=true;}
@@ -2869,6 +2948,7 @@ window.addEventListener('keydown',e=>{
  if(k==='u')toggleSup();
  if(k==='k'&&G.phase==='battle')smokeSel();
  if(k==='p'&&G.phase==='battle')repairSel();
+ if((k==='o'||k==='i')&&G.phase==='battle'){const m=k==='o'?'recon':'fpv';G.droneMode=G.droneMode===m?null:m;G.fireMode=false;panelDirty=true;}
  if(k==='r'&&G.phase==='battle'){let c=0;for(const u of selUnits())if(backUp(u))c++;if(c)log(`${c} tank${c===1?'':'s'} backing up.`,G.player);}
  if(k==='b'&&(G.phase==='battle'||G.phase==='build'))plantSel('mine');
  if(k==='j'&&G.phase==='battle')plantSel('ied');
@@ -3135,7 +3215,7 @@ function render2D(){
  for(const[b,e]of bldOccupants()){if(e.n!==G.player&&!(bat&&seenBy(G.player,b)))continue;const q=proj(b.x,b.y);badge(q.x,q.y-b.br*s-10,e.n,e.c);}
  for(const u of G.units){if(!visible(u)||(u.squad&&u.squad.members[0]===u))continue;const q=proj(u.x,u.y);teamDot(q.x,q.y-Math.max(TU(u).size*1.18*s,u.type==='inf'?3.3:5.6)-5,u.nation);}
  for(const u of G.units){if(u.nation===G.player){const q=proj(u.x,u.y);lowAmmoDot(q.x+TU(u).size*s+4,q.y-TU(u).size*s-4,u);}}
- squadMarks();drawProjectiles();
+ squadMarks();drawProjectiles();drawDrones();
  drawScreenUI();
  ctx.fillStyle='#e9e6dc';const bl=100*s;ctx.fillRect(w-bl-16,h-18,bl,3);ctx.font='11px "IBM Plex Sans",sans-serif';ctx.textAlign='right';ctx.fillText('100 m',w-16,h-24);
 }
@@ -3173,7 +3253,7 @@ function render3D(rdt){
   lowAmmoDot(q.x+9,q.y-4,u);}
  drawMines3D();squadMarks();
  for(const[b,e]of bldOccupants()){if(e.n!==G.player&&!(bat&&seenBy(G.player,b)))continue;const q=proj(b.x,b.y,(b.top!=null?b.top-hAt(b.x,b.y):7)+6);if(q.ok)badge(q.x,q.y,e.n,e.c);}
- drawSmoke3D();drawProjectiles();
+ drawSmoke3D();drawProjectiles();drawDrones();
  for(const f of G.fx){const a=1-f.age/f.life;
   if(f.k==='tracer'){if(f.age<0||!fxVis(f))continue;const p1=proj(f.x1,f.y1,2.5),p2=proj(f.x2,f.y2,1.5);if(!p1.ok||!p2.ok)continue;ctx.strokeStyle=`rgba(255,240,170,${a*.9})`;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.stroke();}
   else if(f.k==='flash'||f.k==='chip'){if(!fxVis(f))continue;const q=proj(f.x,f.y,3);if(!q.ok)continue;ctx.fillStyle=f.k==='flash'?`rgba(255,250,210,${a})`:`rgba(200,190,150,${a})`;ctx.beginPath();ctx.arc(q.x,q.y,f.k==='flash'?4:2.5,0,6.283);ctx.fill();}
