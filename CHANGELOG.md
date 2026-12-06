@@ -10,6 +10,12 @@ Modelled on Brad's reference shots of a shell landing in a snowy town. Cosmetic 
 - **Scorch splats:** craters of 2 m and up leave a dark, irregular scorch with blast rays out to 3.6× their radius, in 3D (draped over the ground) and 2D; crater lips are darker.
 - **Burning wrecks:** tanks burn for 45–70 s (was 26–40) under a thicker, taller plume of lit black smoke. Destroyed recon jeeps burn for 20–30 s.
 
+## v33: Recon and FPV drones
+- **Recon drone (30 pts, O):** click a point; it flies there from your HQ and circles for 60 s, showing everything within 300 m through the fog (hidden Javelin teams and still veterans too). Enemy troops nearby may shoot it down.
+- **FPV strike (35 pts, I):** click an enemy tank, jeep or gun you can see; a drone flies in from your nearest unit. 80% hit (30% into smoke), and tank MGs shoot down 25%. A tank takes 14 damage from above and loses its engine 35% of the time (repairable); a jeep is destroyed.
+- Both are bought from a new **Drones** panel with your reinforcement points. Each side can have at most 2 recon and 3 FPV drones in the air.
+- **AI** uses both: FPVs against tanks it can see, recon over threats to its HQ and over the HQ it is attacking.
+
 ## v32: Tank crew repair
 - **P** (or the Repair button in the new Tanks panel) sends a crewman out of a damaged tank. He works for **60 s** and brings it back to **100%**: HP climbs over the minute, and a broken track, knocked-out engine or Javelin cripple is fixed at the end. Then he climbs back in.
 - He kneels 6 m behind the tank in the open, an ordinary soldier who can't fire back, so choose a quiet moment. The tank can't move while he is out, but its guns still fire. A move order calls him back in early (HP gained so far is kept).
