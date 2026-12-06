@@ -241,10 +241,10 @@ const SMOKE={r:16,life:45,throw:25};
 // whether moving or holding. Pinned: it won't move (orders wait until the average falls below SUPP.unpin), each man fires at SUPP.acc of his accuracy
 // and SUPP.reload x slower, and men caught in the open crawl to the nearest cover.
 const SUPP={tgt:.4,near:.2,r:13,acc:.5,reload:1.5,unpin:.3};
-// v31 tank smoke launchers: TSMOKE.salvos per tank (one more every TSMOKE.restock s in full supply). A salvo throws TSMOKE.n clouds TSMOKE.dist m out toward
+// v31 tank smoke launchers: TSMOKE.salvos per tank. v36.2 (designer): they reload only back at an HQ the tank's side holds, one salvo every TSMOKE.restock s within TSMOKE.hqR m. A salvo throws TSMOKE.n clouds TSMOKE.dist m out toward
 // the threat, TSMOKE.spread rad apart, each TSMOKE.r m across for TSMOKE.life s. Smoke blocks sight, so it breaks a Javelin lock. Missile warning: a tank fires
 // a salvo by itself when a Javelin is launched at it, and a missile that arrives with its target in smoke hits only TSMOKE.jamHit of the time.
-const TSMOKE={salvos:2,restock:120,n:3,dist:14,spread:.6,r:18,life:30,jamHit:.35,gap:6};
+const TSMOKE={salvos:3,restock:20,hqR:250,n:3,dist:14,spread:.6,r:18,life:30,jamHit:.35,gap:6};
 // v31 tank reverse: a tank whose next stop is behind it (more than REV.arc rad off its nose) and less than REV.max m away backs up instead of turning,
 // keeping its front armour to the enemy, at REV.mul of forward speed with REV.acc x the acceleration. R with tanks selected backs them up REV.dist m.
 // v32 tank crew repair (designer's spec: a crewman climbs out, a minute's work brings the tank back to 100% including tracks, engine and the Javelin cripple,
@@ -911,7 +911,7 @@ function computeSupply(){
 const supplyAt=(n,x,y)=>G.supply[n][cellOf(x,y)];
 function resupply(dt){for(const u of G.units){const t=TU(u),s=supplyAt(u.nation,u.x,u.y);if(!s)continue;
  if((u.type==='tank'||u.type==='jeep')&&u.mg<TANKMG.ammo)u.mg=Math.min(TANKMG.ammo,u.mg+TANKMG.resup*s*dt);
- if(u.type==='tank'&&u.tsmoke<TSMOKE.salvos&&s>=1&&(u.tsmAcc+=dt)>=TSMOKE.restock){u.tsmAcc=0;u.tsmoke++;}
+ if(u.type==='tank'&&u.tsmoke<TSMOKE.salvos&&atOwnHQ(u)&&(u.tsmAcc+=dt)>=TSMOKE.restock){u.tsmAcc=0;u.tsmoke++;}
  if(u.ammo<u.maxAmmo){u.resupAcc+=t.resup*(u.role2==='ar'?3:1)*s*dt;while(u.resupAcc>=1&&u.ammo<u.maxAmmo){u.ammo++;u.resupAcc-=1;}}
  if(u.squad&&u.squad.members[0]===u&&u.squad.at4<1&&(u.squad.at4Acc+=s*dt/AT4.restock)>=1){u.squad.at4=1;u.squad.at4Acc=0;}
  if(u.gren<u.maxGren||(u.role2==='sl'&&u.smoke<2)||(u.role2==='tl'&&u.smoke<1)){u.grenAcc+=.02*s*dt;if(u.grenAcc>=1){u.grenAcc=0;if(u.gren<u.maxGren)u.gren++;else u.smoke++;}}}}
@@ -1578,6 +1578,7 @@ function popSmoke(sq,dir){const th=sq.members.find(u=>u.smoke>0);if(!th)return f
  const L=sq.members[0],dx=dir?dir.x:Math.cos(sq.hd),dy=dir?dir.y:Math.sin(sq.hd);
  G.proj.push({kind:'smoke',n:sq.n,sx:th.x,sy:th.y,x:clamp(L.x+dx*SMOKE.throw,5,W-5),y:clamp(L.y+dy*SMOKE.throw,5,H-5),age:0,dur:1.5});sq.smokedAt=G.time;return true;}
 // v31: a tank's smoke salvo toward a threat (a unit or point); clouds land TSMOKE.dist m out, spread across the threat bearing
+function atOwnHQ(u){for(let h=0;h<3;h++)if(G.hqOwner[h]===u.nation&&dist(u,NAT[h].hq)<TSMOKE.hqR)return true;return false;}
 function popTankSmoke(u,th){if(u.type!=='tank'||u.hp<=0||!(u.tsmoke>0)||G.time-(u.tsmT??-99)<TSMOKE.gap)return false;u.tsmoke--;u.tsmT=G.time;
  const a0=th?Math.atan2(th.y-u.y,th.x-u.x):u.tur;
  for(let i=0;i<TSMOKE.n;i++){const a=a0+(i-(TSMOKE.n-1)/2)*TSMOKE.spread;G.proj.push({kind:'smoke',n:u.nation,sx:u.x,sy:u.y,x:clamp(u.x+Math.cos(a)*TSMOKE.dist,5,W-5),y:clamp(u.y+Math.sin(a)*TSMOKE.dist,5,H-5),age:0,dur:.5,r:TSMOKE.r,life:TSMOKE.life});}
@@ -2313,6 +2314,8 @@ function aiThink(n){
   const near=seen.reduce((m,e)=>e.type==='jeep'?m:Math.min(m,dist(u,e)),1e9);
   if(!u.rep&&canRepair(u)&&(u.hp<u.maxHp*REPAIR_AI.hp||u.tracked||u.engineOut||u.javHit)&&near>REPAIR_AI.safe)startRepair(u);
   else if(u.rep&&near<REPAIR_AI.abort&&u.rep.t<REPAIR.climb+REPAIR.time*.75)endRepair(u,false);
+  // v36.2: an attacking tank out of smoke goes back to the nearest HQ it holds to reload while its side regroups
+  if(u.role==='atk'&&u.tsmoke===0&&ai.phase==='gather'&&!u.rep&&!u.engineOut&&!u.moving&&!atOwnHQ(u)){const hs=hqsOf(n).map(h=>NAT[h].hq).sort((a,b)=>dist(u,a)-dist(u,b));if(hs[0])moveSmart(u,hs[0].x+(Math.random()-.5)*120,hs[0].y+(Math.random()-.5)*120);}
   if(u.revBack&&G.time-u.revBack>25&&!u.moving){u.revBack=null;if(u.role==='atk'&&!u.javHit)ai.routeKey=null;}} // v30.1: a crippled tank stops and fights where it is
  const defs=mine.filter(u=>u.role==='def'&&u.home&&!u.wounded&&!(u.squad&&(u.squad.retreat||u.squad.mergeInto)));
  if(threatAt.length){const tp=NAT[threatAt[0].h].hq,near=defs.filter(u=>dist(u,tp)<650);if(near.length&&!ai.rally){ai.rally=true;garrison(near,tp,false);}}
@@ -2470,7 +2473,7 @@ function setStance(k){for(const sq of splitSel(selUnits()).squads){sq.stance=k;s
 function repairSel(){let n=0;for(const u of selUnits())if(u.type==='tank'&&startRepair(u))n++;if(!n&&selUnits().some(u=>u.type==='tank'))log('No selected tank can repair now (undamaged, already repairing, or out of spare crew).',G.player);panelDirty=true;}
 function tankUI(sel){const tks=sel.filter(u=>u.type==='tank');if(!tks.length)return'';const rep=tks.filter(u=>u.rep),can=tks.filter(canRepair),sm=tks.reduce((a,u)=>a+(u.tsmoke||0),0);
  const st=tks.slice(0,4).map(u=>`${Math.round(100*u.hp/u.maxHp)}%${u.rep?` · repairing ${Math.min(100,Math.round(100*Math.max(0,u.rep.t-REPAIR.climb)/REPAIR.time))}%`:''}${u.engineOut?' · engine out':''}${u.tracked?' · track broken':''}${u.javHit?' · crippled':''}${u.crewLost?` · ${u.crewLost} crew lost`:''}`).join('<br>');
- return`<h3>Tanks</h3><p class="stats">${st}${tks.length>4?'<br>…':''}<br>${sm} smoke salvo${sm===1?'':'s'}</p><div class="row"><button id="rep" ${can.length?'':'disabled'} title="A crewman climbs out and works for a minute; he can be shot while outside. A move order stops the repair.">Repair <kbd>P</kbd></button><button id="smk" ${sm?'':'disabled'}>Smoke <kbd>K</kbd></button></div>${rep.length?'<p class="stats">A move order calls the crewman back in.</p>':''}`;}
+ return`<h3>Tanks</h3><p class="stats">${st}${tks.length>4?'<br>…':''}<br>${sm} smoke salvo${sm===1?'':'s'} (reload only within ${TSMOKE.hqR} m of an HQ you hold)</p><div class="row"><button id="rep" ${can.length?'':'disabled'} title="A crewman climbs out and works for a minute; he can be shot while outside. A move order stops the repair.">Repair <kbd>P</kbd></button><button id="smk" ${sm?'':'disabled'}>Smoke <kbd>K</kbd></button></div>${rep.length?'<p class="stats">A move order calls the crewman back in.</p>':''}`;}
 function smokeSel(){let n=0,t=0;for(const sq of splitSel(selUnits()).squads)if(popSmoke(sq,threatDir(sq.n,sq.members[0],sq.hd)))n++;
  for(const u of selUnits())if(u.type==='tank'){const d=threatDir(u.nation,u,u.tur);if(popTankSmoke(u,{x:u.x+d.x*50,y:u.y+d.y*50}))t++;}
  if(n)log(`${n} squad${n===1?'':'s'} threw smoke.`,G.player);if(t)log(`${t} tank${t===1?'':'s'} fired smoke launchers.`,G.player);panelDirty=true;}

@@ -1,5 +1,9 @@
 # Changelog
 
+## v36.2: Tank smoke reloads only at an HQ
+- Tanks now carry **3 smoke salvos** (was 2) and **reload only back at an HQ their side holds**: one salvo every 20 s within 250 m. Being in supply elsewhere no longer refills them.
+- AI tanks that have used all their smoke drive back to their nearest HQ to reload between assaults.
+
 ## v36.1: Artillery fire mixed into the smoke, more debris, shorter smoke
 Brad's feedback on v35. Cosmetic only.
 - **Flame in the smoke:** for the first 2–3 s, tongues of flame climb inside the rising column, and its first puffs start fiery orange and darken as they rise, so it is no longer flash, then smoke.
