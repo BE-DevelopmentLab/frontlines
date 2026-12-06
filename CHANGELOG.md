@@ -1,5 +1,12 @@
 # Changelog
 
+## v36.4: Three artillery explosion looks
+Brad's request: each shell now picks one of three looks at random. Cosmetic only.
+- **A, black column:** the v36.1 look (tall black column with flame inside).
+- **B, earth geyser:** a curtain of earth or snow shoots 25–35 m up and falls back, flame rolls out low, then a shorter, wider, dust-brown cloud boils up.
+- **C, fireball:** a ball of fire climbs 15–20 m and rolls into a black mushroom cap on a thin stem, with 2–3 secondary pops of flame and sparks round the impact.
+- All three clear in 10–12 s. IEDs keep their own look.
+
 ## v36.3: Tank smoke reloads only at an HQ
 - Tanks now carry **3 smoke salvos** (was 2) and **reload only back at an HQ their side holds**: one salvo every 20 s within 250 m. Being in supply elsewhere no longer refills them.
 - AI tanks that have used all their smoke drive back to their nearest HQ to reload between assaults.
