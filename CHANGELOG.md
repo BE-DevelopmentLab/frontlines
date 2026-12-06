@@ -1,5 +1,15 @@
 # Changelog
 
+## v35: Artillery and IED explosions that look real
+Modelled on Brad's reference shots of a shell landing in a snowy town. Cosmetic only; no rules change.
+- **Flash and sparks:** a bigger white-hot flash in an orange glow, and about 30 spark streaks that fly out along their path. Tank HE and destroyed tanks get streaks too.
+- **Tall black smoke column:** each shell now raises a column of dense black smoke 30–40 m high, fed from the ground for about 3.5 s, narrow at the foot and billowing at the top, with a low skirt round its base. It drifts on the wind and thins out over 11–16 s.
+- **Sunlit cauliflower smoke:** a new smoke sprite of lumpy domes, lit by a shader from the sun's direction, so the sun side of each puff has bright edges and the far side is shaded. Used for the column, burning wrecks and other black smoke. In 2D the puffs are lit from the top left.
+- **More debris:** more clods and some large dark chunks thrown further.
+- **IEDs** have their own blast: 20% bigger, more earth, a browner and wider column, and burning debris left on the ground for 6–12 s.
+- **Scorch splats:** craters of 2 m and up leave a dark, irregular scorch with blast rays out to 3.6× their radius, in 3D (draped over the ground) and 2D; crater lips are darker.
+- **Burning wrecks:** tanks burn for 45–70 s (was 26–40) under a thicker, taller plume of lit black smoke. Destroyed recon jeeps burn for 20–30 s.
+
 ## v31: Machine-gun suppression, tank smoke against Javelins, side armour and reverse
 - **Machine guns pin squads.** A burst from a squad's automatic rifles or a tank or jeep MG now adds +0.4 suppression to the man aimed at and up to +0.2 to everyone within 13 m (was +0.3 / +0.12 within 9 m). Squads holding a position can now be pinned too, not only moving ones. A pinned squad can't move until the fire eases, and its men shoot at half accuracy and 1.5× slower, so a machine gun fixing a squad lets another one move on it.
 - **Tank smoke breaks Javelin locks.** Every tank has 2 smoke salvos (one more every 2 minutes in supply). A tank fires one by itself when a Javelin is launched at it, and a missile that arrives with the tank in smoke hits only 35% of the time. Smoke blocks sight, so it also breaks a lock in progress. **K** with tanks selected fires a salvo. AI tanks fire one when they spot an enemy Javelin team.
