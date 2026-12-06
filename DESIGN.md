@@ -260,7 +260,7 @@ Troops and vehicles no longer wear bright team colours, so at a glance it is har
 - **2D view:** soldiers are discs in the uniform's base colour with a dark outline; tanks, Javelin teams and artillery are filled with the nation's camouflage pattern at an 8 m repeat.
 - **Team dots** *(v27, Brad's request)*: every unit you can see has a small dot above it in its nation's map colour (blue North, red South, yellow Rebels), so units are easy to find and tell apart. Squad leaders show their pip filled in the team colour instead. Building-occupant badges stay neutral. Your selection rings, orders and low-ammo dots still show only on your own units.
 - **Wrecks** *(v27)*: a destroyed tank stays on the map for the rest of the battle as a charred, blackened hull with its turret knocked askew (dark triangle in 2D). It burns and smokes for 45–70 s (26–40 s before v35). Since v29 it is hard cover that blocks sight, fire and movement (§4b). Wrecks show no team dot. Javelin teams and artillery still vanish when destroyed.
-- **Unit size:** 3D models are drawn about 18% larger than before (soldiers 2.0× life size, tanks 1.35×, Javelin teams and artillery 1.65×). When you zoom out they grow further, starting at 650 m camera distance (was 800 m) up to 5× (was 4×). In 2D, shapes are 18% larger and never smaller than 3.3 px (soldiers) or 5.6 px (vehicles and guns) on screen.
+- **Unit size:** 3D models are drawn about 18% larger than before (soldiers 2.0× life size, tanks 1.35×, Javelin teams and artillery 1.65×). **v36:** 15% larger again (soldiers 2.3×, tanks 1.55×, Javelin teams and artillery 1.9×, jeeps 1.78×), and 2D shapes 36% larger than the true size, never smaller than 3.8 px (soldiers) or 6.4 px (vehicles and guns). When you zoom out they grow further, starting at 650 m camera distance (was 800 m) up to 5× (was 4×). In 2D, shapes are 18% larger and never smaller than 3.3 px (soldiers) or 5.6 px (vehicles and guns) on screen.
 - **Rules unchanged:** sizes are visual only; hit chances, cover and spotting still use the real unit sizes.
 
 ### Explosions and battle effects *(v19, cosmetic only)*
@@ -356,6 +356,8 @@ Tanks and jeeps never get cover.
 | HQ | 2 | 6.4 m | Gable, 2.5 m | 1.4 |
 
 **Firing positions:** round(footprint m² / 28 × (1 + 0.5 per floor above the first, up to the 4th)), 2–12, spaced round the walls 2.2 m inside them (soldiers at the windows).
+
+**Bigger village buildings** *(v36, designer asked for bigger buildings; 1.25 is default)*: houses, barns and HQ buildings are 1.25× longer and wider than before (houses about 11–20 × 9–15 m, barns 20–31 × 11–16 m, HQ 20 × 14 m), and villages spread 14% wider so they keep about the same number of houses. They keep their old hit points (the formula below uses the old footprint), and get more firing positions because they are bigger. Town-centre blocks (townhouses, apartment blocks, churches, factories) keep their size, because widening them would close the streets.
 
 **Hit points:** 30 + footprint m² × (0.45 + 0.2 × floors) × material. Examples: 12 × 9 m one-floor house 100; 3-floor townhouse about 200; 5-floor apartment block about 900; fort 400.
 

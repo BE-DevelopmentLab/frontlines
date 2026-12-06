@@ -171,6 +171,8 @@ const BUDGET=1000,BONUS=500,START_PTS=[1000,1000,1500],TRENCH_BUDGET=800,FORT_MA
 // At 0 hp it collapses into rubble: each man inside is killed (or wounded) half the time, the rest take 40% of their health. Rubble no longer blocks sight or movement;
 // it is cover like a trench (hits x0.5, blasts x0.5) for men and guns, and slows infantry to 80% and vehicles to 50%. Forts have 400 hp and leave rubble too.
 // Men upstairs see from higher: eye height 4 m + 3.2 m per floor above the first (up to the 4th floor).
+// v36: village houses, barns and HQ buildings are drawn and laid out BSC x larger (footprint), with the same hit points; village radius x BSC^0.6. Town-centre blocks keep their size.
+const BSC=1.25;
 const BLDG={floor:3.2,art:100,artR:15,tank:35,atgun:15,fortHp:400,mat:{house:1,barn:.7,row:1.1,block:1.2,church:1.3,factory:1,hq:1.4},
  hit:.25,splash:.35,dmgHit:.35,dmgSplash:.5,rubHit:.5,rubSplash:.5,slowInf:.8,slowVeh:.5,kill:.5,hurt:.4,maxSlots:12};
 const BKIND={house:'House',barn:'Barn',row:'Townhouse',block:'Apartment block',church:'Church',factory:'Factory',hq:'HQ'};
@@ -542,9 +544,9 @@ function genWorld(seed,mapId){
  const okLot=b=>inMap(b.x,b.y)&&!PLAZAS.some(q=>b.x>q.x-b.br&&b.x<q.x+q.w+b.br&&b.y>q.y-b.br&&b.y<q.y+q.h+b.br)&&!ROAD[fIdx(b.x,b.y)]&&shoreAt(b.x,b.y)>=Math.hypot(b.w,b.h)/2+SHORE_BUF.bld&&!BRIDGES.some(q=>segDist(b,{x:q.ax,y:q.ay},{x:q.bx,y:q.by})<Math.hypot(b.w,b.h)/2+BRIDGE.w/2+2)&&!(inCity(b)&&cornerRoad(b))&&!NAT.some(n=>dist(n.hq,b)<70)&&!BUILDINGS.some(o=>Math.hypot(o.x-b.x,o.y-b.y)<(o.br||9)+Math.hypot(b.w,b.h)/2+2);
  const roofs=['#8a5a44','#6f6b66','#9b7b5a','#7a4e3e','#5e5a55'];
  const nearRoad=(x,y)=>{let best=null,bd=Infinity;for(const rd of ROADS)for(let i=1;i<rd.length;i++){const d=segDist({x,y},rd[i-1],rd[i]);if(d<bd){bd=d;best=Math.atan2(rd[i].y-rd[i-1].y,rd[i].x-rd[i-1].x);}}return{d:bd,a:best||0};};
- const town=(cx,cy,R,n)=>{for(let t=0,c=0;t<n*8&&c<n;t++){const a=r()*6.283,m=Math.sqrt(r())*R,x=cx+Math.cos(a)*m,y=cy+Math.sin(a)*m,nr=nearRoad(x,y);
+ const town=(cx,cy,R,n)=>{R*=BSC**.6;for(let t=0,c=0;t<n*8&&c<n;t++){const a=r()*6.283,m=Math.sqrt(r())*R,x=cx+Math.cos(a)*m,y=cy+Math.sin(a)*m,nr=nearRoad(x,y);
    const nearC=CITIES.some(C=>Math.hypot(C.x-x,C.y-y)<C.R+90),barn=!nearC&&r()<.22;
-   const b=barn?{x,y,w:16+r()*9,h:9+r()*4,kind:'barn',floors:1}:{x,y,w:9+r()*7,h:7+r()*5,kind:'house',floors:nearC?(r()<.6?2:3):(r()<.45?2:1)};
+   const b=barn?{x,y,w:(16+r()*9)*BSC,h:(9+r()*4)*BSC,kind:'barn',floors:1,sc:BSC}:{x,y,w:(9+r()*7)*BSC,h:(7+r()*5)*BSC,kind:'house',floors:nearC?(r()<.6?2:3):(r()<.45?2:1),sc:BSC};
    b.a=nr.d<60?nr.a:Math.round(r()*2)*Math.PI/2+.1;b.roof=roofs[Math.floor(r()*roofs.length)];b.br=Math.hypot(b.w,b.h)/2;if(okLot(b)){BUILDINGS.push(b);c++;}}};
  const blockFree=(x0,y0,x1,y1)=>{for(let y=y0;y<y1;y+=FR)for(let x=x0;x<x1;x+=FR){if(!inMap(x,y)||shoreAt(x+1,y+1)<SHORE_BUF.city)return false;}return!NAT.some(n=>Math.hypot(n.hq.x-(x0+x1)/2,n.hq.y-(y0+y1)/2)<140);};
  const segs=[];for(let q=0;q<nStreet;q++){const rd=ROADS[q];for(let i=1;i<rd.length;i++)if(CITIES.some(C=>segDist(C,rd[i-1],rd[i])<C.R+80))segs.push([rd[i-1],rd[i]]);}
@@ -567,11 +569,11 @@ function genWorld(seed,mapId){
  if(def.towns)for(const[cx,cy,R,n]of def.towns)town(cx,cy,R,n);
  else{const villages=[];for(let tries=0;tries<300&&villages.length<9;tries++){const rd=ROADS[Math.floor(r()*ROADS.length)],i=2+Math.floor(r()*(rd.length-4)),p=rd[i];
    if(NAT.some(n=>dist(n.hq,p)<260)||villages.some(v=>dist(v,p)<330)||shoreAt(p.x,p.y)<SHORE_BUF.village)continue;villages.push(p);town(p.x,p.y,70+r()*50,8+Math.floor(r()*8));}}
- NAT.forEach((n,i)=>{const b={x:n.hq.x+30,y:n.hq.y-28,w:16,h:11,a:0,roof:'#59605a',hq:i,kind:'hq',floors:2};b.br=Math.hypot(b.w,b.h)/2;BUILDINGS.push(b);});
+ NAT.forEach((n,i)=>{const b={x:n.hq.x+32,y:n.hq.y-30,w:16*BSC,h:11*BSC,a:0,roof:'#59605a',hq:i,kind:'hq',floors:2,sc:BSC};b.br=Math.hypot(b.w,b.h)/2;BUILDINGS.push(b);});
  const WALLS={house:['#cfc4ad','#bfb39a','#d9d0bd','#b8a68a','#a99b85'],barn:['#7a4a32','#6d5a45','#86634a'],row:['#9a5b45','#a8705a','#8c6a52','#b59b7e','#c9bda3','#bfae92'],
   block:['#bdb6a8','#a9a294','#c8c0ae','#9d8f7c'],church:['#b9b2a3'],factory:['#8a4f3c','#7d5a48'],hq:['#8f948c']};
  BUILDINGS.forEach((b,i)=>{b.id=i;b.kind=b.kind||'house';b.floors=b.floors||1;const wl=WALLS[b.kind];b.wall=wl[Math.floor(r()*wl.length)];b.rs=Math.floor(r()*1e9);
-  b.maxHp=Math.round(30+b.w*b.h*(.45+.2*b.floors)*BLDG.mat[b.kind]);b.hp=b.maxHp;b.state='intact';b.dead=false;
+  b.maxHp=Math.round(30+b.w*b.h/((b.sc||1)**2)*(.45+.2*b.floors)*BLDG.mat[b.kind]); // v36: enlarged buildings keep their old strengthb.hp=b.maxHp;b.state='intact';b.dead=false;
   const c=Math.cos(b.a),s=Math.sin(b.a),pt=(lx,ly)=>({x:b.x+lx*c-ly*s,y:b.y+lx*s+ly*c});
   b.doors=[pt(0,-b.h/2-2),pt(0,b.h/2+2),pt(-b.w/2-2,0),pt(b.w/2+2,0)].filter(p=>inMap(p.x,p.y)&&!WATER[fIdx(p.x,p.y)]).sort((p,q)=>nearRoad(p.x,p.y).d-nearRoad(q.x,q.y).d);});
  for(const b of BUILDINGS){b.br=Math.hypot(b.w,b.h)/2;
@@ -2529,7 +2531,7 @@ function clampCam(){const w=SW/cam.s,h=SH/cam.s;cam.x=clamp(cam.x,Math.min(-50,(
 const toWorld2=(sx,sy)=>({x:cam.x+sx/cam.s,y:cam.y+sy/cam.s});
 // ---- 3D engine (true 1:1 relief) ----
 // ---- unit models: low-poly kits built from instanced parts (forward = +x, up = +y, right = +z) ----
-const MSCALE={inf:2.0,tank:1.35,at:1.65,art:1.65,jeep:1.55}; // v23: about 18% larger so units stand out on the map
+const MSCALE={inf:2.3,tank:1.55,at:1.9,art:1.9,jeep:1.78}; // v23: about 18% larger so units stand out on the map; v36: 15% larger again
 // ---- unit skeletons and procedural animation (v14) ----
 // Each skeleton bone: [parent, x, y, z, scale] offset from its parent. Pose functions fill per-bone rotations (degrees for x and z, radians for y)
 // and extra translations. Positive z rotation swings a limb forward (+x, the way the unit faces).
@@ -3326,10 +3328,10 @@ function render2D(){
  for(const f of G.fx)if(f.k==='dead'&&fxVis(f)){ctx.globalAlpha=.5*(1-f.age/f.life);ctx.strokeStyle='#1a1a1a';ctx.lineWidth=1.5*px;const r=f.r;ctx.beginPath();ctx.moveTo(f.x-r,f.y-r);ctx.lineTo(f.x+r,f.y+r);ctx.moveTo(f.x+r,f.y-r);ctx.lineTo(f.x-r,f.y+r);ctx.stroke();}
  ctx.globalAlpha=1;
  drawMines2D(px);
- for(const w of G.wrecks){const sz=Math.max(T.tank.size*1.18,5.6*px),c=Math.cos(w.heading),s2=Math.sin(w.heading),P=(f,l)=>[w.x+c*f-s2*l,w.y+s2*f+c*l]; // burnt-out tanks
+ for(const w of G.wrecks){const sz=Math.max(T.tank.size*1.36,6.4*px),c=Math.cos(w.heading),s2=Math.sin(w.heading),P=(f,l)=>[w.x+c*f-s2*l,w.y+s2*f+c*l]; // burnt-out tanks
   ctx.fillStyle='#262421';ctx.strokeStyle='#0e0d0c';ctx.lineWidth=1.3*px;ctx.beginPath();ctx.moveTo(...P(sz*1.2,0));ctx.lineTo(...P(-sz*.8,sz*.85));ctx.lineTo(...P(-sz*.8,-sz*.85));ctx.closePath();ctx.fill();ctx.stroke();
   ctx.strokeStyle='#4a4540';ctx.lineWidth=1.6*px;ctx.beginPath();ctx.moveTo(w.x,w.y);ctx.lineTo(w.x+Math.cos(w.tur)*sz*1.5,w.y+Math.sin(w.tur)*sz*1.5);ctx.stroke();}
- for(const u of G.units){if(!visible(u))continue;const t=TU(u),n=NAT[u.nation];const sz=Math.max(t.size*1.18,(u.type==='inf'?3.3:5.6)*px),veh=u.type!=='inf',ink=veh?n.vdark:'#23221c';
+ for(const u of G.units){if(!visible(u))continue;const t=TU(u),n=NAT[u.nation];const sz=Math.max(t.size*1.36,(u.type==='inf'?3.8:6.4)*px),veh=u.type!=='inf',ink=veh?n.vdark:'#23221c';
   const isSel=G.sel.has(u.id),hit=u.hitT&&G.time-u.hitT<.2;
   if(u.wounded){const r=sz*.8;ctx.fillStyle=n.uni[3];ctx.strokeStyle=n.uni[0];ctx.lineWidth=1*px;ctx.beginPath();ctx.ellipse(u.x,u.y,r*1.3,r*.7,u.heading,0,6.283);ctx.fill();ctx.stroke();
    ctx.strokeStyle='#ff4a3d';ctx.lineWidth=Math.max(1,1.2*px);ctx.beginPath();ctx.moveTo(u.x-r*.7,u.y);ctx.lineTo(u.x+r*.7,u.y);ctx.moveTo(u.x,u.y-r*.7);ctx.lineTo(u.x,u.y+r*.7);ctx.stroke();continue;}
@@ -3355,7 +3357,7 @@ function render2D(){
   else if(f.k==='ping'){ctx.strokeStyle=f.c;ctx.globalAlpha=a;ctx.lineWidth=1.5*px;ctx.beginPath();ctx.arc(f.x,f.y,f.r*(1.4-a*.6),0,6.283);ctx.stroke();ctx.globalAlpha=1;}}
  ctx.setTransform(dpr,0,0,dpr,0,0);
  for(const[b,e]of bldOccupants()){if(e.n!==G.player&&!(bat&&seenBy(G.player,b)))continue;const q=proj(b.x,b.y);badge(q.x,q.y-b.br*s-10,e.n,e.c);}
- for(const u of G.units){if(!visible(u)||(u.squad&&u.squad.members[0]===u))continue;const q=proj(u.x,u.y);teamDot(q.x,q.y-Math.max(TU(u).size*1.18*s,u.type==='inf'?3.3:5.6)-5,u.nation);}
+ for(const u of G.units){if(!visible(u)||(u.squad&&u.squad.members[0]===u))continue;const q=proj(u.x,u.y);teamDot(q.x,q.y-Math.max(TU(u).size*1.36*s,u.type==='inf'?3.8:6.4)-5,u.nation);}
  for(const u of G.units){if(u.nation===G.player){const q=proj(u.x,u.y);lowAmmoDot(q.x+TU(u).size*s+4,q.y-TU(u).size*s-4,u);}}
  squadMarks();vetMarks();drawProjectiles();drawDrones();
  drawScreenUI();
