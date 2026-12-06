@@ -1,5 +1,12 @@
 # Changelog
 
+## v37: Inferno shell, FPV blast, stronger FPVs, quicker tracers
+Brad's request (6 Dec, 6:11 PM batch).
+- **Fourth artillery look, D "inferno":** about 70% fire and 30% smoke. A big rolling fireball, flame that keeps licking out of the crater for several seconds, burning debris that flies out trailing flame and smoke, and small fires (8–14 s) where the debris lands. Shells now pick from four looks at random.
+- **FPV drones explode:** every FPV that goes off (hit, miss or shot down) makes a flash and fireball about the size of a tank HE round, with burning fragments, sparks and only a little smoke, plus the tank-shell bang.
+- **FPV damage up:** 18 per hit (was 14), so two hits destroy a full-health tank; each hit knocks the engine out 40% of the time (was 35%). The AI keeps launching FPVs at tanks as before.
+- **Tracers fade much faster:** rifle and MG tracer lines last 0.07 s (was 0.15–0.18 s) and fade steeply, so fire fights don't fill with solid lines.
+
 ## v36.6: Textured random maps and trees that shellfire knocks down
 Brad's request: more texture on random maps, and trees that artillery eventually destroys.
 - **Random maps look like real ground:** patches of lush meadow, dry grass, heath with scrub, bare soil, mud and puddles by the water, gravel on steep slopes and leaf litter under the woods, with a fine grain and wildflowers. Six kinds of field, cart tracks from fields to the roads, and undergrowth along the wood edges. The map layout itself is unchanged.
