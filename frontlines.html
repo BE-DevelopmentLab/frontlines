@@ -1126,7 +1126,7 @@ function moveUnit(u,dt){
  if(fol){if(!u.fhold&&u.ft)goal=u.ft;stopR=1.5;}
  else if(u.focus){const f=G.byId.get(u.focus);
   if(!f||!seenBy(u.nation,f)){u.focus=null;}
-  else{if(G.time-u.losT>.5){u.losT=G.time;u.losOK=los(u,f,eyeOf(u));}const d=dist(u,f);if(!(sq&&sq.atkHold)&&(d>t.range*(sq&&sq.atkFast?.5:.85)||!u.losOK))goal=f;}}
+  else{if(G.time-u.losT>.5){u.losT=G.time;u.losOK=los(u,f,eyeOf(u));}const d=dist(u,f);if(sq&&sq.atkHold?!u.losOK:(d>t.range*(sq&&sq.atkFast?.5:.85)||!u.losOK))goal=f;}}
  else if(u.route.length&&!u.hold)goal=u.route[0];
  u.moving=false;
  if(u.haltT>G.time)goal=null; // halted to fire
@@ -3145,7 +3145,7 @@ function command(p,sx,sy,direct,face){
 }
 // v36: right-click an enemy: every selected unit drops what it was doing (route, waypoints, fire mission, building target, merge, mine) and attacks it.
 // Squads pick their way by stance. Normal: base of fire plus flank (battle drill). Move fast: straight in, closing to half rifle range before firing.
-// Assault: rush the objective at once, grenades out to 35 m. Hold fire: the ambush is sprung and the squad fires from where it stands, without moving.
+// Assault: rush the objective at once, grenades out to 35 m. Hold fire: the ambush is sprung and the squad fires from where it stands; a man moves only if he has no line of sight to it.
 // Against a tank, squads close to AT4 range (fast or assault: to 150 m) and the AT4 gunner goes for it. Vehicles and guns focus their fire on it;
 // Javelin teams only take vehicles, so they ignore an order to attack men.
 function attackOrder(sp,e){const veh=e.type==='tank'||e.type==='jeep';

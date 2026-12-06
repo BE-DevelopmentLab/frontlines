@@ -532,7 +532,7 @@ Taken from the US Army Ranger Handbook's battle drills: react to contact, squad 
   - **Normal:** the base of fire and flank drill below.
   - **Move fast:** straight at it with no bounding, every man focusing on it and closing to 150 m (half rifle range) before stopping to fire.
   - **Assault:** rushes the objective at once (the drill's assault phase, grenades out to 35 m).
-  - **Hold fire:** the ambush is sprung and the squad fires at it from where it stands, without moving.
+  - **Hold fire:** the ambush is sprung and the squad fires at it from where it stands. It doesn't close the range; a man moves only if he has no line of sight to the target, until he does.
   - **Against a tank or jeep:** squads close to AT4 range (Normal and Hold: about 255 m; Fast and Assault: 150 m) and the AT4 gunner prefers that vehicle. Javelin teams only take vehicles, so they ignore an order to attack men.
 - **One squad:** the squad goes to ground for 3 s and returns fire. Fire team A stays as the **base of fire** (reloads ×0.75 while doing it); the squad leader takes fire team B round the flank. With fewer than 5 able men the whole squad flanks.
 - **Several squads:** the squad nearest the objective is the base of fire; the others flank, alternating sides (the first takes the better side, the second the other). The base of fire holds until the flankers finish, or the objective has been quiet for 15 s.
