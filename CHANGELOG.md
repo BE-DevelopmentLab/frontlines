@@ -8,6 +8,7 @@
 - **Tanks, artillery, Javelin teams and jeeps gain experience** on the same kill scale as squads (artillery kills count half). Ranks give better accuracy and faster reloads (artillery also lays faster and scatters less; Javelins lock faster). Chevrons show beside the vehicle, and the Selected panel shows its rank.
 - **HQ recovery:** within 100 m of an HQ you hold, out of contact, squads heal 3× faster and take on replacements for lost men, one every 6 s at **5 points each**, keeping their rank. The AI sends depleted squads home to refill.
 - **Right-click an enemy to attack it:** selected units drop every earlier order. Squads attack by stance: Normal flanks (base of fire + flank), Move fast goes straight in to 150 m, Assault rushes it, Hold fire opens up from where it stands.
+- **Smaller artillery kill radius:** men die outright only within 6 m of the impact (was 10 m); beyond that damage falls off fast and stops at 30 m (was 40). Men standing still take 25% less outside 6 m, and men in a pinned squad 45% less. IEDs use the same table.
 - **Bigger units:** drawn 15% larger again in 3D (soldiers 2.3× life size, tanks 1.55×), and 2D shapes are larger with a bigger minimum size, so they are easier to find on the map.
 - **Bigger village buildings:** houses, barns and HQ buildings are 1.25× longer and wider, with the same hit points; villages spread a little wider to fit them. Town-centre blocks keep their size so the streets stay open.
 

@@ -153,13 +153,12 @@ AT grenades are gone. Every infantry squad (Rebels too) carries one AT4.
   | Distance from impact | Infantry | Artillery, Javelin teams | Tanks |
   |---|---|---|---|
   | 0–6 m | 100% | 75% | 60% |
-  | 7–10 m | 100% | 75% | 25% |
-  | 11–12 m | 75% | 50% | 25% |
-  | 13–20 m | 75% | 50% | 0% |
-  | 21–35 m | 50% | 25% | 0% |
-  | 36–40 m | 20% | 0% | 0% |
+  | 7–12 m | 60% | 45% | 25% |
+  | 13–20 m | 30% | 20% | 0% |
+  | 21–30 m | 10% | 0% | 0% |
 
-  Only a near-direct hit hurts a tank.
+  *v36 (designer asked for a smaller kill radius; numbers default).* Before v36 infantry took 100% out to 10 m, 75% to 20 m, 50% to 35 m and 20% to 40 m, and guns 75/50/25% to 10/20/35 m. Only a near-direct hit hurts a tank. IEDs use the same table.
+  **Men who are down take less:** outside the 6 m kill zone, an infantryman standing still takes ×0.75, and one in a pinned squad ×0.55, on top of any cover (crater ×0.5, trench ×0.5, building and so on). Men on the move take it all. In a 10-minute AI test battle on Normandy the busiest gun went from about 137 kills to about 50.
 
 - **Scatter:** σ = 5 m + 3% of range *(default)*.
 - **Flight time:** 1.5 s + distance / 250.
