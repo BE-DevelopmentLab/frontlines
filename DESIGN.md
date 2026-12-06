@@ -1,4 +1,4 @@
-# Frontlines: Fog of War — design reference (v36)
+# Frontlines: Fog of War — design reference (v36.1)
 
 This document records every rule and number currently in `frontlines.html`.
 
@@ -153,11 +153,12 @@ AT grenades are gone. Every infantry squad (Rebels too) carries one AT4.
   | Distance from impact | Infantry | Artillery, Javelin teams | Tanks |
   |---|---|---|---|
   | 0–6 m | 100% | 75% | 60% |
-  | 7–12 m | 60% | 45% | 25% |
-  | 13–20 m | 30% | 20% | 0% |
+  | 7–12 m | 75% | 55% | 25% |
+  | 13–15 m | 75% | 55% | 0% |
+  | 16–20 m | 30% | 20% | 0% |
   | 21–30 m | 10% | 0% | 0% |
 
-  *v36 (designer asked for a smaller kill radius; numbers default).* Before v36 infantry took 100% out to 10 m, 75% to 20 m, 50% to 35 m and 20% to 40 m, and guns 75/50/25% to 10/20/35 m. Only a near-direct hit hurts a tank. IEDs use the same table.
+  *v36 (designer asked for a smaller kill radius; numbers default). v36.1 (designer): a little more at 7–15 m: infantry 75% and guns 55% out to 15 m (v36 had 60% / 45% to 12 m, then 30% / 20%).* Before v36 infantry took 100% out to 10 m, 75% to 20 m, 50% to 35 m and 20% to 40 m, and guns 75/50/25% to 10/20/35 m. Only a near-direct hit hurts a tank. IEDs use the same table.
   **Men who are down take less:** outside the 6 m kill zone, an infantryman standing still takes ×0.75, and one in a pinned squad ×0.55, on top of any cover (crater ×0.5, trench ×0.5, building and so on). Men on the move take it all. In a 10-minute AI test battle on Normandy the busiest gun went from about 137 kills to about 50.
 
 - **Scatter:** σ = 5 m + 3% of range *(default)*.
@@ -221,7 +222,7 @@ Replaces the PaK 40 AT gun in the shop and in every AI army mix, at the same 40 
 - **Range:** 1000 m at anything your side can see; the team's own thermal sight sees 500 m.
 - **Missile:** fire and forget. It climbs and dives onto the roof at 140 m/s (7 s to 1 km) and follows its target. **90% hit; a hit does 30 damage whatever way the tank faces** (top attack), leaving a medium tank on 5 HP and destroying a light tank. **A tank that survives a hit is crippled: it moves at 15% of its speed (−85%) for the rest of the battle** *(v30.1, designer's spec; repaired by the crew since v32)*. Its turret and guns still work. A jeep hit is destroyed. Targets tanks first, then jeeps; several teams spread their locks over different targets.
 - **Ammunition:** 3 missiles. **16 s** to fit a new tube after a launch *(v36, was 8)*. **Resupply: one missile every 90 s in full supply.**
-- **Targets: vehicles and buildings only** *(v36, designer's rule; numbers default)*. Missiles are never fired at men in the open, and a missile that misses its vehicle lands harmlessly (it used to hurt men within 3 m). With no vehicle in sight, a team holding **2 or more missiles** (so the last one is kept for armour) fires at a building the enemy is known to hold, at least 40 m away, with a clear line to it. It locks on for 3 s as usual, and keeps the lock for 10 s if the men inside duck out of sight. The building takes **60** damage (tank HE 35, artillery 100). Men inside within 6 m of the impact take **15** damage, half that out to 12 m, times the building's protection against blasts (×0.35 intact, ×0.5 damaged), so about 5 HP. You can also order it: select Javelin teams and right-click an enemy-held building; then the team fires even its last missile.
+- **Targets: vehicles and buildings only** *(v36, designer's rule; numbers default)*. Missiles are never aimed at men. **Every impact blasts the men around it** *(v36.1, designer's rule; numbers default)*, whether the missile hits a vehicle, a building or misses into the ground: 15 damage within 6 m (an infantryman in the open goes down), 7.5 out to 12 m, times the man's cover against blasts; guns and Javelin crews take half; tanks are not hurt by it. Suppression out to 20 m. With no vehicle in sight, a team holding **2 or more missiles** (so the last one is kept for armour) fires at a building the enemy is known to hold, at least 40 m away, with a clear line to it. It locks on for 3 s as usual, and keeps the lock for 10 s if the men inside duck out of sight. The building takes **60** damage (tank HE 35, artillery 100). Men within 6 m of the impact take the missile's blast (above); inside the building that is ×0.35 intact or ×0.5 damaged, so about 5 HP. You can also order it: select Javelin teams and right-click an enemy-held building; then the team fires even its last missile.
 - **Impact sound** *(v36)*: every Javelin impact (on a vehicle, a building or the ground) now plays a heavy explosion (recorded artillery-blast clips, a little lighter), on top of the metal clang of a hit on a tank.
 - **Self-defence:** with no target for a missile (or no missiles left), the assistant fires his rifle at infantry and gun crews within 300 m (infantry rifle rules). That is a rifle, not the launcher.
 - **Concealment:** enemies spot it only within 220 m, or for 10 s after it fires.

@@ -1,5 +1,9 @@
 # Changelog
 
+## v36.1: Artillery mid-range and Javelin blast
+- **Artillery:** still 100% within 6 m, but now 75% to infantry and 55% to guns out to 15 m (was 60% / 45% to 12 m, then 30% / 20%).
+- **Javelin misses hurt troops:** every Javelin impact, hit or miss, on a vehicle, a building or the ground, blasts the men around it (15 damage within 6 m, 7.5 out to 12 m, less in cover). Javelins still never aim at men.
+
 ## v36: Javelins and artillery reined in, veteran tanks and guns, HQ replacements, attack orders by stance, bigger units
 - **Javelins hit vehicles and buildings only.** Missiles are never fired at men, and a missile that misses lands harmlessly. With no vehicle in sight, a team with 2 or more missiles left fires at a building the enemy holds (60 damage to the building, about 5 HP to men inside near the impact). Select Javelin teams and right-click an enemy-held building to order it (then they use the last missile too).
 - **Javelin impacts explode:** a heavy blast sound on every impact, plus the clang on a tank.
