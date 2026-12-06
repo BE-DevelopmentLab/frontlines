@@ -1,6 +1,6 @@
 # Changelog
 
-## v33: Javelins and artillery reined in, veteran tanks and guns, HQ replacements, attack orders by stance
+## v34: Javelins and artillery reined in, veteran tanks and guns, HQ replacements, attack orders by stance
 - **Javelins hit vehicles and buildings only.** Missiles are never fired at men, and a missile that misses lands harmlessly. With no vehicle in sight, a team with 2 or more missiles left fires at a building the enemy holds (60 damage to the building, about 5 HP to men inside near the impact). Select Javelin teams and right-click an enemy-held building to order it (then they use the last missile too).
 - **Javelin impacts explode:** a heavy blast sound on every impact, plus the clang on a tank.
 - **Slower reloads:** Javelin 16 s to fit a new tube (was 8), artillery 24 s (was 12).

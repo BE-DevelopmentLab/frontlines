@@ -1,4 +1,4 @@
-# Frontlines: Fog of War — design reference (v33)
+# Frontlines: Fog of War — design reference (v34)
 
 This document records every rule and number currently in `frontlines.html`.
 
@@ -81,12 +81,12 @@ The original specification came from the designer. Everything marked *(default)*
 
 | | Infantry squad | Javelin team *(v30)* | Artillery | Tank | Rebel light tank *(v24)* | Recon jeep *(v24, Rebels only)* |
 |---|---|---|---|---|---|---|
-| Cost | **25 per 9-soldier squad** | **40** | **200** *(v33, was 100)* (not Rebels) | **150** | 110 | 40 |
+| Cost | **25 per 9-soldier squad** | **40** | **200** *(v34, was 100)* (not Rebels) | **150** | 110 | 40 |
 | HP | 10 each (2 rifle hits) | 20 (2 soldiers) | 25 | 35 | 26 | 15 |
 | Speed | 4 m/s (Rebels 4.6) | 3.6 m/s | 2 m/s | 10 m/s (2.5× infantry) | 7.5 m/s | 16 m/s |
 | Range | 300 m (AT4: 300 m) | 1000 m (rifle 300 m) | 150–1000 m | 400 m | 300 m | 300 m (MG) |
 | Sight | 300 m | 500 m | 250 m | 300 m | 225 m | 420 m |
-| Reload | 1 s (rifle) | 3 s lock + 16 s to fit a new tube *(v33, was 8)* | 24 s *(v33, was 12)*, plus 2 s to lay on a new aim point | 8 s | 10.7 s | MG: 10-round burst / 2 s |
+| Reload | 1 s (rifle) | 3 s lock + 16 s to fit a new tube *(v34, was 8)* | 24 s *(v34, was 12)*, plus 2 s to lay on a new aim point | 8 s | 10.7 s | MG: 10-round burst / 2 s |
 | Set-up after moving | — | 2 s | 5 s | — | — | — |
 | Ammunition | 210 rounds (AR: 600), 1 AT4 per squad | 3 missiles | 16 | 24 | 18 | 600 MG rounds |
 | 2D symbol | circle (AR: dark centre) | diamond | square | triangle | triangle | short bar |
@@ -164,7 +164,7 @@ AT grenades are gone. Every infantry squad (Rebels too) carries one AT4.
 - **Scatter:** σ = 5 m + 3% of range *(default)*.
 - **Flight time:** 1.5 s + distance / 250.
 - **Targeting:** automatically aims at the densest visible enemy cluster (tanks weigh 3, artillery 2.5, infantry 1), or at a fire-mission point.
-- **Laying the gun** *(v33, designer's 2 s and 24 s; the 40 m re-lay distance is default)*: a gun must aim at a new point for **2 s** before its first round. It keeps firing at the same spot (anything within 40 m of the last aim point, so a slow-moving cluster) without laying again. Moving, or losing every target, means laying again next time. **Reload 24 s** (was 12). **Cost 200** (was 100), and the AI army mixes were re-cut to fit 1,000 points with fewer guns (see §8).
+- **Laying the gun** *(v34, designer's 2 s and 24 s; the 40 m re-lay distance is default)*: a gun must aim at a new point for **2 s** before its first round. It keeps firing at the same spot (anything within 40 m of the last aim point, so a slow-moving cluster) without laying again. Moving, or losing every target, means laying again next time. **Reload 24 s** (was 12). **Cost 200** (was 100), and the AI army mixes were re-cut to fit 1,000 points with fewer guns (see §8).
 
 ### Rebels *(v24, designer's spec; exact numbers default)*
 
@@ -204,9 +204,9 @@ Replaces the PaK 40 AT gun in the shop and in every AI army mix, at the same 40 
 - **Lock-on:** the gunner must keep the target in sight for **3 s**: your side must see it and the team needs a clear line to it. If it loses sight (smoke, a hill, a building, the target going out of view or out of range) the lock starts again. It turns to face the target first, and can't lock while moving or in the 2 s it takes to set up after moving.
 - **Range:** 1000 m at anything your side can see; the team's own thermal sight sees 500 m.
 - **Missile:** fire and forget. It climbs and dives onto the roof at 140 m/s (7 s to 1 km) and follows its target. **90% hit; a hit does 30 damage whatever way the tank faces** (top attack), leaving a medium tank on 5 HP and destroying a light tank. **A tank that survives a hit is crippled: it moves at 15% of its speed (−85%) for the rest of the battle** *(v30.1, designer's spec; a repair mechanic comes later)*. Its turret and guns still work. A jeep hit is destroyed. Targets tanks first, then jeeps; several teams spread their locks over different targets.
-- **Ammunition:** 3 missiles. **16 s** to fit a new tube after a launch *(v33, was 8)*. **Resupply: one missile every 90 s in full supply.**
-- **Targets: vehicles and buildings only** *(v33, designer's rule; numbers default)*. Missiles are never fired at men in the open, and a missile that misses its vehicle lands harmlessly (it used to hurt men within 3 m). With no vehicle in sight, a team holding **2 or more missiles** (so the last one is kept for armour) fires at a building the enemy is known to hold, at least 40 m away, with a clear line to it. It locks on for 3 s as usual, and keeps the lock for 10 s if the men inside duck out of sight. The building takes **60** damage (tank HE 35, artillery 100). Men inside within 6 m of the impact take **15** damage, half that out to 12 m, times the building's protection against blasts (×0.35 intact, ×0.5 damaged), so about 5 HP. You can also order it: select Javelin teams and right-click an enemy-held building; then the team fires even its last missile.
-- **Impact sound** *(v33)*: every Javelin impact (on a vehicle, a building or the ground) now plays a heavy explosion (recorded artillery-blast clips, a little lighter), on top of the metal clang of a hit on a tank.
+- **Ammunition:** 3 missiles. **16 s** to fit a new tube after a launch *(v34, was 8)*. **Resupply: one missile every 90 s in full supply.**
+- **Targets: vehicles and buildings only** *(v34, designer's rule; numbers default)*. Missiles are never fired at men in the open, and a missile that misses its vehicle lands harmlessly (it used to hurt men within 3 m). With no vehicle in sight, a team holding **2 or more missiles** (so the last one is kept for armour) fires at a building the enemy is known to hold, at least 40 m away, with a clear line to it. It locks on for 3 s as usual, and keeps the lock for 10 s if the men inside duck out of sight. The building takes **60** damage (tank HE 35, artillery 100). Men inside within 6 m of the impact take **15** damage, half that out to 12 m, times the building's protection against blasts (×0.35 intact, ×0.5 damaged), so about 5 HP. You can also order it: select Javelin teams and right-click an enemy-held building; then the team fires even its last missile.
+- **Impact sound** *(v34)*: every Javelin impact (on a vehicle, a building or the ground) now plays a heavy explosion (recorded artillery-blast clips, a little lighter), on top of the metal clang of a hit on a tank.
 - **Self-defence:** with no target for a missile (or no missiles left), the assistant fires his rifle at infantry and gun crews within 300 m (infantry rifle rules). That is a rifle, not the launcher.
 - **Concealment:** enemies spot it only within 220 m, or for 10 s after it fires.
 - **3D model:** the AT gun model is gone. The two soldiers use the rifleman skeleton at 1.2× (same size as riflemen). Set up, the gunner kneels with the launch tube and command launch unit on his right shoulder; the assistant kneels a pace behind and to his left with his rifle and a spare tube on his back (shown while 2 or more missiles are left). On the move both walk, the gunner with the tube slung on his back. A launch shows a flash at the front and back of the tube.
@@ -412,8 +412,8 @@ Each soldier has suppression from 0 to 1. It decays 0.1 per second (faster with 
 - **Drag to cover:** if the squad is in contact or was hit in the last 3 s and the wounded man isn't in cover (woods, trench, fort, building, crater, next to a wreck or behind a stone wall), the medic drags him to the best cover within 30 m, away from the enemy, at 35% of walking pace. Since v29 he walks on until the wounded man himself is in the spot. In 3D the medic walks backwards, bent double with both hands on the man's collar, and the casualty slides along on his back, head first *(v29)*.
 - **Treatment:** 30 s (shortened by the rank's healing speed). He returns to duty at **75%** HP. Treatment works anywhere, under fire too.
 - **Leaving the wounded:** a squad that is assaulting, moving in Move fast stance, bounding (moving in contact in Normal stance) or falling back leaves its wounded for now and carries on. Once it halts, it goes back for any of its wounded within 300 m. Wounded left further away bleed out.
-- **Back to 100%:** only out of contact (10 s) with the squad leader within 250 m of an HQ the nation holds. Men there regain 0.2 HP/s, or **0.6 HP/s within 100 m** *(v33)*.
-- **Replacements at the HQ** *(v33, designer's 100 m and 5 points; the 6 s pace is default)*: a squad out of contact (10 s) with its leader within **100 m** of an HQ its nation holds takes on a replacement for each man it has lost (dead, or so many wounded that it is short of 9), **one every 6 s at 5 points each**, while the nation has the points. The squad keeps its kills and rank. Each new man takes the first missing role (team leader, automatic rifleman, grenadier, rifleman), with full ammunition and 2 grenades. Morale recovers as the squad fills up. The log reports the total when the squad is full or the points run out. Not while falling back or merging.
+- **Back to 100%:** only out of contact (10 s) with the squad leader within 250 m of an HQ the nation holds. Men there regain 0.2 HP/s, or **0.6 HP/s within 100 m** *(v34)*.
+- **Replacements at the HQ** *(v34, designer's 100 m and 5 points; the 6 s pace is default)*: a squad out of contact (10 s) with its leader within **100 m** of an HQ its nation holds takes on a replacement for each man it has lost (dead, or so many wounded that it is short of 9), **one every 6 s at 5 points each**, while the nation has the points. The squad keeps its kills and rank. Each new man takes the first missing role (team leader, automatic rifleman, grenadier, rifleman), with full ammunition and 2 grenades. Morale recovers as the squad fills up. The log reports the total when the squad is full or the points run out. Not while falling back or merging.
 - **Orders:** a squad covering a casualty holds until he's treated, even if ordered to move (it moves off afterwards). Switch it to Assault or Move fast to leave him.
 - **Squad wiped:** if no one in a squad is left standing, the nearest friendly squad within 300 m takes in its wounded. If there is none, they are left behind and bleed out.
 - Kills credit goes to the shooter when the man goes down, wounded or dead. The nation's kill tally counts deaths only.
@@ -430,7 +430,7 @@ Each soldier has suppression from 0 to 1. It decays 0.1 per second (faster with 
 - Player: select it and press **M** (or the Merge button). It joins another selected squad if one has room, else the nearest squad with room within 600 m. It walks over and merges within 35 m. A broken squad can merge while retreating.
 - Experience combines as a head-count-weighted average of kills (wounded included). Example: 2 men from a 20-kill squad join 5 men of a 2-kill squad → 7.1 kills (Veteran).
 
-**Experience.** Squads gain kills: an enemy soldier put out of action = 1, a Javelin team or artillery piece = 2, a tank = 3. Since v33 tanks, artillery pieces, Javelin teams and recon jeeps gain experience too (see below). The rank shows as gold chevrons next to the squad leader's ◆. Thresholds are set for the v12 rebalance, where most kills come from artillery and tanks: in 25-minute AI test games the best squad reached 4 to 8 kills.
+**Experience.** Squads gain kills: an enemy soldier put out of action = 1, a Javelin team or artillery piece = 2, a tank = 3. Since v34 tanks, artillery pieces, Javelin teams and recon jeeps gain experience too (see below). The rank shows as gold chevrons next to the squad leader's ◆. Thresholds are set for the v12 rebalance, where most kills come from artillery and tanks: in 25-minute AI test games the best squad reached 4 to 8 kills.
 
 | Rank | Kills | Accuracy | Hits that land when still | Concealment (still and silent) | Suppression recovery | Pin threshold | Healing speed | Shaken fall-back chance |
 |---|---|---|---|---|---|---|---|---|
@@ -445,7 +445,7 @@ Each soldier has suppression from 0 to 1. It decays 0.1 per second (faster with 
 - **Concealment:** Veteran and up can't be seen beyond this range while not moving and not having fired in the last 5 s.
 - **Better cover:** when a squad stops, it searches 8 m wider per rank for cover and weights woods, forest edges and high ground 15% more per rank.
 
-**Vehicle and gun experience** *(v33, designer asked for tanks and artillery; Javelin teams and jeeps included, numbers default).* Each tank, artillery piece, Javelin team and recon jeep keeps its own kill count on the same scale and thresholds as squads (main gun, MG, missile and shell kills all count). Artillery kills count half, because a gun far behind the line kills a lot. A ranked vehicle or gun gets:
+**Vehicle and gun experience** *(v34, designer asked for tanks and artillery; Javelin teams and jeeps included, numbers default).* Each tank, artillery piece, Javelin team and recon jeep keeps its own kill count on the same scale and thresholds as squads (main gun, MG, missile and shell kills all count). Artillery kills count half, because a gun far behind the line kills a lot. A ranked vehicle or gun gets:
 - **Accuracy** ×rank accuracy (tank gun, tank MG, AT4-style hit rolls; Javelin hit chance ×rank, up to 98%).
 - **Reload** divided by rank accuracy: Legendary reloads 26% faster.
 - **Artillery:** scatter and the 2 s laying time are also divided by rank accuracy. **Javelin:** the 3 s lock too.
@@ -507,7 +507,7 @@ Taken from the US Army Ranger Handbook's battle drills: react to contact, squad 
 
 **Squad attack (base of fire and flank).**
 - **Ordering it:** with squads selected, right-click an enemy soldier, Javelin team or artillery piece, or a building enemy soldiers hold. Individually selected soldiers and vehicles focus fire.
-- **Right-click attack by stance** *(v33, designer's spec; distances default)*: right-clicking an enemy unit makes every selected unit **drop all earlier orders** (route, queued waypoints, fire mission, building target, merge, mine planting, ambush) and attack it. Each squad picks its way by its current stance:
+- **Right-click attack by stance** *(v34, designer's spec; distances default)*: right-clicking an enemy unit makes every selected unit **drop all earlier orders** (route, queued waypoints, fire mission, building target, merge, mine planting, ambush) and attack it. Each squad picks its way by its current stance:
   - **Normal:** the base of fire and flank drill below.
   - **Move fast:** straight at it with no bounding, every man focusing on it and closing to 150 m (half rifle range) before stopping to fire.
   - **Assault:** rushes the objective at once (the drill's assault phase, grenades out to 35 m).
@@ -596,8 +596,8 @@ After the position is taken it carries on to where it was sent. If the enemy is 
   - plants an IED in the path of enemies coming at it (men in a group first, then tanks), waiting until they are 7–10 s (or about 30 s) away at the speed they have closed over the last 4–6 s, then drives off; with IEDs left it only backs off from enemies within 30 m (160 m without);
   - when 3 or more enemies are within 350 m of an HQ it holds, waits 40 m out from it toward them and plants a 30 s IED once 3 of them are within 220 m of the HQ, or a 10 s one once 2 are within 110 m;
   - drives away from enemies within 160 m, goes home to restock when empty or below half health, and otherwise scouts 250 m ahead of the attack's staging point.
-- **v33 rules the AI uses:** artillery laying time and reloads, Javelin building shots and vehicle experience work the same for AI units (they live in the shared firing code). **HQ replacements:** between attacks an AI attack squad down to 6 or fewer men goes home to refill if its nation can pay for every missing man; squads resting at the HQ now wait until they are back to 9 (or the points run out) before rejoining the attack. Broken and resting squads stop 40 m behind the HQ (was 70 m), inside the 100 m ring.
-- **Army mixes** (about 1,000 points each; re-cut in v33 for 200-point artillery):
+- **v34 rules the AI uses:** artillery laying time and reloads, Javelin building shots and vehicle experience work the same for AI units (they live in the shared firing code). **HQ replacements:** between attacks an AI attack squad down to 6 or fewer men goes home to refill if its nation can pay for every missing man; squads resting at the HQ now wait until they are back to 9 (or the points run out) before rejoining the attack. Broken and resting squads stop 40 m behind the HQ (was 70 m), inside the 100 m ring.
+- **Army mixes** (about 1,000 points each; re-cut in v34 for 200-point artillery):
 
   | Mix | Artillery | Tanks | Javelin teams | Squads |
   |---|---|---|---|---|
