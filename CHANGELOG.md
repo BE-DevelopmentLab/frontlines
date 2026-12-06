@@ -1,5 +1,9 @@
 # Changelog
 
+## v36.5: AT4 smoke trail and hit flash
+- **AT4 shots are easy to follow:** backblast dust behind the gunner, a grey smoke trail along the rocket's path that hangs for about 3 s, and a bright motor at its head.
+- **A tank hit is obvious:** sharp flash that lights the tank, a small fireball, sparks and a puff of dark smoke, with a bang over the metal clang.
+
 ## v36.4: Three artillery explosion looks
 Brad's request: each shell now picks one of three looks at random. Cosmetic only.
 - **A, black column:** the v36.1 look (tall black column with flame inside).
