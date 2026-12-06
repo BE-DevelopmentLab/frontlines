@@ -1,5 +1,11 @@
 # Changelog
 
+## v36.1: Artillery fire mixed into the smoke, more debris, shorter smoke
+Brad's feedback on v35. Cosmetic only.
+- **Flame in the smoke:** for the first 2–3 s, tongues of flame climb inside the rising column, and its first puffs start fiery orange and darken as they rise, so it is no longer flash, then smoke.
+- **More debris:** 48 clods and 10 big chunks (were 32 and 6), about 24 more clods thrown out of the smoke over the first 1.2 s, and 8 chunks that trail smoke as they fly.
+- **Shorter smoke:** an artillery column now clears in 10–12 s (was 11–16 s). IEDs are unchanged.
+
 ## v36: Javelins and artillery reined in, veteran tanks and guns, HQ replacements, attack orders by stance, bigger units
 - **Javelins hit vehicles and buildings only.** Missiles are never fired at men, and a missile that misses lands harmlessly. With no vehicle in sight, a team with 2 or more missiles left fires at a building the enemy holds (60 damage to the building, about 5 HP to men inside near the impact). Select Javelin teams and right-click an enemy-held building to order it (then they use the last missile too).
 - **Javelin impacts explode:** a heavy blast sound on every impact, plus the clang on a tank.

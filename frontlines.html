@@ -1796,7 +1796,7 @@ const FPAL={
  smoke:[[.33,.31,.29],[.46,.45,.43],[.6,.6,.58]],black:[[.07,.065,.06],[.16,.15,.14],[.32,.31,.3]],
  dust:[[.36,.29,.2],[.5,.43,.33],[.62,.57,.49]],snow:[[.62,.6,.56],[.8,.8,.79],[.9,.9,.9]],clod:[[.2,.15,.1],[.24,.19,.13]],
  gunsmoke:[[.62,.6,.56],[.72,.71,.68],[.8,.8,.78]],
- soot:[[.06,.05,.045],[.075,.065,.055],[.1,.09,.08],[.17,.16,.15]],earth:[[.2,.15,.1],[.27,.21,.15],[.36,.31,.25]],sootIed:[[.1,.075,.05],[.11,.085,.06],[.13,.11,.09],[.2,.18,.16]]};
+ soot:[[.06,.05,.045],[.075,.065,.055],[.1,.09,.08],[.17,.16,.15]],earth:[[.2,.15,.1],[.27,.21,.15],[.36,.31,.25]],hotsoot:[[.95,.5,.15],[.45,.18,.07],[.12,.08,.06],[.08,.065,.055],[.1,.09,.08],[.17,.16,.15]],sootIed:[[.1,.075,.05],[.11,.085,.06],[.13,.11,.09],[.2,.18,.16]]};
 const fr=(a,b)=>a+Math.random()*(b-a);
 function fxReset(){if(PG===G)return;PG=G;PARTS.length=0;EMITS.length=0;FXL.length=0;const a=Math.random()*6.283,s=fr(.8,2.2);WIND={x:Math.cos(a)*s,y:Math.sin(a)*s};}
 function pt(x,y,z,o){if(PARTS.length>=PCAP&&!o.add)return;
@@ -1851,15 +1851,22 @@ function bigBoomFx(x,y,ied,dirt){const b=ied?1.2:1,col=ied?FPAL.sootIed:FPAL.soo
  burst(x,y,2,NQ(30),22,55,4,30,{tile:5,add:1,st:1,pal:FPAL.spark,s0:8,s1:3,tg:.35,life:.45,dr:1.2,g:9.8,a:1,fin:0},p=>p.life=fr(.25,.6));
  burst(x,y,.5,NQ(ied?30:22),1.5,6,12,32,{tile:0,pal:dirt,s0:3.5,s1:8,tg:.9,life:2.2,dr:1.3,g:6,a:1,fin:.02,w:.3,ex:1},p=>{p.life=fr(1.8,3.2);p.s1=fr(8,13)*b;});
  burst(x,y,.6,NQ(12),2,7,10,26,{tile:4,pal:ied?FPAL.earth:dirt,s0:4,s1:10,tg:.6,life:2.6,dr:1.2,g:5,a:1,fin:.02,w:.3,ex:1.2},p=>{p.life=fr(2,3.2);p.s1=fr(8,12)*b;});
- burst(x,y,.6,NQ(ied?44:32),4,20,8,28,{tile:3,pal:FPAL.clod,s0:.9,s1:.9,life:2.6,g:9.8,a:1,fin:0},p=>{p.rv=fr(-8,8);p.s0=p.s1=fr(.4,1.3)*b;p.life=fr(2,3.2);});
- burst(x,y,.6,NQ(ied?10:6),6,16,10,22,{tile:3,pal:[[.08,.07,.06],[.14,.12,.1]],life:3,g:9.8,a:1,fin:0},p=>{p.rv=fr(-6,6);p.s0=p.s1=fr(1.3,2.2);p.life=fr(2.4,3.4);});
+ burst(x,y,.6,NQ(ied?44:48),4,22,8,30,{tile:3,pal:FPAL.clod,s0:.9,s1:.9,life:2.6,g:9.8,a:1,fin:0},p=>{p.rv=fr(-8,8);p.s0=p.s1=fr(.4,1.3)*b;p.life=fr(2,3.2);});
+ if(!ied){ // v36.1: artillery keeps throwing debris out of the rising smoke for the first 1.2 s, and the big chunks trail smoke
+  burst(x,y,6,NQ(24),5,18,2,16,{tile:3,pal:FPAL.clod,s0:.7,s1:.7,life:2.4,g:9.8,a:1,fin:0},p=>{p.t0=G.time+fr(.1,1.2);p.z=fr(3,12);p.rv=fr(-8,8);p.s0=p.s1=fr(.35,1);p.life=fr(1.8,2.8);});
+  for(let i=0;i<NQ(8);i++){const a=Math.random()*6.283,h=fr(8,18),o={x,y,z:.8,vx:Math.cos(a)*h,vy:Math.sin(a)*h,vz:fr(14,26),g:9.8,t0:G.time+fr(0,.3)};
+   pt(x,y,.8,Object.assign({},o,{tile:3,pal:[[.08,.07,.06],[.14,.12,.1]],s0:fr(1.2,1.8),s1:1.4,life:3.2,a:1,fin:0,rv:fr(-6,6)}));
+   for(let j=1;j<=4;j++)pt(x,y,.8,Object.assign({},o,{t0:o.t0+j*.07,tile:4,pal:FPAL.soot,s0:1.4+j*.3,s1:2.4+j*.4,tg:.4,life:fr(1.6,2.2),a:.75-j*.12,fin:0,ex:1}));}}
+ burst(x,y,.6,NQ(ied?10:10),6,16,10,22,{tile:3,pal:[[.08,.07,.06],[.14,.12,.1]],life:3,g:9.8,a:1,fin:0},p=>{p.rv=fr(-6,6);p.s0=p.s1=fr(1.3,2.2);p.life=fr(2.4,3.4);});
  burst(x,y,.6,NQ(12),13,24,.2,1.2,{tile:0,pal:dirt,s0:2.5,s1:9,tg:.8,life:2.2,dr:2.4,a:.65,fin:.05,w:.5},p=>p.life=fr(1.4,2.6));
  // the column: staggered puffs, faster ones go higher and grow bigger, so it is narrow at the foot and billows out at the top
  const n=NQ(ied?50:44);
  for(let i=0;i<n;i++){const q=i/n,late=q>.6,vz=late?fr(1.5,6):fr(5,18)*b+q*3,a=Math.random()*6.283,h=fr(.2,1.6);
-  pt(x+fr(-2.5,2.5),y+fr(-2.5,2.5),fr(1,4),{tile:4,pal:col,t0:G.time+.05+(late?1.2+(q-.6)*6:q*fr(1.2,2)),vx:Math.cos(a)*h,vy:Math.sin(a)*h,vz,dr:.55,up:late?fr(.5,.9):fr(.7,1.2),s0:5*b,s1:(9+vz*.85)*b*fr(.85,1.15),tg:1.8,life:fr(11,16),a:1,fin:.03,w:.4,ex:.6,rv:fr(-.12,.12)});}
+  const t0=G.time+.05+(late?(ied?1.2+(q-.6)*6:1+(q-.6)*3):q*fr(1.2,2)),hot=!ied&&q<.4; // v36.1: artillery smoke clears in 10-12 s; its first puffs start fiery orange and darken as they climb
+  pt(x+fr(-2.5,2.5),y+fr(-2.5,2.5),fr(1,4),{tile:4,pal:hot?FPAL.hotsoot:col,t0,vx:Math.cos(a)*h,vy:Math.sin(a)*h,vz,dr:.55,up:late?fr(.5,.9):fr(.7,1.2),s0:5*b,s1:(9+vz*.85)*b*fr(.85,1.15),tg:1.8,life:ied?fr(11,16):fr(7.5,9.5),a:1,fin:.03,w:.4,ex:ied?.6:.7,rv:fr(-.12,.12)});
+  if(!ied&&q<.65)for(let j=0;j<2;j++)pt(x+fr(-2,2),y+fr(-2,2),fr(1,4),{tile:1,add:1,pal:FPAL.fire,t0:t0+j*.15,vx:Math.cos(a)*h,vy:Math.sin(a)*h,vz:vz*fr(.6,1),dr:.55,up:1,s0:fr(4,7),s1:fr(6,10),tg:.4,life:fr(1,2),a:.85,fin:.05});} // flame licking up inside the smoke
  // a low skirt of smoke and dust rolling out round the foot of the column
- burst(x,y,1,NQ(ied?12:9),2,6,.2,1.2,{tile:4,pal:col,s0:5,s1:15,tg:2,life:9,dr:.9,up:.25,a:.9,fin:.06,w:.7,ex:.9},p=>{p.life=fr(6,10);p.s1=fr(12,18)*b;});
+ burst(x,y,1,NQ(ied?12:9),2,6,.2,1.2,{tile:4,pal:col,s0:5,s1:15,tg:2,life:9,dr:.9,up:.25,a:.9,fin:.06,w:.7,ex:.9},p=>{p.life=ied?fr(6,10):fr(5,8);p.s1=fr(12,18)*b;});
  if(ied)for(let i=0;i<NQ(4);i++){const a=Math.random()*6.283,d=fr(4,11);EMITS.push({x:x+Math.cos(a)*d,y:y+Math.sin(a)*d,t0:G.time+.3,life:fr(6,12),acc:0,fire:1});}
  fxLight(x,y,6,6*b,190,.4);}
 // muzzle blast for big guns: puff of grey propellant smoke and a short tongue of flame; artillery also kicks dust off the ground
