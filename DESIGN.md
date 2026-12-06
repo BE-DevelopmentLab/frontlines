@@ -127,6 +127,7 @@ AT grenades are gone. Every infantry squad (Rebels too) carries one AT4.
 - **Damage**, as a share of the tank's full HP, by the side it strikes (front = within 45° of the hull's facing, rear = within 45° of its back, side = the rest): **front 15%, side 55%, rear 75%** *(v31, designer asked for side armour to matter more; was 25 / 50 / 75)*. A medium tank (35 HP) takes 5.25, 19.25 or 26.25; a Rebel light tank (26 HP) 3.9, 14.3 or 19.5. A jeep hit is destroyed.
 - **Side hit** *(v31, default)*: also **breaks a track 30% of the time** (half speed and half turn rate for the rest of the battle, as a mine does).
 - **Rear hit:** also **knocks out the engine**: the tank can no longer move or turn its hull, but its turret and guns still fire.
+- **Effects** *(v36.5, cosmetic)*: a dust cloud of backblast behind the gunner; grey smoke puffs every 2.5 m along the rocket's path that hang for 2.5–3.5 s, with a bright motor at the head; on a tank hit a sharp flash, a small fireball, a shower of sparks and a puff of dark smoke, a grenade-sized bang over the metal clang (a ricochet on front armour).
 - **When fired** *(default)*: any soldier of the squad who can see the tank fires it. Beyond 60 m *(v31; was 100 m)* he holds his shot while the tank shows him its front, and won't take a shot under 50% hit chance; closer than that he fires whatever the angle. He prefers rear, then side shots.
 - **Restock** *(default)*: a squad gets a new AT4 after 60 s with its leader in full supply.
 
