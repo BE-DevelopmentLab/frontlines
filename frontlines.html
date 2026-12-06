@@ -257,10 +257,10 @@ const TSMOKE={salvos:3,restock:20,hqR:250,n:3,dist:14,spread:.6,r:18,life:30,jam
 // showing everything within r m (fog, hidden Javelin teams and still veterans included). Each enemy squad, tank or jeep within downR m that sees it has
 // downP a second to shoot it down. FPV: flown from your unit nearest the target at speed m/s (out to range m) onto a tank, jeep or artillery piece your side
 // can see; it follows the target. A tank's MGs shoot it down mgDown of the time (if it has MG ammo); smoke round the target cuts its hit chance to smokeHit;
-// otherwise it hits hit of the time. A hit does dmg to a tank (top attack, any facing) and knocks out the engine engine of the time; it destroys a jeep and
+// otherwise it hits hit of the time. A hit does dmg to a tank (top attack, any facing; v37: 18, so two hits kill a full-health tank) and knocks out the engine engine of the time (v37: 40%); it destroys a jeep and
 // does artDmg to artillery. At most max of each kind in the air per side.
 const DRONE={recon:{cost:30,life:60,r:300,speed:40,alt:70,downR:250,downP:.006,max:2},
- fpv:{cost:35,speed:30,range:2000,hit:.8,dmg:14,engine:.35,artDmg:15,mgDown:.25,smokeHit:.3,alt:20,max:3}};
+ fpv:{cost:35,speed:30,range:2000,hit:.8,dmg:18,engine:.4,artDmg:15,mgDown:.25,smokeHit:.3,alt:20,max:3}};
 const REPAIR={time:60,climb:3,off:6,shortCrew:1.25,maxLost:2};
 // AI: repairs a tank below REPAIR_AI.hp of full HP (or tracked, engine out or crippled) when it sees no enemy within REPAIR_AI.safe m.
 const REPAIR_AI={hp:.7,safe:450,abort:200};
@@ -1410,7 +1410,7 @@ function drillTick(sq){const d=sq.drill,man=drillMen(sq,true);
   const door=man.filter(u=>insideBld(d.b,u.x,u.y,DRILL.cqbR));if(!door.length){man.forEach(u=>{if(idle(u))u.route=[d.A||assaultPoint(d,u)];});return;}
   for(const a of door){const e=occ[Math.floor(Math.random()*occ.length)];if(!e||e.hp<=0)continue; // close-quarters fight at the doors and windows
    if(Math.random()<DRILL.cqb*(1+e.sup))damage(e,10,sq.n);else if(Math.random()<DRILL.cqbDef*(1-.5*e.sup))damage(a,10,e.nation);
-   e.sup=Math.min(1,e.sup+.25);G.fx.push({k:'tracer',x1:a.x,y1:a.y,x2:e.x,y2:e.y,age:0,life:.15,n:sq.n});}}}
+   e.sup=Math.min(1,e.sup+.25);G.fx.push({k:'tracer',x1:a.x,y1:a.y,x2:e.x,y2:e.y,age:0,life:TRACER.life,n:sq.n});}}}
 function drillReact(sq){ // battle drill 1: a squad on the move meets an enemy in its way that it can take on
  if(sq.stance!=='normal'||sq.retreat||sq.mergeInto||sq.morale!=="steady"||G.time-(sq.drillT||-99)<DRILL.cool)return;
  const L=sq.members[0],able=ableOf(sq);if(able.length<4)return;
@@ -1504,7 +1504,7 @@ function tryFire(u){
   const blk=intercept(u,{x:ex,y:ey},endSkip,ownBld(tgt));
   if(blk){ex=blk.x;ey=blk.y;G.fx.push({k:'chip',x:ex,y:ey,r:3,age:0,life:.3});}
   else if(hit)damage(tgt,saDmg(tgt,u),u.nation);
-  G.fx.push({k:'tracer',x1:u.x,y1:u.y,x2:ex,y2:ey,age:0,life:.18,n:u.nation});
+  G.fx.push({k:'tracer',x1:u.x,y1:u.y,x2:ex,y2:ey,age:0,life:TRACER.life,n:u.nation});
  }else{
   const hit=Math.random()<lerpTable(TANK_ACC,d)*heightMod(u,tgt)*(u.moving?TANKGUN.movMul:1)*(t.mul||1);let ix=tgt.x,iy=tgt.y;
   if(!hit){const a=Math.random()*6.28,m=7+Math.random()*18;ix+=Math.cos(a)*m;iy+=Math.sin(a)*m;}
@@ -1527,7 +1527,7 @@ function tankMG(u){const R=TANKMG.range,eh=eyeOf(u),ok=e=>e.nation!==u.nation&&e
  const acc=lerpTable(INF_ACC,d)*heightMod(u,tgt)*hitMod(tgt,u)*(u.moving?.5:1)*TANKMG.accMul*(TU(u).mul||1);
  for(let k=0;k<n;k++){const hit=Math.random()<acc;let ex=tgt.x,ey=tgt.y;if(!hit){const b=Math.random()*6.28;ex+=Math.cos(b)*(5+Math.random()*12);ey+=Math.sin(b)*(5+Math.random()*12);}
   const blk=intercept(u,{x:ex,y:ey},endSkip);if(blk){ex=blk.x;ey=blk.y;}else if(hit&&tgt.hp>0)damage(tgt,saDmg(tgt,u),u.nation);
-  G.fx.push({k:'tracer',x1:ox,y1:oy,x2:ex,y2:ey,age:-k*.1,life:.15,n:u.nation});}
+  G.fx.push({k:'tracer',x1:ox,y1:oy,x2:ex,y2:ey,age:-k*.1,life:TRACER.life,n:u.nation});}
  mgSup(u,tgt);
  u.mgCool=TANKMG.reload*(.9+Math.random()*.2);}
 // AT4 (v30): which side of a tank a shot from (sx,sy) strikes: 'front' within 45 deg of its facing, 'rear' within 45 deg of its back, else 'side'
@@ -1566,7 +1566,7 @@ function javRifle(u){const R=T.inf.range,eh=eyeOf(u),c=[];
  if(tgt.type!=='tank')tgt.sup=Math.min(1,tgt.sup+(hit?.2:.12)*(tgt.cover?.5:1));
  let ex=tgt.x,ey=tgt.y;if(!hit){const a=Math.random()*6.28;ex+=Math.cos(a)*(6+Math.random()*12);ey+=Math.sin(a)*(6+Math.random()*12);}
  const blk=intercept(u,{x:ex,y:ey},tgt.cover==='bld'?12:5,ownBld(tgt));if(blk){ex=blk.x;ey=blk.y;}else if(hit)damage(tgt,saDmg(tgt,u),u.nation);
- G.fx.push({k:'tracer',x1:u.x,y1:u.y,x2:ex,y2:ey,age:0,life:.18,n:u.nation});u.cool=T.inf.reload*(.9+Math.random()*.2)*(1+.8*u.sup);}
+ G.fx.push({k:'tracer',x1:u.x,y1:u.y,x2:ex,y2:ey,age:0,life:TRACER.life,n:u.nation});u.cool=T.inf.reload*(.9+Math.random()*.2)*(1+.8*u.sup);}
 function atFire(u,t){
  if(u.moving||u.deployT<t.deploy){u.lockId=null;u.cool=.3;return;}
  if(u.ammo<=0){u.lockId=null;javRifle(u);return;}
@@ -1609,7 +1609,7 @@ function arBurst(u,tgt){const d=dist(u,tgt),n=Math.min(AR.burst,u.ammo),endSkip=
  const acc=lerpTable(INF_ACC,d)*heightMod(u,tgt)*hitMod(tgt,u)*(u.moving?.5:1)*(1-.5*u.sup)*AR.accMul*pinAcc(u);
  for(let k=0;k<n;k++){const hit=Math.random()<acc;let ex=tgt.x,ey=tgt.y;if(!hit){const a=Math.random()*6.28;ex+=Math.cos(a)*(5+Math.random()*12);ey+=Math.sin(a)*(5+Math.random()*12);}
   const blk=intercept(u,{x:ex,y:ey},endSkip,ownBld(tgt));if(blk){ex=blk.x;ey=blk.y;}else if(hit&&tgt.hp>0)damage(tgt,saDmg(tgt,u),u.nation);
-  G.fx.push({k:'tracer',x1:u.x,y1:u.y,x2:ex,y2:ey,age:-k*.12,life:.15,n:u.nation});}
+  G.fx.push({k:'tracer',x1:u.x,y1:u.y,x2:ex,y2:ey,age:-k*.12,life:TRACER.life,n:u.nation});}
  mgSup(u,tgt);
  u.cool=AR.reload*(.9+Math.random()*.2)*(1+.8*u.sup)*pinRel(u);}
 function grenadeTarget(u,range,any){let best=null,bs=-1;const eh=eyeOf(u);
@@ -1672,7 +1672,7 @@ function droneSees(n,e){for(const d of G.drones)if(d.n===n&&d.k==='recon'&&d.on&
 function droneCells(d){const out=[],r=DRONE.recon.r;
  for(let y=Math.max(0,Math.floor((d.y-r)/VR));y<=Math.min(VY-1,Math.floor((d.y+r)/VR));y++)for(let x=Math.max(0,Math.floor((d.x-r)/VR));x<=Math.min(VX-1,Math.floor((d.x+r)/VR));x++)
   if(((x+.5)*VR-d.x)**2+((y+.5)*VR-d.y)**2<=r*r)out.push(x+y*VX);return out;}
-function droneBoom(d,x,y){G.fx.push({k:'boom',t:'hit',x,y,r:7,age:0,life:.5});sfx('gren',x,y);}
+function droneBoom(d,x,y){G.fx.push({k:'boom',t:d.k==='fpv'?'fpv':'hit',x,y,r:d.k==='fpv'?8:7,age:0,life:.5});sfx(d.k==='fpv'?'boom':'gren',x,y);}
 function droneTick(dt){for(let i=G.drones.length-1;i>=0;i--){const d=G.drones[i],D=DRONE[d.k];d.t+=dt;let gone=false;
   if(d.k==='recon'){
    if(!d.on){const dx=d.tx-d.x,dy=d.ty-d.y,L=Math.hypot(dx,dy),st=D.speed*dt;if(L<=st+40){d.on=true;d.onT=0;if(d.n===G.player)log('Recon drone on station: everything within 300 m is in view for 60 s.',d.n);computeVision(d.n);}else{d.x+=dx/L*st;d.y+=dy/L*st;}}
@@ -1691,7 +1691,7 @@ function droneTick(dt){for(let i=G.drones.length-1;i>=0;i--){const d=G.drones[i]
      else if(!hit){droneBoom(d,e.x+(Math.random()-.5)*14,e.y+(Math.random()-.5)*14);if(mine||ours)log(ours?'FPV drone missed.':'An enemy FPV drone missed your '+e.type+'.',G.player);}
      else{SRC=null;if(e.type==='jeep')damage(e,e.hp+1,d.n);else if(e.type==='art')damage(e,D.artDmg,d.n);
       else{damage(e,D.dmg,d.n);if(e.hp>0&&!e.engineOut&&Math.random()<D.engine){e.engineOut=true;e.route=[];}}
-      G.fx.push({k:'boom',t:'hit',x:e.x,y:e.y,r:9,age:0,life:.6});armourSfx(e,{x:e.x,y:e.y});
+      G.fx.push({k:'boom',t:'fpv',x:e.x,y:e.y,r:9,age:0,life:.6});armourSfx(e,{x:e.x,y:e.y});sfx('boom',e.x,e.y);
       if(mine||ours)log(ours?`FPV drone hit an enemy ${e.type==='art'?'gun':e.type}${e.hp<=0?' and destroyed it':e.engineOut?': engine out':''}.`:`An enemy FPV drone hit your ${e.type==='art'?'gun':e.type}${e.hp<=0?': destroyed':e.engineOut?': engine out':''}.`,G.player);
       if(e.type==='tank'&&e.hp>0&&e.nation!==G.player)aiBackUp(e,d.x,d.y);}}}}
   if(gone){G.drones.splice(i,1);if(d.k==='recon')computeVision(d.n);panelDirty=true;}}}
@@ -1898,7 +1898,7 @@ const FPAL={
  smoke:[[.33,.31,.29],[.46,.45,.43],[.6,.6,.58]],black:[[.07,.065,.06],[.16,.15,.14],[.32,.31,.3]],
  dust:[[.36,.29,.2],[.5,.43,.33],[.62,.57,.49]],snow:[[.62,.6,.56],[.8,.8,.79],[.9,.9,.9]],clod:[[.2,.15,.1],[.24,.19,.13]],
  gunsmoke:[[.62,.6,.56],[.72,.71,.68],[.8,.8,.78]],
- soot:[[.06,.05,.045],[.075,.065,.055],[.1,.09,.08],[.17,.16,.15]],earth:[[.2,.15,.1],[.27,.21,.15],[.36,.31,.25]],dustsoot:[[.14,.11,.08],[.17,.14,.11],[.22,.19,.16],[.3,.28,.26]],hotsoot:[[.95,.5,.15],[.45,.18,.07],[.12,.08,.06],[.08,.065,.055],[.1,.09,.08],[.17,.16,.15]],sootIed:[[.1,.075,.05],[.11,.085,.06],[.13,.11,.09],[.2,.18,.16]]};
+ soot:[[.06,.05,.045],[.075,.065,.055],[.1,.09,.08],[.17,.16,.15]],earth:[[.2,.15,.1],[.27,.21,.15],[.36,.31,.25]],dustsoot:[[.14,.11,.08],[.17,.14,.11],[.22,.19,.16],[.3,.28,.26]],hotsoot:[[.95,.5,.15],[.45,.18,.07],[.12,.08,.06],[.08,.065,.055],[.1,.09,.08],[.17,.16,.15]],ball:[[1,.82,.48],[1,.58,.2],[.92,.36,.08],[.5,.15,.04]],burn:[[1,.9,.6],[1,.7,.3],[1,.52,.16],[.85,.3,.06]],sootIed:[[.1,.075,.05],[.11,.085,.06],[.13,.11,.09],[.2,.18,.16]]};
 const fr=(a,b)=>a+Math.random()*(b-a);
 function fxReset(){if(PG===G)return;PG=G;PARTS.length=0;EMITS.length=0;FXL.length=0;const a=Math.random()*6.283,s=fr(.8,2.2);WIND={x:Math.cos(a)*s,y:Math.sin(a)*s};}
 function pt(x,y,z,o){if(PARTS.length>=PCAP&&!o.add)return;
@@ -1910,7 +1910,7 @@ function fxLight(x,y,z,I,d,life){FXL.push({x,y,z,I,d,t0:G.time,life});if(FXL.len
 const LOD=()=>PARTS.length>4500?.35:PARTS.length>3000?.6:1,NQ=n=>Math.max(1,Math.round(n*LOD()));
 // kind: art (105 mm), he (75 mm / AT gun HE), gren (hand grenade), hit (AP or AT grenade striking armour), wreck (tank brewing up), gun (gun destroyed)
 function boomFx(x,y,kind){fxReset();const gz=0,dirt=MAPDEF&&MAPDEF.snow?FPAL.snow:FPAL.dust;
- if(kind==='art'||kind==='ied')return bigBoomFx(x,y,kind==='ied',dirt,kind==='ied'?0:FXVAR??(Math.random()*3|0)); // v36.4: each shell picks one of 3 looks
+ if(kind==='art'||kind==='ied')return bigBoomFx(x,y,kind==='ied',dirt,kind==='ied'?0:FXVAR??(Math.random()*4|0)); // v36.4/v37: each shell picks one of 4 looks
  if(kind==='he'||kind==='gun'){const b=kind==='gun'?1.3:1;
   pt(x,y,1.8,{tile:2,add:1,pal:FPAL.flash,s0:8*b,s1:12*b,tg:.05,life:.1,fin:0});
   burst(x,y,1,NQ(5),2,7,2,7,{tile:1,add:1,pal:FPAL.fire,s0:3*b,s1:7*b,tg:.15,life:.45,dr:4,up:1.5,a:.95,fin:0},p=>p.life=fr(.3,.55));
@@ -1919,6 +1919,15 @@ function boomFx(x,y,kind){fxReset();const gz=0,dirt=MAPDEF&&MAPDEF.snow?FPAL.sno
   burst(x,y,1.5,NQ(5),.3,2,.8,3,{tile:4,pal:kind==='gun'?FPAL.soot:FPAL.smoke,s0:3,s1:11,tg:2,life:5,dr:.7,up:.9,a:.8,fin:.08,w:.8,ex:1.4},p=>p.life=fr(4,7));
   burst(x,y,1,NQ(8),14,30,3,14,{tile:5,add:1,st:1,pal:FPAL.spark,s0:4*b,s1:2,tg:.25,life:.35,dr:1.5,g:9.8,fin:0},p=>p.life=fr(.2,.4));
   fxLight(x,y,3,2,70,.18);return;}
+ if(kind==='fpv'){ // v37: FPV strike drone going off: a white flash, a fireball about the size of a tank HE round, burning fragments and only a little smoke
+  pt(x,y,1.6,{tile:2,add:1,pal:FPAL.flash,s0:10,s1:15,tg:.05,life:.13,a:1,fin:0});
+  pt(x,y,2,{tile:2,add:1,pal:[[1,.8,.45],[1,.5,.15]],s0:12,s1:18,tg:.12,life:.3,a:.6,fin:0});
+  burst(x,y,1.4,NQ(10),1.5,6,1.5,7,{tile:1,add:1,pal:FPAL.fire,s0:3.5,s1:8,tg:.18,life:.7,dr:4,up:2,a:.95,fin:0},p=>p.life=fr(.45,.9));
+  burst(x,y,1.4,NQ(6),5,12,4,10,{tile:1,add:1,pal:FPAL.burn,s0:1,s1:.6,tg:.4,life:1,g:9.8,a:.95,fin:0},p=>p.life=fr(.7,1.2));
+  burst(x,y,1.4,NQ(14),12,28,2,12,{tile:5,add:1,st:1,pal:FPAL.spark,s0:4,s1:2,tg:.25,life:.35,dr:1.5,g:9.8,fin:0},p=>p.life=fr(.2,.45));
+  burst(x,y,.4,NQ(6),1,4,5,12,{tile:0,pal:MAPDEF&&MAPDEF.snow?FPAL.snow:FPAL.dust,s0:1.8,s1:5,tg:.6,life:1.2,dr:1.6,g:6,a:.7,fin:.02,w:.3},p=>p.life=fr(.8,1.4));
+  burst(x,y,1.8,NQ(3),.3,1.5,.8,2.5,{tile:4,pal:FPAL.soot,s0:2.5,s1:8,tg:1.5,life:3.5,dr:.7,up:.9,a:.55,fin:.1,w:.8,ex:1.4},p=>p.life=fr(2.5,4));
+  fxLight(x,y,2.5,2.6,70,.22);return;}
  if(kind==='gren'){
   pt(x,y,1,{tile:2,add:1,pal:FPAL.flash,s0:5,s1:8,tg:.04,life:.08,fin:0});
   burst(x,y,.6,NQ(3),1,4,1,4,{tile:1,add:1,pal:FPAL.fire,s0:2,s1:4.5,tg:.1,life:.3,dr:5,a:.9,fin:0});
@@ -1952,7 +1961,9 @@ function boomFx(x,y,kind){fxReset();const gz=0,dirt=MAPDEF&&MAPDEF.snow?FPAL.sno
 // v32: artillery shell and IED. A white-hot flash and spark streaks, a ball of fire, earth (or snow) and clods flung out, then a tall column of
 // black smoke that boils up 30-40 m with sunlit cauliflower edges and drifts off on the wind over 10-15 s. An IED throws more earth, a browner, wider
 // column and leaves burning bits on the ground. Puffs of the column are spawned with staggered start times so it keeps feeding from the ground for ~1.5 s.
-let FXVAR=null; // test hook: force an artillery look (0, 1 or 2)
+// v37: rifle and MG tracers last TRACER.life s and fade as (1-age/life)^TRACER.pow, so a fire fight shows short flicks instead of solid lines
+const TRACER={life:.07,pow:2.5};
+let FXVAR=null; // test hook: force an artillery look (0, 1, 2 or 3)
 function bigBoomFx(x,y,ied,dirt,v){const b=ied?1.2:1,col=ied?FPAL.sootIed:FPAL.soot;
  pt(x,y,3,{tile:2,add:1,pal:FPAL.flash,s0:22*b,s1:36*b,tg:.05,life:.17,a:1,fin:0});
  pt(x,y,4,{tile:2,add:1,pal:[[1,.8,.45],[1,.5,.15]],s0:30*b,s1:46*b,tg:.15,life:.4,a:.55,fin:0});
@@ -1984,6 +1995,24 @@ function bigBoomFx(x,y,ied,dirt,v){const b=ied?1.2:1,col=ied?FPAL.sootIed:FPAL.s
   for(let i=0;i<n;i++){const q=i/n,vz=fr(3,10)+q*2,a=Math.random()*6.283,h=fr(1.2,4),t0=G.time+.25+q*fr(1.6,2.4),hot=q<.3;
    pt(x+fr(-4,4),y+fr(-4,4),fr(1,3),{tile:4,pal:hot?FPAL.hotsoot:FPAL.dustsoot,t0,vx:Math.cos(a)*h,vy:Math.sin(a)*h,vz,dr:.6,up:fr(.9,1.4),s0:6,s1:(12+vz)*fr(.85,1.15),tg:2,life:fr(7.5,9.5),a:1,fin:.03,w:.45,ex:.7,rv:fr(-.12,.12)});
    if(q<.5)pt(x+fr(-3,3),y+fr(-3,3),fr(1,3),{tile:1,add:1,pal:FPAL.fire,t0:t0+.1,vx:Math.cos(a)*h,vy:Math.sin(a)*h,vz:vz*fr(.6,1),dr:.6,up:1,s0:fr(4,7),s1:fr(7,11),tg:.4,life:fr(1,1.8),a:.8,fin:.05});}}
+ // look D (v37): inferno. About 70% fire, 30% smoke: a roiling ball of flame that keeps burning for 2-3 s, chunks of debris that fly out
+ // on fire trailing flame and smoke, small fires where they land (8-14 s), and a thinner, lower smoke cloud than the other looks
+ else if(v===3){
+  for(let i=0,n=NQ(30);i<n;i++){const a=Math.random()*6.283,h=fr(.5,4.5),t0=G.time+fr(0,.7),vz=fr(3,10);
+   pt(x+fr(-2,2),y+fr(-2,2),fr(1,3),{tile:1,add:1,pal:i<3?FPAL.fire:FPAL.ball,t0,vx:Math.cos(a)*h,vy:Math.sin(a)*h,vz,dr:.9,up:fr(1.5,3),s0:fr(6,9),s1:fr(12,19),tg:.5,life:fr(1.4,2.6),a:.6,fin:.03});}
+  for(let i=0,n=NQ(55);i<n;i++){const q=i/n,a=Math.random()*6.283,d=fr(0,6)*(1-q*.5),t0=G.time+.5+q*fr(4,5.5); // flame still licking up from the crater for ~5 s, dying down
+   pt(x+Math.cos(a)*d,y+Math.sin(a)*d,.8,{tile:1,add:1,pal:FPAL.ball,t0,vx:fr(-.5,.5),vy:fr(-.5,.5),vz:fr(3,7)*(1-q*.4),dr:.6,up:2,s0:fr(4,6)*(1-q*.4),s1:fr(8,13)*(1-q*.4),tg:.4,life:fr(1,1.8),a:.8,fin:.05});}
+  for(let i=0,n=NQ(14);i<n;i++){const a=Math.random()*6.283,h=fr(6,17),vz=fr(9,20),z0=fr(1,3),t0=G.time+fr(0,.35),o={vx:Math.cos(a)*h,vy:Math.sin(a)*h,vz,g:9.8},
+    tl=(vz+Math.sqrt(vz*vz+2*9.8*z0))/9.8;
+   pt(x,y,z0,Object.assign({},o,{t0,tile:1,add:1,pal:FPAL.burn,s0:fr(1.8,2.8),s1:fr(1.2,1.8),tg:1,life:tl+fr(.4,1.2),a:1,fin:0})); // the burning chunk (glows on the ground a moment)
+   pt(x,y,z0,Object.assign({},o,{t0,tile:3,pal:[[.08,.07,.06],[.14,.12,.1]],s0:fr(.6,1.1),s1:.9,life:tl+.5,a:1,fin:0,rv:fr(-8,8)}));
+   for(let j=1;j<=6;j++){const fire=j<=3;pt(x,y,z0,Object.assign({},o,fire?{t0:t0+j*.06,tile:1,add:1,pal:FPAL.fire,s0:1.6-j*.25,s1:2.2,tg:.2,life:fr(.35,.55),a:.85,fin:0}
+    :{t0:t0+j*.08,tile:4,pal:FPAL.soot,s0:1.2+j*.25,s1:2.4+j*.4,tg:.4,life:fr(1.2,1.8),a:.55-j*.05,fin:0,ex:1}));}
+   if(Math.random()<.7)EMITS.push({x:x+o.vx*tl,y:y+o.vy*tl,t0:t0+tl,life:fr(8,14),acc:0,fire:1,fs:fr(2.4,3.4)});}
+  for(let i=0,n=NQ(9);i<n;i++){const a=Math.random()*6.283,h=fr(.5,2.5),t0=G.time+fr(.6,3.5); // the 30%: a thin, low cloud of hot soot
+   pt(x+fr(-2,2),y+fr(-2,2),fr(3,6),{tile:4,pal:FPAL.hotsoot,t0,vx:Math.cos(a)*h,vy:Math.sin(a)*h,vz:fr(3,8),dr:.6,up:fr(.8,1.2),s0:4,s1:fr(8,12),tg:1.8,life:fr(5,7),a:.7,fin:.04,w:.45,ex:1,rv:fr(-.12,.12)});}
+  burst(x,y,2,NQ(20),.5,3,2,6,{tile:2,add:1,pal:FPAL.spark,s0:.5,s1:.3,tg:1,life:2.5,dr:.8,up:2.5,a:1,fin:0,w:.8},p=>{p.t0=G.time+fr(.2,2.5);p.life=fr(1.5,3);}); // embers drifting up
+  fxLight(x,y,5,4,170,1.6);}
  // look C (v36.4): fireball. A ball of fire climbs 15-20 m and rolls over into a black mushroom cap on a thin stem of smoke,
  // with two or three secondary pops of flame and sparks round the impact in the first second
  else{const n=NQ(18);
@@ -2000,7 +2029,7 @@ function bigBoomFx(x,y,ied,dirt,v){const b=ied?1.2:1,col=ied?FPAL.sootIed:FPAL.s
    burst(px,py,1.5,NQ(10),14,32,3,16,{tile:5,add:1,st:1,pal:FPAL.spark,s0:5,s1:2,tg:.25,life:.35,dr:1.3,g:9.8,fin:0,t0},p=>p.life=fr(.2,.45));
    burst(px,py,1,NQ(3),.5,2,1,3,{tile:4,pal:col,s0:3,s1:8,tg:1.2,life:5,dr:.7,up:.9,a:.9,fin:.05,w:.6,ex:1,t0},p=>p.life=fr(4,6));}}
  // a low skirt of smoke and dust rolling out round the foot of the column
- burst(x,y,1,NQ(ied?12:9),2,6,.2,1.2,{tile:4,pal:col,s0:5,s1:15,tg:2,life:9,dr:.9,up:.25,a:.9,fin:.06,w:.7,ex:.9},p=>{p.life=ied?fr(6,10):fr(5,8);p.s1=fr(12,18)*b;});
+ burst(x,y,1,NQ(ied?12:v===3?3:9),2,6,.2,1.2,{tile:4,pal:col,s0:5,s1:15,tg:2,life:9,dr:.9,up:.25,a:.9,fin:.06,w:.7,ex:.9},p=>{p.life=ied?fr(6,10):fr(5,8);p.s1=fr(12,18)*b;});
  if(ied)for(let i=0;i<NQ(4);i++){const a=Math.random()*6.283,d=fr(4,11);EMITS.push({x:x+Math.cos(a)*d,y:y+Math.sin(a)*d,t0:G.time+.3,life:fr(6,12),acc:0,fire:1});}
  fxLight(x,y,6,6*b,190,.4);}
 // muzzle blast for big guns: puff of grey propellant smoke and a short tongue of flame; artillery also kicks dust off the ground
@@ -2015,12 +2044,12 @@ function fxTick(dt){fxReset();
   if(f.k==='boom')boomFx(f.x,f.y,f.t||(f.r>=30?'art':'he'));
   else if(f.k==='flash'&&fxVis(f))muzzleFx(f);
   else if(f.k==='dead'&&(f.ty==='tank'||f.ty==='art'||f.ty==='jeep'))boomFx(f.x,f.y,f.ty==='tank'?'wreck':f.ty);}
- for(let i=EMITS.length-1;i>=0;i--){const e=EMITS[i],age=G.time-e.t0;if(age>e.life){EMITS.splice(i,1);continue;}
+ for(let i=EMITS.length-1;i>=0;i--){const e=EMITS[i],age=G.time-e.t0;if(age>e.life){EMITS.splice(i,1);continue;}if(age<0)continue;
   const fire=age<e.life*.45,k=1-age/e.life;e.acc+=dt;
   const sc=e.sc||1,iv=e.fire?.18:.25;
   while(e.acc>iv){e.acc-=iv;
-   if(e.fire){pt(e.x+fr(-.5,.5),e.y+fr(-.5,.5),.4,{tile:1,add:1,pal:FPAL.fire,vz:fr(.8,2),s0:fr(1.2,2.2)*(.5+.5*k),s1:fr(.5,1),tg:.3,life:fr(.35,.6),a:.85,fin:.1});
-    if(Math.random()<.5)pt(e.x,e.y,1,{tile:4,pal:FPAL.soot,vz:fr(1,2),dr:.5,up:1.2,s0:1.2,s1:fr(4,7),tg:2,life:fr(3,5),a:.6*k,fin:.08,w:1,ex:1.3});continue;}
+   if(e.fire){const fs=e.fs||1;pt(e.x+fr(-.5,.5)*fs,e.y+fr(-.5,.5)*fs,.4,{tile:1,add:1,pal:FPAL.fire,vz:fr(.8,2)*fs,s0:fr(1.2,2.2)*(.5+.5*k)*fs,s1:fr(.5,1)*fs,tg:.3,life:fr(.35,.6),a:.85,fin:.1});
+    if(Math.random()<.5/fs)pt(e.x,e.y,1,{tile:4,pal:FPAL.soot,vz:fr(1,2),dr:.5,up:1.2,s0:1.2,s1:fr(4,7),tg:2,life:fr(3,5),a:.6*k,fin:.08,w:1,ex:1.3});continue;}
    pt(e.x+fr(-1,1)*sc,e.y+fr(-1,1)*sc,2.2*sc,{tile:4,pal:FPAL.soot,vx:fr(-.4,.4),vy:fr(-.4,.4),vz:fr(1.8,3),dr:.45,up:(1.9+k)*(.7+.3*sc),s0:2.5*sc,s1:fr(12,18)*(.55+.45*k)*sc,tg:3,life:fr(9,13),a:.95*(.5+.5*k),fin:.05,w:1.1,ex:.9,rv:fr(-.1,.1)});
    if(fire)pt(e.x+fr(-1.2,1.2)*sc,e.y+fr(-1.2,1.2)*sc,1.6*sc,{tile:1,add:1,pal:FPAL.fire,vz:fr(1,2.5),s0:fr(2.5,3.8)*sc,s1:fr(1.2,2)*sc,tg:.4,life:fr(.4,.7),a:.8*k+.2,fin:.1});}}
  if(PARTS.length&&((G.time*4|0)!==((G.time-dt)*4|0)||PARTS.length>PCAP)){let j=0;for(const p of PARTS)if(G.time-p.t0<p.life)PARTS[j++]=p;PARTS.length=j;}}
@@ -3528,7 +3557,7 @@ function render2D(){
   if(u.hp<u.maxHp&&(isSel||s>1.4)){const bw=Math.max(sz*2,10*px),f=u.hp/u.maxHp;ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(u.x-bw/2,u.y-sz-6*px,bw,2.5*px);ctx.fillStyle=f>.5?'#7ed46b':f>.25?'#e9c44a':'#e0533f';ctx.fillRect(u.x-bw/2,u.y-sz-6*px,bw*f,2.5*px);}}
  drawSmoke2D();drawParts2D(px);
  for(const f of G.fx){const a=1-f.age/f.life;
-  if(f.k==='tracer'){if(f.age<0||!fxVis(f))continue;ctx.strokeStyle=`rgba(255,240,170,${a*.85})`;ctx.lineWidth=1*px;ctx.beginPath();ctx.moveTo(f.x1,f.y1);ctx.lineTo(f.x2,f.y2);ctx.stroke();}
+  if(f.k==='tracer'){if(f.age<0||!fxVis(f))continue;ctx.strokeStyle=`rgba(255,240,170,${Math.pow(a,TRACER.pow)*.85})`;ctx.lineWidth=1*px;ctx.beginPath();ctx.moveTo(f.x1,f.y1);ctx.lineTo(f.x2,f.y2);ctx.stroke();}
   else if(f.k==='flash'){if(!fxVis(f))continue;ctx.fillStyle=`rgba(255,250,210,${a})`;ctx.beginPath();ctx.arc(f.x,f.y,f.r*.5,0,6.283);ctx.fill();}
   else if(f.k==='chip'){if(!fxVis(f))continue;ctx.fillStyle=`rgba(200,190,150,${a})`;ctx.beginPath();ctx.arc(f.x,f.y,2.5,0,6.283);ctx.fill();}
   else if(f.k==='ping'){ctx.strokeStyle=f.c;ctx.globalAlpha=a;ctx.lineWidth=1.5*px;ctx.beginPath();ctx.arc(f.x,f.y,f.r*(1.4-a*.6),0,6.283);ctx.stroke();ctx.globalAlpha=1;}}
@@ -3576,7 +3605,7 @@ function render3D(rdt){
  for(const[b,e]of bldOccupants()){if(e.n!==G.player&&!(bat&&seenBy(G.player,b)))continue;const q=proj(b.x,b.y,(b.top!=null?b.top-hAt(b.x,b.y):7)+6);if(q.ok)badge(q.x,q.y,e.n,e.c);}
  drawSmoke3D();drawProjectiles();drawDrones();
  for(const f of G.fx){const a=1-f.age/f.life;
-  if(f.k==='tracer'){if(f.age<0||!fxVis(f))continue;const p1=proj(f.x1,f.y1,2.5),p2=proj(f.x2,f.y2,1.5);if(!p1.ok||!p2.ok)continue;ctx.strokeStyle=`rgba(255,240,170,${a*.9})`;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.stroke();}
+  if(f.k==='tracer'){if(f.age<0||!fxVis(f))continue;const p1=proj(f.x1,f.y1,2.5),p2=proj(f.x2,f.y2,1.5);if(!p1.ok||!p2.ok)continue;ctx.strokeStyle=`rgba(255,240,170,${Math.pow(a,TRACER.pow)*.9})`;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.stroke();}
   else if(f.k==='flash'||f.k==='chip'){if(!fxVis(f))continue;const q=proj(f.x,f.y,3);if(!q.ok)continue;ctx.fillStyle=f.k==='flash'?`rgba(255,250,210,${a})`:`rgba(200,190,150,${a})`;ctx.beginPath();ctx.arc(q.x,q.y,f.k==='flash'?4:2.5,0,6.283);ctx.fill();}
   else if(f.k==='ping'){ctx.strokeStyle=f.c;ctx.globalAlpha=a;ctx.lineWidth=1.5;pathOnGround(ring(f.x,f.y,f.r*(1.4-a*.6),24),1);ctx.stroke();ctx.globalAlpha=1;}}
  drawScreenUI();
