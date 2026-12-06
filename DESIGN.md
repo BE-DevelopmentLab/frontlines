@@ -124,9 +124,10 @@ AT grenades are gone. Every infantry squad (Rebels too) carries one AT4.
 - **Range:** 300 m, one shot. The rocket flies at 290 m/s.
 - **Targets:** tanks and jeeps only; it does nothing to infantry or guns (a miss bursts on the ground: up to +0.4 suppression within 12 m, 5 damage within 3 m).
 - **Hit chance** *(default)*: 95% up close, 85% at 100 m, 65% at 200 m, 40% at 300 m; × 0.7 against a moving tank.
-- **Damage**, as a share of the tank's full HP, by the side it strikes (front = within 45° of the hull's facing, rear = within 45° of its back, side = the rest): **front 25%, side 50%, rear 75%**. A medium tank (35 HP) takes 8.75, 17.5 or 26.25; a Rebel light tank (26 HP) 6.5, 13 or 19.5. A jeep hit is destroyed.
+- **Damage**, as a share of the tank's full HP, by the side it strikes (front = within 45° of the hull's facing, rear = within 45° of its back, side = the rest): **front 15%, side 55%, rear 75%** *(v31, designer asked for side armour to matter more; was 25 / 50 / 75)*. A medium tank (35 HP) takes 5.25, 19.25 or 26.25; a Rebel light tank (26 HP) 3.9, 14.3 or 19.5. A jeep hit is destroyed.
+- **Side hit** *(v31, default)*: also **breaks a track 30% of the time** (half speed and half turn rate for the rest of the battle, as a mine does).
 - **Rear hit:** also **knocks out the engine**: the tank can no longer move or turn its hull, but its turret and guns still fire.
-- **When fired** *(default)*: any soldier of the squad who can see the tank fires it. Beyond 100 m he holds his shot while the tank shows him its front, and won't take a shot under 50% hit chance; under 100 m he fires whatever the angle. He prefers rear, then side shots.
+- **When fired** *(default)*: any soldier of the squad who can see the tank fires it. Beyond 60 m *(v31; was 100 m)* he holds his shot while the tank shows him its front, and won't take a shot under 50% hit chance; closer than that he fires whatever the angle. He prefers rear, then side shots.
 - **Restock** *(default)*: a squad gets a new AT4 after 60 s with its leader in full supply.
 
 ### Smoke
@@ -135,6 +136,15 @@ AT grenades are gone. Every infantry squad (Rebels too) carries one AT4.
 - **Cloud:** 16 m radius, lasts 45 s, thrown 25 m toward the nearest known enemy.
 - **Effect:** blocks sight and aimed fire.
 - **Use:** manual with K. Automatic when a squad is pinned (20 s cooldown) and when the AI starts an assault.
+
+### Tank smoke launchers *(v31, designer asked for smoke to break Javelin locks; numbers default)*
+
+- **Carried:** 2 salvos per tank; one more every 120 s in full supply (up to 2).
+- **Salvo:** 3 clouds 14 m out toward the threat, about 35° apart, each 18 m radius, lasting 30 s. At least 6 s between salvos.
+- **Breaks Javelin locks:** smoke blocks sight, so a Javelin team locking on through it loses the lock.
+- **Missile warning:** a tank fires a salvo by itself the moment a Javelin is launched at it (player tanks too). A missile that arrives with its target inside smoke, or with a cloud on its last 40 m, hits only **35%** of the time instead of 90%. In a staged test (12 runs, 500 m, tank parked) Javelins hit 12/12 tanks without smoke and 6/12 with 2 salvos.
+- **Manual:** K with tanks selected fires a salvo toward the nearest known enemy.
+- **AI:** an AI tank that spots an enemy Javelin team in reach with a line to it fires a salvo toward it.
 
 ### Artillery (original spec plus defaults)
 
@@ -183,6 +193,7 @@ AT grenades are gone. Every infantry squad (Rebels too) carries one AT4.
 - **Turret:** traverses at 40°/s *(v17, default)* and fires only once it is on target; the hull no longer swings to the target when firing.
 - **High explosive** (everything else): 10 damage × 100% within 5 m, 50% to 10 m, 20% to 15 m, reduced by cover.
 - **Obstacles:** rounds detonate on trees and buildings they strike.
+- **Reverse** *(v31, designer asked for a reverse speed boost; numbers default)*: a tank whose next stop lies more than 120° off its nose and less than 150 m away backs up instead of turning round, keeping its front armour toward the enemy, at 90% of forward speed with 2.5× the acceleration. **R** backs selected tanks straight up 60 m. AI tanks back up 60 m (away from the threat) when a Javelin is launched at them, when an AT4 hits their side or rear, or when they spot an enemy Javelin team within 400 m in front of them; 25 s later attacking tanks rejoin the assault.
 - **Machine guns** *(v18, all numbers default; not modelled)*: a coaxial and a bow MG fire on their own, alongside the main gun, at infantry and gun crews only (never at tanks). One 8-round burst every 3 s out to 300 m; each round has 30% of a rifleman's accuracy at that range (× 0.5 on the move) and does 5 damage to a soldier *(v30)*, 3.125 to a gun crew. They cover 46° either side of the turret or the hull front, so they keep firing while the main gun is busy or reloading. *(v30, default)*: one 10-round burst every 2 s (was 8 every 3 s), 1,000 rounds carried, refilled at 6 rounds/s in full supply. 600 rounds carried before v30. A focus-fire order on a soldier or gun is followed by the MGs too. In a staged test (20 runs each) a squad assaulting a parked tank from 150 m destroyed it 55% of the time without MGs and 15% with them, and lost 8.8 of 9 men instead of 6.3.
 
 ### Javelin team *(v30; 1 km range, 3 s lock, 3 missiles and slow resupply from the designer, rest default)*
@@ -370,8 +381,8 @@ Each soldier has suppression from 0 to 1. It decays 0.1 per second (faster with 
 | Source | Suppression added |
 |---|---|
 | Rifle shot at the soldier | +0.2 on a hit, +0.12 on a miss (halved in cover) |
-| Automatic rifle burst | +0.3 to the target, +0.12 within 9 m |
-| Tank MG burst | +0.3 to the target, +0.12 within 9 m |
+| Automatic rifle burst *(v31)* | +0.4 to the target, up to +0.2 within 13 m (halved in cover) |
+| Tank or jeep MG burst *(v31)* | +0.4 to the target, up to +0.2 within 13 m (halved in cover) |
 | Artillery | up to +0.6 within 60 m |
 | Tank round | up to +0.35 within 20 m |
 | Hand grenade | up to +0.45 within 15 m |
@@ -382,10 +393,11 @@ Each soldier has suppression from 0 to 1. It decays 0.1 per second (faster with 
 - Reload time × (1 + 0.8 × suppression)
 - Speed × (1 − 0.35 × suppression)
 
-**Pinned:**
-- A moving squad is pinned when its average suppression goes above 0.55 (0.85 in Fast or Assault stance), plus the rank's pin bonus, minus 0.15 when shaken or broken.
-- A pinned squad stops and throws smoke.
-- It carries on with its orders when suppression drops below 0.3.
+**Pinned** *(v31 machine-gun suppression, designer's request; numbers default)*:
+- A squad is pinned when its average suppression goes above 0.55 (0.85 in Fast or Assault stance), plus the rank's pin bonus, minus 0.15 when shaken or broken. Since v31 this applies to squads holding a position too, not only moving ones (not during a battle drill or a fall-back).
+- A pinned squad **can't move**: move orders wait until its average suppression drops below 0.3. Moving squads stop, throw smoke and crawl to cover.
+- Pinned men **fire at 50% of their accuracy and 1.5× slower** (on top of the suppression penalties above), so a machine gun fixing a squad lets another one move on it.
+- Before v31 MG bursts added +0.3 / +0.12 within 9 m and only moving squads could be pinned.
 
 ### 5a. Casualty care, morale and experience *(v13, all numbers default)*
 
