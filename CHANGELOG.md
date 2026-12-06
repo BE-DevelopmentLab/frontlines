@@ -1,5 +1,15 @@
 # Changelog
 
+## v35: Artillery and IED explosions that look real
+Modelled on Brad's reference shots of a shell landing in a snowy town. Cosmetic only; no rules change.
+- **Flash and sparks:** a bigger white-hot flash in an orange glow, and about 30 spark streaks that fly out along their path. Tank HE and destroyed tanks get streaks too.
+- **Tall black smoke column:** each shell now raises a column of dense black smoke 30–40 m high, fed from the ground for about 3.5 s, narrow at the foot and billowing at the top, with a low skirt round its base. It drifts on the wind and thins out over 11–16 s.
+- **Sunlit cauliflower smoke:** a new smoke sprite of lumpy domes, lit by a shader from the sun's direction, so the sun side of each puff has bright edges and the far side is shaded. Used for the column, burning wrecks and other black smoke. In 2D the puffs are lit from the top left.
+- **More debris:** more clods and some large dark chunks thrown further.
+- **IEDs** have their own blast: 20% bigger, more earth, a browner and wider column, and burning debris left on the ground for 6–12 s.
+- **Scorch splats:** craters of 2 m and up leave a dark, irregular scorch with blast rays out to 3.6× their radius, in 3D (draped over the ground) and 2D; crater lips are darker.
+- **Burning wrecks:** tanks burn for 45–70 s (was 26–40) under a thicker, taller plume of lit black smoke. Destroyed recon jeeps burn for 20–30 s.
+
 ## v33: Recon and FPV drones
 - **Recon drone (30 pts, O):** click a point; it flies there from your HQ and circles for 60 s, showing everything within 300 m through the fog (hidden Javelin teams and still veterans too). Enemy troops nearby may shoot it down.
 - **FPV strike (35 pts, I):** click an enemy tank, jeep or gun you can see; a drone flies in from your nearest unit. 80% hit (30% into smoke), and tank MGs shoot down 25%. A tank takes 14 damage from above and loses its engine 35% of the time (repairable); a jeep is destroyed.
