@@ -1,6 +1,6 @@
 # Changelog
 
-## v34: Javelins and artillery reined in, veteran tanks and guns, HQ replacements, attack orders by stance
+## v36: Javelins and artillery reined in, veteran tanks and guns, HQ replacements, attack orders by stance
 - **Javelins hit vehicles and buildings only.** Missiles are never fired at men, and a missile that misses lands harmlessly. With no vehicle in sight, a team with 2 or more missiles left fires at a building the enemy holds (60 damage to the building, about 5 HP to men inside near the impact). Select Javelin teams and right-click an enemy-held building to order it (then they use the last missile too).
 - **Javelin impacts explode:** a heavy blast sound on every impact, plus the clang on a tank.
 - **Slower reloads:** Javelin 16 s to fit a new tube (was 8), artillery 24 s (was 12).
@@ -8,6 +8,29 @@
 - **Tanks, artillery, Javelin teams and jeeps gain experience** on the same kill scale as squads (artillery kills count half). Ranks give better accuracy and faster reloads (artillery also lays faster and scatters less; Javelins lock faster). Chevrons show beside the vehicle, and the Selected panel shows its rank.
 - **HQ recovery:** within 100 m of an HQ you hold, out of contact, squads heal 3× faster and take on replacements for lost men, one every 6 s at **5 points each**, keeping their rank. The AI sends depleted squads home to refill.
 - **Right-click an enemy to attack it:** selected units drop every earlier order. Squads attack by stance: Normal flanks (base of fire + flank), Move fast goes straight in to 150 m, Assault rushes it, Hold fire opens up from where it stands.
+
+## v35: Artillery and IED explosions that look real
+Modelled on Brad's reference shots of a shell landing in a snowy town. Cosmetic only; no rules change.
+- **Flash and sparks:** a bigger white-hot flash in an orange glow, and about 30 spark streaks that fly out along their path. Tank HE and destroyed tanks get streaks too.
+- **Tall black smoke column:** each shell now raises a column of dense black smoke 30–40 m high, fed from the ground for about 3.5 s, narrow at the foot and billowing at the top, with a low skirt round its base. It drifts on the wind and thins out over 11–16 s.
+- **Sunlit cauliflower smoke:** a new smoke sprite of lumpy domes, lit by a shader from the sun's direction, so the sun side of each puff has bright edges and the far side is shaded. Used for the column, burning wrecks and other black smoke. In 2D the puffs are lit from the top left.
+- **More debris:** more clods and some large dark chunks thrown further.
+- **IEDs** have their own blast: 20% bigger, more earth, a browner and wider column, and burning debris left on the ground for 6–12 s.
+- **Scorch splats:** craters of 2 m and up leave a dark, irregular scorch with blast rays out to 3.6× their radius, in 3D (draped over the ground) and 2D; crater lips are darker.
+- **Burning wrecks:** tanks burn for 45–70 s (was 26–40) under a thicker, taller plume of lit black smoke. Destroyed recon jeeps burn for 20–30 s.
+
+## v33: Recon and FPV drones
+- **Recon drone (30 pts, O):** click a point; it flies there from your HQ and circles for 60 s, showing everything within 300 m through the fog (hidden Javelin teams and still veterans too). Enemy troops nearby may shoot it down.
+- **FPV strike (35 pts, I):** click an enemy tank, jeep or gun you can see; a drone flies in from your nearest unit. 80% hit (30% into smoke), and tank MGs shoot down 25%. A tank takes 14 damage from above and loses its engine 35% of the time (repairable); a jeep is destroyed.
+- Both are bought from a new **Drones** panel with your reinforcement points. Each side can have at most 2 recon and 3 FPV drones in the air.
+- **AI** uses both: FPVs against tanks it can see, recon over threats to its HQ and over the HQ it is attacking.
+
+## v32: Tank crew repair
+- **P** (or the Repair button in the new Tanks panel) sends a crewman out of a damaged tank. He works for **60 s** and brings it back to **100%**: HP climbs over the minute, and a broken track, knocked-out engine or Javelin cripple is fixed at the end. Then he climbs back in.
+- He kneels 6 m behind the tank in the open, an ordinary soldier who can't fire back, so choose a quiet moment. The tank can't move while he is out, but its guns still fire. A move order calls him back in early (HP gained so far is kept).
+- If he is killed, the tank fights a man short (reloads 25% slower per man lost) and after two losses can't repair any more.
+- AI tanks repair when badly hurt and no enemy is within 450 m, and call the crewman in if enemy troops come within 200 m.
+- The Tanks panel shows each selected tank's strength, repair progress, damage and smoke salvos.
 
 ## v31: Machine-gun suppression, tank smoke against Javelins, side armour and reverse
 - **Machine guns pin squads.** A burst from a squad's automatic rifles or a tank or jeep MG now adds +0.4 suppression to the man aimed at and up to +0.2 to everyone within 13 m (was +0.3 / +0.12 within 9 m). Squads holding a position can now be pinned too, not only moving ones. A pinned squad can't move until the fire eases, and its men shoot at half accuracy and 1.5× slower, so a machine gun fixing a squad lets another one move on it.
