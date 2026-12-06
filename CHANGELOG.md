@@ -1,5 +1,15 @@
 # Changelog
 
+## v35: Artillery and IED explosions that look real
+Modelled on Brad's reference shots of a shell landing in a snowy town. Cosmetic only; no rules change.
+- **Flash and sparks:** a bigger white-hot flash in an orange glow, and about 30 spark streaks that fly out along their path. Tank HE and destroyed tanks get streaks too.
+- **Tall black smoke column:** each shell now raises a column of dense black smoke 30–40 m high, fed from the ground for about 3.5 s, narrow at the foot and billowing at the top, with a low skirt round its base. It drifts on the wind and thins out over 11–16 s.
+- **Sunlit cauliflower smoke:** a new smoke sprite of lumpy domes, lit by a shader from the sun's direction, so the sun side of each puff has bright edges and the far side is shaded. Used for the column, burning wrecks and other black smoke. In 2D the puffs are lit from the top left.
+- **More debris:** more clods and some large dark chunks thrown further.
+- **IEDs** have their own blast: 20% bigger, more earth, a browner and wider column, and burning debris left on the ground for 6–12 s.
+- **Scorch splats:** craters of 2 m and up leave a dark, irregular scorch with blast rays out to 3.6× their radius, in 3D (draped over the ground) and 2D; crater lips are darker.
+- **Burning wrecks:** tanks burn for 45–70 s (was 26–40) under a thicker, taller plume of lit black smoke. Destroyed recon jeeps burn for 20–30 s.
+
 ## v32: Tank crew repair
 - **P** (or the Repair button in the new Tanks panel) sends a crewman out of a damaged tank. He works for **60 s** and brings it back to **100%**: HP climbs over the minute, and a broken track, knocked-out engine or Javelin cripple is fixed at the end. Then he climbs back in.
 - He kneels 6 m behind the tank in the open, an ordinary soldier who can't fire back, so choose a quiet moment. The tank can't move while he is out, but its guns still fire. A move order calls him back in early (HP gained so far is kept).
