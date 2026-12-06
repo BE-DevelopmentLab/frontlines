@@ -229,7 +229,7 @@ const AT4={range:300,speed:290,acc:[[0,.95],[100,.85],[200,.65],[300,.4]],movMul
 // v30.1: a tank that survives a Javelin hit is crippled: it moves at JAV.slow of its speed for the rest of the battle (repairs come later).
 // v36: the Javelin is for vehicles and buildings only, never fired at men in the open. Out of armour to shoot at, a team with at least JAV.keep missiles
 // left fires at a building the enemy is known to hold (JAV.minB m or more away): the building takes JAV.bld damage (tank HE 35, artillery 100), and men
-// near the impact are blasted (javBlast). v36.1: a miss blasts whoever is near where it lands too.
+// near the impact are blasted (javBlast). v36.2: a miss blasts whoever is near where it lands too.
 // Reload doubled to 16 s (T.at.reload). Experienced teams lock faster, reload faster and hit more often (x rank accuracy).
 const JAV={lock:3,reload:16,speed:140,hit:.9,dmg:30,spot:220,reveal:10,slow:.15,bld:60,men:15,menR:6,minB:40,keep:2};
 // Artillery (v36): reload doubled to 24 s, cost 200. A gun must lay on a new aim point for ART_AIM s before its first round; it keeps firing at the same
@@ -294,7 +294,7 @@ const HE_FALL=r=>r<=5?1:r<=10?.5:r<=15?.2:0;
 // v36 (designer asked for a smaller kill radius): infantry 100% within 6 m, 60% to 12 m, 30% to 20 m, 10% to 30 m (was 100/75/50/20% to 10/20/35/40 m);
 // guns and Javelin teams 75% / 45% / 20% to 6 / 12 / 20 m (was 75/50/25% to 10/20/35 m); tanks unchanged.
 // Men who are down take less outside the 6 m kill zone: infantry standing still x ART_DOWN.still, in a pinned squad x ART_DOWN.pinned (both on top of cover; moving men take it all).
-// v36.1 (designer): a little more at 7-15 m: infantry 75% (was 60% to 12 m, then 30%), guns 55% (was 45% to 12 m).
+// v36.2 (designer): a little more at 7-15 m: infantry 75% (was 60% to 12 m, then 30%), guns 55% (was 45% to 12 m).
 const ART_PCT={inf:r=>r<=6?1:r<=15?.75:r<=20?.3:r<=30?.1:0,gun:r=>r<=6?.75:r<=15?.55:r<=20?.2:0,tank:r=>r<=6?.6:r<=12?.25:0},ART_R=30;
 const ART_DOWN={still:.75,pinned:.55};
 // ---- casualty care, morale and experience (v12, care reworked in v16) ----
@@ -1744,7 +1744,7 @@ function explode(p){
   else if(p.kind==='jav'&&p.bld){const b=p.bld; // v36: missile into a building
    javBlast(p);
    G.fx.push({k:'boom',t:'he',x:p.x,y:p.y,r:12,age:0,life:.6});sfx('javboom',p.x,p.y);hitStructs(p.x,p.y,JAV.bld,0,p.n);}
-  else{const jav=p.kind==='jav';if(jav)javBlast(p);else for(const e of G.units){if(e.type==='tank')continue;const r=Math.hypot(e.x-p.x,e.y-p.y);if(r<12)e.sup=Math.min(1,e.sup+.4*(1-r/12));if(r<3&&(e.nation!==p.n||G.ff))damage(e,5,p.n);} // v36.1: a Javelin that misses still blasts whoever is near where it lands
+  else{const jav=p.kind==='jav';if(jav)javBlast(p);else for(const e of G.units){if(e.type==='tank')continue;const r=Math.hypot(e.x-p.x,e.y-p.y);if(r<12)e.sup=Math.min(1,e.sup+.4*(1-r/12));if(r<3&&(e.nation!==p.n||G.ff))damage(e,5,p.n);} // v36.2: a Javelin that misses still blasts whoever is near where it lands
    G.fx.push({k:'boom',t:jav?'he':'gren',x:p.x,y:p.y,r:jav?11:8,age:0,life:.5});sfx(jav?'javboom':'gren',p.x,p.y);}
   addCrater(p.x,p.y,2);return;}
  if(p.kind==='gren'){const inB=bldUnder(p.x,p.y);
@@ -1763,7 +1763,7 @@ function explode(p){
   for(const e of G.units){const r=Math.hypot(e.x-p.x,e.y-p.y);if(r<20&&e.type!=='tank')e.sup=Math.min(1,e.sup+.35*(1-r/20));if(e.nation===p.n&&!G.ff)continue;if(e.type==='tank'){if(r<=5){damage(e,TANKGUN.ap*(p.m||1)*armourMul(e,p.sx,p.sy),p.n);armourSfx(e,p);hitT=1;}}else{const q=HE_FALL(r);if(q)damage(e,10*q*(p.m||1)*splashMod(e),p.n);}}
   G.fx.push({k:'boom',t:hitT?'hit':'he',x:p.x,y:p.y,r:7,age:0,life:.45});sfx('boom',p.x,p.y);addCrater(p.x,p.y,2);hitStructs(p.x,p.y,BLDG.tank,0,p.n);wallBlast(p.x,p.y,LOWW.heR);}
 }
-// v36.1: every Javelin impact (vehicle, building or ground) blasts the men around it: JAV.men damage within JAV.menR m, half that out to twice as far,
+// v36.2: every Javelin impact (vehicle, building or ground) blasts the men around it: JAV.men damage within JAV.menR m, half that out to twice as far,
 // x their cover against blasts (a building x0.35); guns and Javelin crews take half. Tanks are not hurt by it. It still never aims at men.
 function javBlast(p){for(const e of G.units){if(e.type==='tank')continue;const r=Math.hypot(e.x-p.x,e.y-p.y);if(r<20)e.sup=Math.min(1,e.sup+.5*(1-r/20));
  if(r>JAV.menR*2||(e.nation===p.n&&!G.ff))continue;damage(e,JAV.men*(r<=JAV.menR?1:.5)*splashMod(e)*(e.type==='inf'?1:.5),p.n);}}
@@ -1800,7 +1800,7 @@ const FPAL={
  smoke:[[.33,.31,.29],[.46,.45,.43],[.6,.6,.58]],black:[[.07,.065,.06],[.16,.15,.14],[.32,.31,.3]],
  dust:[[.36,.29,.2],[.5,.43,.33],[.62,.57,.49]],snow:[[.62,.6,.56],[.8,.8,.79],[.9,.9,.9]],clod:[[.2,.15,.1],[.24,.19,.13]],
  gunsmoke:[[.62,.6,.56],[.72,.71,.68],[.8,.8,.78]],
- soot:[[.06,.05,.045],[.075,.065,.055],[.1,.09,.08],[.17,.16,.15]],earth:[[.2,.15,.1],[.27,.21,.15],[.36,.31,.25]],sootIed:[[.1,.075,.05],[.11,.085,.06],[.13,.11,.09],[.2,.18,.16]]};
+ soot:[[.06,.05,.045],[.075,.065,.055],[.1,.09,.08],[.17,.16,.15]],earth:[[.2,.15,.1],[.27,.21,.15],[.36,.31,.25]],hotsoot:[[.95,.5,.15],[.45,.18,.07],[.12,.08,.06],[.08,.065,.055],[.1,.09,.08],[.17,.16,.15]],sootIed:[[.1,.075,.05],[.11,.085,.06],[.13,.11,.09],[.2,.18,.16]]};
 const fr=(a,b)=>a+Math.random()*(b-a);
 function fxReset(){if(PG===G)return;PG=G;PARTS.length=0;EMITS.length=0;FXL.length=0;const a=Math.random()*6.283,s=fr(.8,2.2);WIND={x:Math.cos(a)*s,y:Math.sin(a)*s};}
 function pt(x,y,z,o){if(PARTS.length>=PCAP&&!o.add)return;
@@ -1855,15 +1855,22 @@ function bigBoomFx(x,y,ied,dirt){const b=ied?1.2:1,col=ied?FPAL.sootIed:FPAL.soo
  burst(x,y,2,NQ(30),22,55,4,30,{tile:5,add:1,st:1,pal:FPAL.spark,s0:8,s1:3,tg:.35,life:.45,dr:1.2,g:9.8,a:1,fin:0},p=>p.life=fr(.25,.6));
  burst(x,y,.5,NQ(ied?30:22),1.5,6,12,32,{tile:0,pal:dirt,s0:3.5,s1:8,tg:.9,life:2.2,dr:1.3,g:6,a:1,fin:.02,w:.3,ex:1},p=>{p.life=fr(1.8,3.2);p.s1=fr(8,13)*b;});
  burst(x,y,.6,NQ(12),2,7,10,26,{tile:4,pal:ied?FPAL.earth:dirt,s0:4,s1:10,tg:.6,life:2.6,dr:1.2,g:5,a:1,fin:.02,w:.3,ex:1.2},p=>{p.life=fr(2,3.2);p.s1=fr(8,12)*b;});
- burst(x,y,.6,NQ(ied?44:32),4,20,8,28,{tile:3,pal:FPAL.clod,s0:.9,s1:.9,life:2.6,g:9.8,a:1,fin:0},p=>{p.rv=fr(-8,8);p.s0=p.s1=fr(.4,1.3)*b;p.life=fr(2,3.2);});
- burst(x,y,.6,NQ(ied?10:6),6,16,10,22,{tile:3,pal:[[.08,.07,.06],[.14,.12,.1]],life:3,g:9.8,a:1,fin:0},p=>{p.rv=fr(-6,6);p.s0=p.s1=fr(1.3,2.2);p.life=fr(2.4,3.4);});
+ burst(x,y,.6,NQ(ied?44:48),4,22,8,30,{tile:3,pal:FPAL.clod,s0:.9,s1:.9,life:2.6,g:9.8,a:1,fin:0},p=>{p.rv=fr(-8,8);p.s0=p.s1=fr(.4,1.3)*b;p.life=fr(2,3.2);});
+ if(!ied){ // v36.1: artillery keeps throwing debris out of the rising smoke for the first 1.2 s, and the big chunks trail smoke
+  burst(x,y,6,NQ(24),5,18,2,16,{tile:3,pal:FPAL.clod,s0:.7,s1:.7,life:2.4,g:9.8,a:1,fin:0},p=>{p.t0=G.time+fr(.1,1.2);p.z=fr(3,12);p.rv=fr(-8,8);p.s0=p.s1=fr(.35,1);p.life=fr(1.8,2.8);});
+  for(let i=0;i<NQ(8);i++){const a=Math.random()*6.283,h=fr(8,18),o={x,y,z:.8,vx:Math.cos(a)*h,vy:Math.sin(a)*h,vz:fr(14,26),g:9.8,t0:G.time+fr(0,.3)};
+   pt(x,y,.8,Object.assign({},o,{tile:3,pal:[[.08,.07,.06],[.14,.12,.1]],s0:fr(1.2,1.8),s1:1.4,life:3.2,a:1,fin:0,rv:fr(-6,6)}));
+   for(let j=1;j<=4;j++)pt(x,y,.8,Object.assign({},o,{t0:o.t0+j*.07,tile:4,pal:FPAL.soot,s0:1.4+j*.3,s1:2.4+j*.4,tg:.4,life:fr(1.6,2.2),a:.75-j*.12,fin:0,ex:1}));}}
+ burst(x,y,.6,NQ(ied?10:10),6,16,10,22,{tile:3,pal:[[.08,.07,.06],[.14,.12,.1]],life:3,g:9.8,a:1,fin:0},p=>{p.rv=fr(-6,6);p.s0=p.s1=fr(1.3,2.2);p.life=fr(2.4,3.4);});
  burst(x,y,.6,NQ(12),13,24,.2,1.2,{tile:0,pal:dirt,s0:2.5,s1:9,tg:.8,life:2.2,dr:2.4,a:.65,fin:.05,w:.5},p=>p.life=fr(1.4,2.6));
  // the column: staggered puffs, faster ones go higher and grow bigger, so it is narrow at the foot and billows out at the top
  const n=NQ(ied?50:44);
  for(let i=0;i<n;i++){const q=i/n,late=q>.6,vz=late?fr(1.5,6):fr(5,18)*b+q*3,a=Math.random()*6.283,h=fr(.2,1.6);
-  pt(x+fr(-2.5,2.5),y+fr(-2.5,2.5),fr(1,4),{tile:4,pal:col,t0:G.time+.05+(late?1.2+(q-.6)*6:q*fr(1.2,2)),vx:Math.cos(a)*h,vy:Math.sin(a)*h,vz,dr:.55,up:late?fr(.5,.9):fr(.7,1.2),s0:5*b,s1:(9+vz*.85)*b*fr(.85,1.15),tg:1.8,life:fr(11,16),a:1,fin:.03,w:.4,ex:.6,rv:fr(-.12,.12)});}
+  const t0=G.time+.05+(late?(ied?1.2+(q-.6)*6:1+(q-.6)*3):q*fr(1.2,2)),hot=!ied&&q<.4; // v36.1: artillery smoke clears in 10-12 s; its first puffs start fiery orange and darken as they climb
+  pt(x+fr(-2.5,2.5),y+fr(-2.5,2.5),fr(1,4),{tile:4,pal:hot?FPAL.hotsoot:col,t0,vx:Math.cos(a)*h,vy:Math.sin(a)*h,vz,dr:.55,up:late?fr(.5,.9):fr(.7,1.2),s0:5*b,s1:(9+vz*.85)*b*fr(.85,1.15),tg:1.8,life:ied?fr(11,16):fr(7.5,9.5),a:1,fin:.03,w:.4,ex:ied?.6:.7,rv:fr(-.12,.12)});
+  if(!ied&&q<.65)for(let j=0;j<2;j++)pt(x+fr(-2,2),y+fr(-2,2),fr(1,4),{tile:1,add:1,pal:FPAL.fire,t0:t0+j*.15,vx:Math.cos(a)*h,vy:Math.sin(a)*h,vz:vz*fr(.6,1),dr:.55,up:1,s0:fr(4,7),s1:fr(6,10),tg:.4,life:fr(1,2),a:.85,fin:.05});} // flame licking up inside the smoke
  // a low skirt of smoke and dust rolling out round the foot of the column
- burst(x,y,1,NQ(ied?12:9),2,6,.2,1.2,{tile:4,pal:col,s0:5,s1:15,tg:2,life:9,dr:.9,up:.25,a:.9,fin:.06,w:.7,ex:.9},p=>{p.life=fr(6,10);p.s1=fr(12,18)*b;});
+ burst(x,y,1,NQ(ied?12:9),2,6,.2,1.2,{tile:4,pal:col,s0:5,s1:15,tg:2,life:9,dr:.9,up:.25,a:.9,fin:.06,w:.7,ex:.9},p=>{p.life=ied?fr(6,10):fr(5,8);p.s1=fr(12,18)*b;});
  if(ied)for(let i=0;i<NQ(4);i++){const a=Math.random()*6.283,d=fr(4,11);EMITS.push({x:x+Math.cos(a)*d,y:y+Math.sin(a)*d,t0:G.time+.3,life:fr(6,12),acc:0,fire:1});}
  fxLight(x,y,6,6*b,190,.4);}
 // muzzle blast for big guns: puff of grey propellant smoke and a short tongue of flame; artillery also kicks dust off the ground
