@@ -1,5 +1,17 @@
 # Changelog
 
+## v36: Javelins and artillery reined in, veteran tanks and guns, HQ replacements, attack orders by stance, bigger units
+- **Javelins hit vehicles and buildings only.** Missiles are never fired at men, and a missile that misses lands harmlessly. With no vehicle in sight, a team with 2 or more missiles left fires at a building the enemy holds (60 damage to the building, about 5 HP to men inside near the impact). Select Javelin teams and right-click an enemy-held building to order it (then they use the last missile too).
+- **Javelin impacts explode:** a heavy blast sound on every impact, plus the clang on a tank.
+- **Slower reloads:** Javelin 16 s to fit a new tube (was 8), artillery 24 s (was 12).
+- **Artillery lays its guns:** 2 s of aiming at a new spot before the first round; follow-up rounds on the same spot need no new lay. **Artillery costs 200** (was 100); the AI army mixes now buy fewer guns.
+- **Tanks, artillery, Javelin teams and jeeps gain experience** on the same kill scale as squads (artillery kills count half). Ranks give better accuracy and faster reloads (artillery also lays faster and scatters less; Javelins lock faster). Chevrons show beside the vehicle, and the Selected panel shows its rank.
+- **HQ recovery:** within 100 m of an HQ you hold, out of contact, squads heal 3× faster and take on replacements for lost men, one every 6 s at **5 points each**, keeping their rank. The AI sends depleted squads home to refill.
+- **Right-click an enemy to attack it:** selected units drop every earlier order. Squads attack by stance: Normal flanks (base of fire + flank), Move fast goes straight in to 150 m, Assault rushes it, Hold fire opens up from where it stands.
+- **Smaller artillery kill radius:** men die outright only within 6 m of the impact (was 10 m); beyond that damage falls off fast and stops at 30 m (was 40). Men standing still take 25% less outside 6 m, and men in a pinned squad 45% less. IEDs use the same table.
+- **Bigger units:** drawn 15% larger again in 3D (soldiers 2.3× life size, tanks 1.55×), and 2D shapes are larger with a bigger minimum size, so they are easier to find on the map.
+- **Bigger village buildings:** houses, barns and HQ buildings are 1.25× longer and wider, with the same hit points; villages spread a little wider to fit them. Town-centre blocks keep their size so the streets stay open.
+
 ## v35: Artillery and IED explosions that look real
 Modelled on Brad's reference shots of a shell landing in a snowy town. Cosmetic only; no rules change.
 - **Flash and sparks:** a bigger white-hot flash in an orange glow, and about 30 spark streaks that fly out along their path. Tank HE and destroyed tanks get streaks too.
