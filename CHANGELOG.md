@@ -1,8 +1,12 @@
 # Changelog
 
-## v36.2: Tank smoke reloads only at an HQ
+## v36.3: Tank smoke reloads only at an HQ
 - Tanks now carry **3 smoke salvos** (was 2) and **reload only back at an HQ their side holds**: one salvo every 20 s within 250 m. Being in supply elsewhere no longer refills them.
 - AI tanks that have used all their smoke drive back to their nearest HQ to reload between assaults.
+
+## v36.2: Artillery mid-range and Javelin blast
+- **Artillery:** still 100% within 6 m, but now 75% to infantry and 55% to guns out to 15 m (was 60% / 45% to 12 m, then 30% / 20%).
+- **Javelin misses hurt troops:** every Javelin impact, hit or miss, on a vehicle, a building or the ground, blasts the men around it (15 damage within 6 m, 7.5 out to 12 m, less in cover). Javelins still never aim at men.
 
 ## v36.1: Artillery fire mixed into the smoke, more debris, shorter smoke
 Brad's feedback on v35. Cosmetic only.
